@@ -391,6 +391,20 @@ tr.valid td{background:transparent}
  #printArea .rel-paper{box-shadow:none;border:0;border-radius:0;padding:0}
 }
 #printArea{display:none}
+.role-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.role-badge.consulta{background:var(--blue-soft);color:var(--blue)}
+.role-badge.admin{background:var(--red-soft);color:var(--red)}
+.role-badge svg{width:14px;height:14px}
+.miss-list span{font-size:12.5px;font-weight:650;border:1.5px dashed var(--line2);border-radius:999px;padding:6px 12px;min-height:36px;color:var(--ink2);display:inline-flex;align-items:center;background:var(--surface)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.step{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:15px 16px;box-shadow:var(--shadow)}
+.step .n{width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;margin-bottom:8px}
+.step h3{font-size:14.5px;margin-bottom:4px}.step p{font-size:13px;color:var(--ink2)}
+.convite-codigo{font-family:ui-monospace,Consolas,monospace;font-size:clamp(22px,5vw,30px);font-weight:800;letter-spacing:.08em;background:var(--side);color:#fff;border-radius:12px;padding:16px;text-align:center;word-break:break-all}
+.user-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--line)}
+.user-row:last-child{border-bottom:0}
+.user-row .grow2{flex:1;min-width:180px}
+@media(max-width:900px){.steps{grid-template-columns:1fr}}
 </style>
 
 </head>
@@ -489,7 +503,10 @@ list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.5M4 12h.5M4 18h.5"/>',
 flag:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
 zap:'<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>',
 bot:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 4h6"/><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/><path d="M9.5 16.5h5"/>',
-chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'};
+chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16.5 15.2c2.6.3 4.4 1.8 5 4.8"/>',
+lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>',
+key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5 20 3M16 7l3 3M13.5 9.5l2.5 2.5"/>'};
 function ic(n,cls){return '<svg class="ic '+(cls||"")+'" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||"")+"</svg>";}
 /* ---------- utilidades ---------- */
 function $(s,r){return (r||document).querySelector(s);}
@@ -529,7 +546,7 @@ var S={screen:"boot",view:"dashboard",panelId:3,entries:[],skus:[],
  cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7},
  user:null,supa:lsGet(LS.cfg)||{url:"https://ovrpugujxgeufgvifnpk.supabase.co",key:"sb_publishable_fDFdgJ6JB_FprPmJ9GclQQ_qh2yMnRN"},
  periodo:"mes",groupBy:"dia",loading:false,error:"",page:1,authTab:"entrar",
- filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1}};
+ filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:""};
 function isLocal(){return S.screen==="local";}
 function localData(){var d=lsGet(LS.local);if(!d||!d.entries)d={entries:[],skus:[],cfg:S.cfg,ocorrencias:[],feedback:[]};return d;}
 function saveLocal(){lsSet(LS.local,{entries:S.entries,skus:S.skus,cfg:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[]});}
@@ -553,19 +570,82 @@ function rest(table,query,opts){opts=opts||{};var p="/rest/v1/"+table+(query?"?"
   throw e;});}
 function audit(acao,detalhe){if(isLocal()||!S.user)return;
  rest("auditoria","",{method:"POST",body:{user_id:S.user.id,acao:acao,detalhe:detalhe}}).catch(function(){});}
-function loadCloud(){S.loading=true;render();
- var q="user_id=eq."+S.user.id,t0=Date.now();
- var lanc=rest("lancamentos","select=*&"+q+"&excluido_em=is.null&order=data.desc,created_at.desc&limit=5000")
-  .catch(function(e){if(/excluido_em|column/i.test(e.message))
-    return rest("lancamentos","select=*&"+q+"&order=data.desc,created_at.desc&limit=5000");throw e;});
- return Promise.all([lanc,
-  rest("skus","select=*&"+q+"&order=cod_item.asc"),
-  rest("configuracoes","select=*&"+q)
- ]).then(function(res){S.entries=(res[0]||[]).filter(function(e){return!e.excluido_em;});S.skus=res[1]||[];
-  (res[2]||[]).forEach(function(r){var v=parseNum(r.valor);if(v!=null&&r.chave in S.cfg)S.cfg[r.chave]=v;});
-  S.pingMs=Date.now()-t0;S.lastSync=Date.now();
-  return loadPlatformData();
- }).then(function(){S.loading=false;S.error="";render();
+/* ---------- acesso: admin (dono) x consulta (somente leitura) ----------
+   Modelo v3: só o administrador lança/edita/apaga. Quem tem perfil ligado
+   a outro dono (consulta) lê os dados do admin e não altera nada — a tela
+   esconde toda escrita e o RLS do banco impõe o mesmo. Sem perfil ativo,
+   nenhum dado é exibido: tela de aguardando vínculo com resgate de convite. */
+var PAPEIS={administrador:"Administrador",consulta:"Consulta",pcp:"PCP",gestao:"Gestão",lideranca:"Liderança",producao:"Produção"};
+function papelLabel(p){return PAPEIS[p]||p||"—";}
+function donoDadosId(){if(isLocal())return null;return S.donoId||(S.user?S.user.id:null);}
+function ehAdmin(){if(isLocal())return S.simPapel!=="consulta"&&S.simPapel!=="sem_vinculo";
+ return S.acesso==="admin"||S.acesso==="fallback";}
+function somenteLeitura(){if(isLocal())return S.simPapel==="consulta";return S.acesso==="consulta";}
+function podeEscrever(){return ehAdmin();}
+function guardEscrita(){if(podeEscrever())return true;
+ toast(somenteLeitura()?"Seu acesso é somente consulta: nada pode ser alterado por aqui."
+  :"Sem vínculo ativo para alterar dados.");return false;}
+function seloPapelHtml(){if(isLocal()){
+  if(S.simPapel==="consulta")return '<span class="role-badge consulta">'+ic("eye")+"Consulta · simulação local</span>";
+  return '<span class="role-badge admin">'+ic("shield")+"Administrador · simulação local</span>";}
+ if(somenteLeitura())return '<span class="role-badge consulta">'+ic("eye")+"Consulta · somente leitura</span>";
+ if(ehAdmin())return '<span class="role-badge admin">'+ic("shield")+"Administrador</span>";
+ return "";}
+function rpc(nome,args){return rest("rpc/"+nome,"",{method:"POST",body:args});}
+function msgResgate(r){r=String(r||"");
+ if(r.indexOf("ok")===0)return{ok:true,msg:"Convite aceito: seu acesso de consulta foi vinculado ao administrador."};
+ if(r==="convite_invalido_ou_expirado")return{ok:false,msg:"Código de convite inválido, já usado ou expirado. Confira com o administrador e tente de novo."};
+ if(r==="sem_login")return{ok:false,msg:"Entre na sua conta antes de resgatar o convite."};
+ return{ok:false,msg:"Não foi possível resgatar o convite ("+r+")."};}
+function resgatarConvite(codigo){return rpc("fn_resgatar_convite",{p_codigo:String(codigo||"").trim()})
+ .then(function(r){return msgResgate(typeof r==="string"?r:(r&&r.fn_resgatar_convite)||r);});}
+function loadUsuarios(){if(isLocal()||!ehAdmin())return Promise.resolve();
+ return Promise.all([
+  rest("perfis","select=user_id,email,papel,dono_id,ativo,created_at&order=created_at.asc")
+   .then(function(rows){S.usuarios=(rows||[]).filter(function(u){
+     return u.dono_id===S.user.id||u.user_id===S.user.id;});}),
+  rest("convites","select=*&dono_id=eq."+S.user.id+"&order=created_at.desc&limit=100")
+   .then(function(rows){S.convites=rows||[];})
+ ]).then(function(){S.usuariosErro="";})
+ .catch(function(e){S.usuariosErro=e.message;});}
+function loadCloud(){S.loading=true;S.acesso="";render();
+ var t0=Date.now(),codigo=lsGet("pcp_convite");
+ var inicio=codigo?resgatarConvite(codigo).then(function(res){
+    lsSet("pcp_convite",null);S.conviteMsg=res.msg;})
+   .catch(function(e){lsSet("pcp_convite",null);
+    S.conviteMsg="O código de convite não pôde ser resgatado ("+e.message+"). Peça um novo ao administrador.";})
+  :Promise.resolve();
+ return inicio.then(function(){
+  return rest("perfis","select=user_id,email,papel,dono_id,ativo,created_at&user_id=eq."+S.user.id)
+  .then(function(rows){var p=(rows||[])[0]||null;S.perfil=p;S.v3Erro="";
+   if(!p){S.acesso="sem_vinculo";S.papel=null;S.donoId=null;}
+   else if(p.ativo===false){S.acesso="revogado";S.papel=p.papel;S.donoId=p.dono_id||null;}
+   else if(p.dono_id&&p.dono_id!==S.user.id){S.acesso="consulta";S.papel=p.papel||"consulta";S.donoId=p.dono_id;}
+   else{S.acesso="admin";S.papel="administrador";S.donoId=S.user.id;}})
+  .catch(function(e){
+   if(/dono_id|ativo|column|perfis|relation|schema cache|does not exist/i.test(e.message)){
+    /* Migração v3 ainda não aplicada: o dono segue trabalhando como hoje. */
+    S.acesso="fallback";S.papel="administrador";S.donoId=S.user.id;S.perfil=null;
+    S.v3Erro="Gestão de usuários ainda não ativada no banco (migração v3 pendente). Você segue como administrador dos seus dados; convites de consulta ativam assim que a migração for aplicada.";
+   }else throw e;});
+ }).then(function(){
+  if(S.acesso==="sem_vinculo"||S.acesso==="revogado"){
+   S.entries=[];S.skus=[];S.ocorrencias=[];S.feedback=[];
+   S.loading=false;S.error="";render();return;}
+  var q="user_id=eq."+donoDadosId();
+  var lanc=rest("lancamentos","select=*&"+q+"&excluido_em=is.null&order=data.desc,created_at.desc&limit=5000")
+   .catch(function(e){if(/excluido_em|column/i.test(e.message))
+     return rest("lancamentos","select=*&"+q+"&order=data.desc,created_at.desc&limit=5000");throw e;});
+  return Promise.all([lanc,
+   rest("skus","select=*&"+q+"&order=cod_item.asc"),
+   rest("configuracoes","select=*&"+q)
+  ]).then(function(res){S.entries=(res[0]||[]).filter(function(e){return!e.excluido_em;});S.skus=res[1]||[];
+   (res[2]||[]).forEach(function(r){var v=parseNum(r.valor);if(v!=null&&r.chave in S.cfg)S.cfg[r.chave]=v;});
+   S.pingMs=Date.now()-t0;S.lastSync=Date.now();
+   return loadPlatformData();
+  }).then(function(){return loadUsuarios();})
+  .then(function(){S.loading=false;S.error="";render();
+   if(S.conviteMsg){toast(S.conviteMsg);S.conviteMsg="";}});
  }).catch(function(e){S.loading=false;
   S.error="Não foi possível carregar os dados: "+e.message;render();});}
 function entryPayload(e){return{user_id:S.user.id,painel:e.painel,data:e.data,turno:e.turno||null,classe:e.classe||null,
@@ -623,7 +703,7 @@ function entriesCsv(rows){var head=["Painel","Data","Semana ISO","Mês","Ano","T
 function exportCsv(rows,name){if(!rows.length){toast("Nada para exportar neste filtro.");return;}
  download(name||("paineis-pcp-"+todayStr()+".csv"),entriesCsv(rows));
  audit("exportar_csv",rows.length+" registros");toast(rows.length+" registro(s) exportado(s) em CSV.");}
-function exportBackup(){download("backup-paineis-pcp-"+todayStr()+".json",
+function exportBackup(){if(!guardEscrita())return;download("backup-paineis-pcp-"+todayStr()+".json",
  JSON.stringify({versao:1,exportado_em:new Date().toISOString(),origem:isLocal()?"local":"nuvem",
  lancamentos:S.entries,skus:S.skus,configuracoes:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[]},null,2),"application/json;charset=utf-8");
  audit("exportar_backup",S.entries.length+" lançamentos");toast("Backup JSON exportado.");}
@@ -874,11 +954,11 @@ function fetchTodosLancamentos(){
  if(isLocal())return Promise.resolve(entriesAtivas());
  var all=[],page=1000;
  function step(offset){
-  var q="select=*&user_id=eq."+S.user.id+"&excluido_em=is.null&order=data.asc,created_at.asc&limit="
+  var q="select=*&user_id=eq."+donoDadosId()+"&excluido_em=is.null&order=data.asc,created_at.asc&limit="
    +page+"&offset="+offset;
   return rest("lancamentos",q).catch(function(e){
    if(/excluido_em|column/i.test(e.message))
-    return rest("lancamentos","select=*&user_id=eq."+S.user.id
+    return rest("lancamentos","select=*&user_id=eq."+donoDadosId()
      +"&order=data.asc,created_at.asc&limit="+page+"&offset="+offset);
    throw e;}).then(function(rows){rows=rows||[];all=all.concat(rows);
    if(rows.length===page)return step(offset+page);return all;});}
@@ -887,7 +967,7 @@ function fetchTodasOcorrencias(){
  if(isLocal())return Promise.resolve(S.ocorrencias||[]);
  var all=[],page=1000;
  function step(offset){
-  return rest("ocorrencias","select=*&user_id=eq."+S.user.id
+  return rest("ocorrencias","select=*&user_id=eq."+donoDadosId()
    +"&order=created_at.asc&limit="+page+"&offset="+offset)
   .then(function(rows){rows=rows||[];all=all.concat(rows);
    if(rows.length===page)return step(offset+page);return all;});}
@@ -999,8 +1079,9 @@ function computeAlerts(){var out=[],hoje=todayStr(),r=periodoRange(S.periodo);
 function alertHtml(a){var icons={bad:"alert",warn:"alert",info:"eye",ok:"check"};
  return '<div class="alert"><div class="ai '+a.sev+'">'+ic(icons[a.sev])+'</div><div style="min-width:0">'
   +"<h4>"+esc(a.titulo)+"</h4><p>"+esc(a.evid)+"</p>"
-  +'<div class="act"><button class="btn sm" data-occ-from-alert="'+esc(a.titulo)+'" data-evid="'+esc(a.evid)+'">Criar ocorrência</button>'
- +(a.panelId?'<button class="btn sm" data-goto-panel="'+a.panelId+'">'+esc(a.acao||"Abrir")+"</button>":"")+"</div>"
+  +(podeEscrever()||a.panelId?'<div class="act">':"")
+ +(podeEscrever()?'<button class="btn sm" data-occ-from-alert="'+esc(a.titulo)+'" data-evid="'+esc(a.evid)+'">Criar ocorrência</button>':"")
+ +(a.panelId?'<button class="btn sm" data-goto-panel="'+a.panelId+'">'+esc(a.acao||"Abrir")+"</button>":"")+(podeEscrever()||a.panelId?"</div>":"")
   +"</div></div>";}
 /* ---------- login ---------- */
 function logoHtml(dark){return '<div class="logo"><div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></div>'
@@ -1010,7 +1091,7 @@ function renderLogin(err,okMsg){S.screen="login";
  $("#app").innerHTML='<div class="auth"><section class="auth-brand">'+logoHtml()
  +"<h1>A fábrica inteira, <em>numa tela só.</em></h1>"
  +'<p class="lede">Os 14 painéis do PCP com dashboard executivo, alertas com evidência e lançamento em segundos — do computador da empresa ao celular, com o mesmo banco.</p>'
- +'<div class="auth-feats"><span>14 painéis</span><span>Dashboard executivo</span><span>Importação do Excel</span><span>Alertas inteligentes</span></div>'
+ +'<div class="auth-feats"><span>14 painéis</span><span>Dashboard executivo</span><span>Importação do Excel</span><span>Admin lança · consulta só vê</span></div>'
  +'<div class="auth-demo" aria-hidden="true">'
  +'<div class="d"><div class="dl">Aderência · exemplo</div><div class="dv num">96,4%</div><div class="ds">embutimento do mês</div></div>'
  +'<div class="d"><div class="dl">Reprocesso · exemplo</div><div class="dv num">3,1%</div><div class="ds">dentro do limite</div></div>'
@@ -1018,7 +1099,7 @@ function renderLogin(err,okMsg){S.screen="login";
  +"</section>"
  +'<section class="auth-form"><div class="auth-box">'
  +"<h2>"+(tab==="entrar"?"Bem-vindo de volta":"Criar sua conta")+"</h2>"
- +'<p class="sub">'+(tab==="entrar"?"Entre para ver o dashboard e lançar o dia. Sem login, nenhum dado é exibido.":"Primeiro acesso: crie a conta com seu e-mail e uma senha só desta ferramenta.")+"</p>"
+ +'<p class="sub">'+(tab==="entrar"?"Entre para ver o dashboard. Quem lança e edita é só o administrador; convidados entram como consulta, sem alterar nada.":"Primeiro acesso: crie a conta com seu e-mail e uma senha só desta ferramenta. Se recebeu um código de convite do administrador, informe abaixo para entrar como consulta.")+"</p>"
  +(err?'<div class="notice bad" role="alert">'+esc(err)+"</div>":"")
  +(okMsg?'<div class="notice good">'+esc(okMsg)+"</div>":"")
  +'<div class="auth-tabs" role="tablist"><button role="tab" data-authtab="entrar" class="'+(tab==="entrar"?"on":"")+'">Entrar</button>'
@@ -1027,30 +1108,32 @@ function renderLogin(err,okMsg){S.screen="login";
  +'<input id="liEmail" type="email" required autocomplete="username" placeholder="voce@exemplo.com"></div>'
  +'<div class="field"><label for="liPass">Senha</label>'
  +'<input id="liPass" type="password" required minlength="6" autocomplete="'+(tab==="entrar"?"current-password":"new-password")+'" placeholder="Mínimo de 6 caracteres"></div>'
+ +'<div class="field"><label for="liConvite">Código de convite (opcional)</label>'
+ +'<input id="liConvite" type="text" autocomplete="off" placeholder="Ex.: PCP-AB12CD" style="text-transform:uppercase">'
+ +'<p class="hint">Só para quem foi convidado pelo administrador como consulta. Sem código, a conta fica aguardando vínculo e nenhum dado é exibido.</p></div>'
  +'<button class="btn primary" id="btnAuth" type="submit" style="width:100%;justify-content:center;min-height:50px;font-size:15px">'
  +(tab==="entrar"?"Entrar no programa":"Criar conta e entrar")+"</button></form>"
  +'<div class="divider">ou</div>'
  +'<button class="btn" id="btnLocal" style="width:100%;justify-content:center;min-height:48px">Testar em modo local, sem nuvem</button>'
- +'<p class="small muted" style="margin-top:12px;text-align:center">No modo local os dados ficam só neste navegador. '
- +'<button class="btn ghost sm" id="btnCfg" style="min-height:32px;padding:2px 6px">Configurar banco</button></p>'
+ +'<p class="small muted" style="margin-top:12px;text-align:center">No modo local os dados ficam só neste navegador, como administrador simulado.</p>'
  +"</div></section></div>";
  $$("[data-authtab]").forEach(function(b){b.addEventListener("click",function(){S.authTab=b.dataset.authtab;renderLogin();});});
  $("#btnLocal").addEventListener("click",enterLocal);
- $("#btnCfg").addEventListener("click",function(){renderConfig();});
  $("#loginForm").addEventListener("submit",function(ev){ev.preventDefault();
   var email=$("#liEmail").value.trim(),pass=$("#liPass").value,btn=$("#btnAuth");
+  var codigoConvite=($("#liConvite")?$("#liConvite").value:"").trim().toUpperCase();
   btn.disabled=true;btn.textContent="Aguarde…";
   if(tab==="entrar"){
    supaFetch("/auth/v1/token?grant_type=password",{method:"POST",body:{email:email,password:pass}})
    .then(function(j){lsSet(LS.sess,{access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});
-    S.user=j.user;S.screen="cloud";S.view="dashboard";loadCloud();})
+    if(codigoConvite)lsSet("pcp_convite",codigoConvite);S.user=j.user;S.screen="cloud";S.view="dashboard";loadCloud();})
    .catch(function(e){renderLogin("Não foi possível entrar: "+traduzErro(e.message));});
   }else{
    supaFetch("/auth/v1/signup",{method:"POST",body:{email:email,password:pass}})
    .then(function(j){
     if(j&&j.access_token){lsSet(LS.sess,{access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});
-     S.user=j.user;S.screen="cloud";S.view="dashboard";loadCloud();toast("Conta criada. Bem-vindo!");}
-    else{S.authTab="entrar";renderLogin("","Conta criada. Se chegar e-mail de confirmação, confirme e depois entre aqui.");}})
+     if(codigoConvite)lsSet("pcp_convite",codigoConvite);S.user=j.user;S.screen="cloud";S.view="dashboard";loadCloud();toast("Conta criada. Bem-vindo!");}
+    else{if(codigoConvite)lsSet("pcp_convite",codigoConvite);S.authTab="entrar";renderLogin("","Conta criada. Se chegar e-mail de confirmação, confirme e depois entre aqui."+(codigoConvite?" Seu código de convite ficou guardado e será resgatado no primeiro login.":""));}})
    .catch(function(e){renderLogin("Não foi possível criar a conta: "+traduzErro(e.message));});
   }});}
 function traduzErro(m){if(/invalid login/i.test(m))return"e-mail ou senha incorretos.";
@@ -1079,10 +1162,12 @@ function renderConfig(err){S.screen="config";
   S.supa={url:url,key:key};lsSet(LS.cfg,S.supa);renderLogin("","Banco configurado. Agora entre com sua conta.");});
  $("#btnLocal2").addEventListener("click",enterLocal);}
 function enterLocal(){var d=localData();S.entries=d.entries||[];S.skus=d.skus||[];S.ocorrencias=d.ocorrencias||[];S.feedback=d.feedback||[];if(d.cfg)S.cfg=d.cfg;
- S.screen="local";S.view="dashboard";S.error="";render();}
+ S.screen="local";S.view="dashboard";S.error="";S.acesso="admin";S.papel="administrador";S.simPapel=S.simPapel||"";render();}
 function logout(){if(!isLocal()){supaFetch("/auth/v1/logout",{method:"POST"}).catch(function(){});
   lsSet(LS.sess,null);S.user=null;}
- S.entries=[];S.skus=[];renderLogin("","Você saiu. Até logo.");}
+ S.entries=[];S.skus=[];S.ocorrencias=[];S.feedback=[];S.perfil=null;S.papel=null;
+ S.donoId=null;S.acesso="";S.simPapel="";S.usuarios=[];S.convites=[];S.conviteGerado="";
+ renderLogin("","Você saiu. Até logo.");}
 /* ---------- shell do programa ---------- */
 var NAV_SECOES=[
  {titulo:"Operação",itens:[["dashboard","Sala de Controle","dash"],["fluxo","Fluxo Industrial","flow"]]},
@@ -1090,7 +1175,7 @@ var NAV_SECOES=[
    ["antecipacao","Central de Antecipação","radar"]]},
  {titulo:"Gestão",itens:[["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
- {titulo:"Sistema",itens:[["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
+ {titulo:"Sistema",itens:[["usuarios","Usuários","users"],["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
    ["backlog","Backlog Inteligente","list"],["skus","Base de SKUs","tag"],["config","Configurações","settings"]]}];
 var GRUPOS=["Processo","Qualidade e perdas","Estoque e logística"];
 function feitosHoje(){var hoje=todayStr(),m={};
@@ -1099,16 +1184,17 @@ function sideHtml(){var feitos=feitosHoje();
  var h='<aside class="side" id="side"><div class="side-top">'+logoHtml()+"</div>"
  +'<button class="side-search" id="btnPalette">'+ic("search")+"<span>Buscar painel ou ação</span><kbd>Ctrl K</kbd></button><nav>";
  NAV_SECOES.slice(0,1).forEach(function(sec){h+='<div class="nav-grp"><span>'+sec.titulo+"</span></div>";
-  sec.itens.forEach(function(n){h+='<button class="nav-item'+(S.view===n[0]?" on":"")+'" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+"</button>";});});
+  sec.itens.forEach(function(n){if(n[0]==="usuarios"&&!ehAdmin())return;h+='<button class="nav-item'+(S.view===n[0]?" on":"")+'" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+"</button>";});});
  GRUPOS.forEach(function(g){var ps=PANELS.filter(function(p){return p.grupo===g;});
   var done=ps.filter(function(p){return feitos[p.id];}).length;
   h+='<div class="nav-grp"><span>'+g+'</span><span class="num">'+done+"/"+ps.length+"</span></div>";
   ps.forEach(function(p){h+='<button class="nav-item'+(S.view==="painel"&&S.panelId===p.id?" on":"")+'" data-panel="'+p.id+'">'
    +ic(p.icon)+"<span>"+esc(p.curto)+'</span><span class="dot'+(feitos[p.id]?" done":"")+'" title="'+(feitos[p.id]?"Lançado hoje":"Sem lançamento hoje")+'"></span></button>';});});
  NAV_SECOES.slice(1).forEach(function(sec){h+='<div class="nav-grp"><span>'+sec.titulo+"</span></div>";
-  sec.itens.forEach(function(n){h+='<button class="nav-item'+(S.view===n[0]?" on":"")+'" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+"</button>";});});
+  sec.itens.forEach(function(n){if(n[0]==="usuarios"&&!ehAdmin())return;h+='<button class="nav-item'+(S.view===n[0]?" on":"")+'" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+"</button>";});});
  h+='</nav><div class="side-foot"><div class="who">'+esc(isLocal()?"Modo local":(S.user?S.user.email:""))+"</div>"
- +"<div>"+(isLocal()?"Dados só neste navegador":"Nuvem · sincronizado")+"</div></div></aside>";
+ +'<div style="margin:7px 0">'+seloPapelHtml()+"</div>"
+ +"<div>"+(isLocal()?"Dados só neste navegador":somenteLeitura()?"Você vê os dados do administrador, sem alterar nada":"Nuvem · sincronizado")+"</div></div></aside>";
  return h;}
 function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação num olhar · "+periodoNome(S.periodo)],
  fluxo:["Fluxo Industrial","Gêmeo digital lógico da linha · "+periodoNome(S.periodo)],
@@ -1121,36 +1207,72 @@ function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação 
  saude:["Saúde do Sistema","Conexão, volume, qualidade e confiabilidade dos dados"],
  backlog:["Backlog Inteligente","Evolução priorizada por impacto e urgência"],
  skus:["Base de SKUs",S.skus.length+" item(ns) cadastrado(s)"],
- config:["Configurações","Limites de alerta, importação e backup"]};
+ usuarios:["Usuários","Você é o administrador: convide quem só consulta"],
+ config:["Configurações",somenteLeitura()?"Sua conta, exportação e tema":"Limites de alerta, importação e backup"]};
  if(T[S.view])return T[S.view];
  var p=panelById(S.panelId);return["Painel "+numeroPainel(p)+" · "+p.nome,p.ajuda];}
 function topbarHtml(){var t=viewTitle(),dark=document.documentElement.dataset.theme==="dark";
  var per=[["hoje","Hoje"],["semana","Semana"],["mes","Mês"],["ano","Ano"]];
  return '<header class="topbar"><button class="icon-btn" id="btnMenu" aria-label="Abrir menu" style="display:none">'+ic("menu")+"</button>"
- +"<div><div class=\"crumb\">"+esc(t[1])+"</div><h2>"+esc(t[0])+"</h2></div><div class=\"sp\"></div>"
+ +"<div><div class=\"crumb\">"+esc(t[1])+"</div><h2>"+esc(t[0])+"</h2></div>"+seloPapelHtml()+'<div class="sp"></div>'
  +'<div class="seg" role="group" aria-label="Período">'+per.map(function(p){
    return '<button data-periodo="'+p[0]+'" class="'+(S.periodo===p[0]?"on":"")+'">'+p[1]+"</button>";}).join("")+"</div>"
- +'<button class="btn" id="btnImportTop">'+ic("upload")+"Importar</button>"
+ +(podeEscrever()?'<button class="btn" id="btnImportTop">'+ic("upload")+"Importar</button>":"")
  +'<button class="btn" id="btnExcelTop" title="Exportar todos os dados lançados para Excel (.xlsx)">'+ic("download")+"Exportar Excel</button>"
- +'<button class="btn primary" id="btnNewTop">'+ic("plus")+"Novo lançamento</button>"
+ +(podeEscrever()?'<button class="btn primary" id="btnNewTop">'+ic("plus")+"Novo lançamento</button>":"")
  +'<button class="icon-btn" id="btnTheme" aria-label="Alternar tema">'+ic(dark?"sun":"moon")+"</button>"
  +'<div class="rel"><button class="avatar" id="btnUser" aria-label="Menu do usuário">'
  +esc(isLocal()?"L":(S.user&&S.user.email?S.user.email.charAt(0).toUpperCase():"P"))+"</button>"
  +'<div class="menu-pop" id="userMenu" hidden><div style="padding:8px 12px"><div style="font-weight:800;font-size:14px">'
  +esc(isLocal()?"Modo local":(S.user?S.user.email:""))+'</div><div class="small muted">'
- +(isLocal()?"Dados só neste navegador":"Conta na nuvem")+"</div></div><div class=\"sep\"></div>"
+ +(isLocal()?"Dados só neste navegador":somenteLeitura()?"Consulta · somente leitura":"Administrador · lança, edita e apaga")+"</div></div><div class=\"sep\"></div>"
+ +(ehAdmin()?'<button data-nav="usuarios">'+ic("users")+"Usuários</button>":"")
  +'<button data-nav="config">'+ic("settings")+"Configurações</button>"
  +'<button id="btnExcelMenu">'+ic("download")+"Exportar para Excel</button>"
- +'<button id="btnBackupMenu">'+ic("download")+"Baixar backup</button>"
+ +(podeEscrever()?'<button id="btnBackupMenu">'+ic("download")+"Baixar backup</button>":"")
  +'<div class="sep"></div><button id="btnLogout">'+ic("logout")+"Sair</button></div></div></header>";}
 function bottomNavHtml(){var items=[["dashboard","Início","dash"],["antecipacao","Radar","radar"]];
  var h='<nav class="bottomnav" aria-label="Navegação">';
  items.forEach(function(n){h+='<button data-nav="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+ic(n[2])+n[1]+"</button>";});
- h+='<div><button class="fab" id="btnFab" aria-label="Novo lançamento">'+ic("plus")+"</button></div>";
+ h+='<div><button class="fab" id="'+(podeEscrever()?"btnFab":"btnFabSearch")+'" aria-label="'+(podeEscrever()?"Novo lançamento":"Buscar")+'">'+ic(podeEscrever()?"plus":"search")+"</button></div>";
  h+='<button id="btnPanelsMobile" class="'+(S.view==="painel"?"on":"")+'">'+ic("factory")+"Painéis</button>";
  h+='<button data-nav="ocorrencias" class="'+(S.view==="ocorrencias"?"on":"")+'">'+ic("flag")+"Ações</button></nav>";
  return h;}
+function semVinculoHtml(){var revogado=S.acesso==="revogado";
+ var localSim=isLocal()&&S.simPapel==="sem_vinculo";
+ return '<div class="auth"><section class="auth-brand">'+logoHtml()
+ +"<h1>"+(revogado?"Acesso <em>revogado.</em>":"Aguardando <em>vínculo.</em>")+"</h1>"
+ +'<p class="lede">'+(revogado
+   ?"O administrador desativou seu acesso de consulta. Nenhum dado é exibido. Se foi engano, peça um novo convite a ele."
+   :"Sua conta existe, mas ainda não foi vinculada pelo administrador. Por segurança, nenhum dado da operação é exibido até o vínculo. Peça um código de convite ao administrador e resgate abaixo.")
+ +"</p></section>"
+ +'<section class="auth-form"><div class="auth-box">'
+ +"<h2>"+(revogado?"Acesso desativado":"Resgatar convite")+"</h2>"
+ +'<p class="sub">Conta: <strong>'+esc(localSim?"simulação local":(S.user?S.user.email:""))+"</strong></p>"
+ +(S.conviteMsg?'<div class="notice warn">'+esc(S.conviteMsg)+"</div>":"")
+ +'<div id="resgateMsg"></div>'
+ +'<form id="resgateForm"><div class="field"><label for="rgCodigo">Código de convite</label>'
+ +'<input id="rgCodigo" type="text" required autocomplete="off" placeholder="Ex.: PCP-AB12CD" style="text-transform:uppercase">'
+ +'<p class="hint">O código vale 7 dias e só pode ser usado uma vez. Ao resgatar, você entra como <strong>consulta</strong>: vê dashboards e relatórios, sem lançar, editar ou apagar nada.</p></div>'
+ +'<button class="btn primary" type="submit" style="width:100%;justify-content:center;min-height:50px">Resgatar e entrar como consulta</button></form>'
+ +'<div class="divider">ou</div>'
+ +(localSim?'<button class="btn" id="btnSimVoltar" style="width:100%;justify-content:center;min-height:48px">Voltar à simulação de administrador</button>'
+   :'<button class="btn" id="btnSairVinculo" style="width:100%;justify-content:center;min-height:48px">Sair desta conta</button>')
+ +"</div></section></div>";}
+function bindSemVinculo(){var f=$("#resgateForm");
+ if(f)f.addEventListener("submit",function(ev){ev.preventDefault();
+  if(isLocal()){$("#resgateMsg").innerHTML='<div class="notice warn">Simulação local: resgate de convite de verdade exige a nuvem.</div>';return;}
+  var codigo=$("#rgCodigo").value.trim().toUpperCase();if(!codigo)return;
+  resgatarConvite(codigo).then(function(res){S.conviteMsg=res.msg;
+   if(res.ok){S.view="dashboard";loadCloud();}
+   else $("#resgateMsg").innerHTML='<div class="notice bad" role="alert">'+esc(res.msg)+"</div>";})
+  .catch(function(e){$("#resgateMsg").innerHTML='<div class="notice bad" role="alert">Não resgatou: '+esc(e.message)+"</div>";});});
+ var sv=$("#btnSimVoltar");if(sv)sv.addEventListener("click",function(){S.simPapel="";S.view="usuarios";render();});
+ var so=$("#btnSairVinculo");if(so)so.addEventListener("click",logout);}
 function render(){closeOverlays();
+ if(S.acesso==="sem_vinculo"||S.acesso==="revogado"||(isLocal()&&S.simPapel==="sem_vinculo")){
+  $("#app").innerHTML=semVinculoHtml();bindSemVinculo();return;}
+ if(S.view==="usuarios"&&!ehAdmin())S.view="dashboard";
  var body="";
  if(S.loading)body='<div style="display:grid;gap:14px"><div class="skel" style="height:118px"></div><div class="skel" style="height:320px"></div><div class="skel" style="height:220px"></div></div>';
  else if(S.error)body='<div class="notice bad" role="alert">'+esc(S.error)+'</div><button class="btn" id="btnRetry">Tentar de novo</button>';
@@ -1166,9 +1288,12 @@ function render(){closeOverlays();
  else if(S.view==="painel")body=panelHtml();
  else if(S.view==="inteligencia")body=centralInteligenciaHtml();
  else if(S.view==="skus")body=skusHtml();
+ else if(S.view==="usuarios")body=usuariosHtml();
  else body=configHtml();
+ var aviso=(S.v3Erro&&ehAdmin()?'<div class="notice warn">'+esc(S.v3Erro)+"</div>":"")
+  +(somenteLeitura()?'<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent"><strong>Modo consulta:</strong> você acompanha os dados lançados pelo administrador. Lançar, importar, editar e apagar ficam só com ele — por isso essas ações não aparecem aqui.</div>':"");
  $("#app").innerHTML='<div class="shell">'+sideHtml()
-  +'<div class="main">'+topbarHtml()+'<main class="content">'+body+"</main></div></div>"+bottomNavHtml();
+  +'<div class="main">'+topbarHtml()+'<main class="content">'+aviso+body+"</main></div></div>"+bottomNavHtml();
  bindShell();bindView();bindPlatform();
  var bm=$("#btnMenu");if(bm&&window.innerWidth<=900)bm.style.display="grid";}
 function bindShell(){
@@ -1179,6 +1304,7 @@ function bindShell(){
  var bp=$("#btnPalette");if(bp)bp.addEventListener("click",openPalette);
  var bn=$("#btnNewTop");if(bn)bn.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
  var bf=$("#btnFab");if(bf)bf.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
+ var bfs=$("#btnFabSearch");if(bfs)bfs.addEventListener("click",openPalette);
  var bi=$("#btnImportTop");if(bi)bi.addEventListener("click",function(){openImport(S.view==="painel"?S.panelId:3);});
  var be=$("#btnExcelTop");if(be)be.addEventListener("click",function(){exportExcel("todos");});
  var bt=$("#btnTheme");if(bt)bt.addEventListener("click",toggleTheme);
@@ -1222,11 +1348,15 @@ function deltaPct(atual,anterior){if(atual==null||anterior==null||anterior===0)r
  return (atual-anterior)/Math.abs(anterior)*100;}
 function dashboardHtml(){
  if(!temLancamentos())return '<section class="card empty"><div class="ei">'+ic("chart")+"</div>"
-  +"<h3>Seu dashboard começa no primeiro lançamento</h3>"
-  +"<p>Lance o dia de um painel ou importe a planilha que você já usa. Aderência, perdas, reprocesso e alertas aparecem aqui automaticamente — sem dado fictício.</p>"
-  +'<div class="row"><button class="btn primary" id="btnFirst">'+ic("plus")+"Fazer primeiro lançamento</button>"
-  +'<button class="btn" id="btnFirstImport">'+ic("upload")+"Importar do Excel / CSV</button>"
-  +'<button class="btn" data-excel="todos">'+ic("download")+"Exportar para Excel</button></div></section>";
+  +(somenteLeitura()
+   ?"<h3>Aguardando os lançamentos do administrador</h3>"
+    +"<p>Assim que o administrador lançar os painéis, aderência, perdas, reprocesso e alertas aparecem aqui para você acompanhar — seu acesso é só de consulta.</p>"
+    +'<div class="row"><button class="btn" data-excel="todos">'+ic("download")+"Exportar para Excel</button></div></section>"
+   :"<h3>Seu dashboard começa no primeiro lançamento</h3>"
+    +"<p>Lance o dia de um painel ou importe a planilha que você já usa. Aderência, perdas, reprocesso e alertas aparecem aqui automaticamente — sem dado fictício.</p>"
+    +'<div class="row"><button class="btn primary" id="btnFirst">'+ic("plus")+"Fazer primeiro lançamento</button>"
+    +'<button class="btn" id="btnFirstImport">'+ic("upload")+"Importar do Excel / CSV</button>"
+    +'<button class="btn" data-excel="todos">'+ic("download")+"Exportar para Excel</button></div></section>");
  var r=periodoRange(S.periodo);
  var emb=aderDe(rowsPeriodo(3)),embA=aderDe(rowsPeriodo(3,S.periodo,-1));
  var emp=aderDe(rowsPeriodo(4)),empA=aderDe(rowsPeriodo(4,S.periodo,-1));
@@ -1273,11 +1403,13 @@ function dashboardHtml(){
  +'<div class="sub">Embutimento + embalagem, por dia · '+esc(periodoNome(S.periodo))+'</div></div>'
  +'<div class="legend"><span><i style="background:var(--red)"></i>Realizado</span><span><i style="background:var(--ink3)"></i>Meta</span></div></div>'
  +'<div class="card-b">'+lineChart(serieComb,{label:"Meta x realizado por dia"})+"</div></section>"
- +'<section class="card"><div class="card-h"><div><h3>Completude de hoje</h3><div class="sub">Toque num painel faltante para lançar</div></div></div>'
+ +'<section class="card"><div class="card-h"><div><h3>Completude de hoje</h3><div class="sub">'+(podeEscrever()?"Toque num painel faltante para lançar":"Painéis ainda sem lançamento do administrador hoje")+'</div></div></div>'
  +'<div class="card-b"><div class="ring-wrap">'+ringChart(nFeitos,PANELS.length)
  +'<div style="min-width:0;flex:1">'+(faltam.length
    ?'<div class="small muted" style="margin-bottom:9px;font-weight:700">FALTAM '+faltam.length+"</div>"
-    +'<div class="miss-list">'+faltam.map(function(p){return '<button data-quick="'+p.id+'">'+esc(p.curto)+"</button>";}).join("")+"</div>"
+    +'<div class="miss-list">'+faltam.map(function(p){return podeEscrever()
+      ?'<button data-quick="'+p.id+'">'+esc(p.curto)+"</button>"
+      :"<span>"+esc(p.curto)+"</span>";}).join("")+"</div>"
    :'<div class="badge ok" style="font-size:13px;padding:7px 13px">'+ic("check")+" Todos os 14 lançados hoje</div>")
  +"</div></div></div></section></div>";
  /* setores + pareto + alertas */
@@ -1347,9 +1479,11 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
  var h='<div class="panel-stats">'+stats+"</div>"
  +'<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>'
  +(p.metaReal?"Meta x realizado por dia":"Kg por dia")+'</h3><div class="sub">'+esc(periodoNome(S.periodo))+"</div></div>"
- +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="btnImportPanel">'+ic("upload")+"Importar</button>"
+ +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+ +(podeEscrever()?'<button class="btn sm" id="btnImportPanel">'+ic("upload")+"Importar</button>":"")
  +'<button class="btn sm" id="btnCsvPanel">'+ic("download")+"Exportar CSV</button>"
- +'<button class="btn primary sm" id="btnNewPanel">'+ic("plus")+"Lançar</button></div></div>"
+ +(podeEscrever()?'<button class="btn primary sm" id="btnNewPanel">'+ic("plus")+"Lançar</button>":"")
+ +"</div></div>"
  +'<div class="card-b">'+chart+"</div></section>"
  +'<div class="filters"><div class="grow">'+ic("search")
  +'<input type="search" id="fBusca" placeholder="Buscar código, item, equipamento, observação…" value="'+esc(f.busca)+'" aria-label="Buscar"></div>'
@@ -1385,9 +1519,12 @@ function groupHtml(p,rows){var map={};
    :'<td class="r num main-v">'+fmt(sum(g.rows,function(e){return e.kg;}))+"</td>")+"</tr>";}).join("")
  +"</tbody></table></div>";}
 function emptyRows(p){return '<section class="card empty"><div class="ei">'+ic(p.icon)+"</div>"
- +"<h3>Nenhum lançamento aqui ainda</h3><p>"+esc(p.ajuda)+" Lance o primeiro registro ou importe do Excel.</p>"
- +'<div class="row"><button class="btn primary" data-new-panel="'+p.id+'">'+ic("plus")+"Lançar agora</button>"
- +'<button class="btn" data-import-panel="'+p.id+'">'+ic("upload")+"Importar</button></div></section>";}
+ +"<h3>Nenhum lançamento aqui ainda</h3><p>"+esc(p.ajuda)
+ +(somenteLeitura()?" Quando o administrador lançar, os registros aparecem aqui para consulta."
+   :" Lance o primeiro registro ou importe do Excel.")+"</p>"
+ +(podeEscrever()?'<div class="row"><button class="btn primary" data-new-panel="'+p.id+'">'+ic("plus")+"Lançar agora</button>"
+  +'<button class="btn" data-import-panel="'+p.id+'">'+ic("upload")+"Importar</button></div>":"")
+ +"</section>";}
 function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
  var per=25,pages=Math.max(1,Math.ceil(rows.length/per));
  if(S.page>pages)S.page=pages;
@@ -1397,7 +1534,7 @@ function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
   +(p.metaReal?'<th class="r">'+esc(p.metaLabel||"Meta")+'</th><th class="r">'+esc(p.realLabel||"Realizado")
     +'</th><th class="r">Diferença</th><th class="r">Aderência</th>'
    :'<th class="r">'+esc(p.kgLabel||"Kg")+"</th>"+((p.id===13||p.id===14)?'<th class="r">% automático</th>':""))
-  +"<th>Detalhe</th><th class=\"r\">Ações</th>";
+  +"<th>Detalhe</th>"+(podeEscrever()?'<th class="r">Ações</th>':"");
  var body=pageRows.map(function(e){var ad=aderencia(e.meta,e.realizado),pa=pctAuto(e);
   var detalhe=[e.tipo,e.equipamento,e.tipo_anomalia,e.anomalia,
    e.data_validade?"val. "+fmtDate(e.data_validade):"",e.observacao].filter(Boolean).join(" · ");
@@ -1414,11 +1551,11 @@ function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
       ?'<span class="badge '+(pa.pct>(p.id===13?S.cfg.reprocesso_max:S.cfg.descartes_max)?"warn":"ok")+' num">'+fmtPct(pa.pct)+"</span>"
       :'<span class="badge neu" title="Lance a base do dia/classe para calcular">sem base</span>')+"</td>":""))
   +'<td class="small muted" style="max-width:230px">'+esc(detalhe||"—")+"</td>"
-  +'<td><div class="row-actions">'
-  +'<button data-edit="'+e.id+'" aria-label="Editar" title="Editar">'+ic("edit")+"</button>"
-  +'<button data-dup="'+e.id+'" aria-label="Duplicar" title="Duplicar">'+ic("copy")+"</button>"
-  +'<button data-del="'+e.id+'" class="del" aria-label="Excluir" title="Excluir">'+ic("trash")+"</button>"
-  +"</div></td></tr>";}).join("");
+  +(podeEscrever()?'<td><div class="row-actions">'
+   +'<button data-edit="'+e.id+'" aria-label="Editar" title="Editar">'+ic("edit")+"</button>"
+   +'<button data-dup="'+e.id+'" aria-label="Duplicar" title="Duplicar">'+ic("copy")+"</button>"
+   +'<button data-del="'+e.id+'" class="del" aria-label="Excluir" title="Excluir">'+ic("trash")+"</button>"
+   +"</div></td>":"")+"</tr>";}).join("");
  return '<div class="tbl-wrap"><table><thead><tr>'+cols+"</tr></thead><tbody>"+body+"</tbody></table></div>"
  +'<div class="pager"><span>'+rows.length+" registro(s) · página "+S.page+" de "+pages+'</span><div class="pg">'
  +'<button class="btn sm" id="pgPrev" '+(S.page<=1?"disabled":"")+">"+ic("chevL")+"Anterior</button>"
@@ -1487,20 +1624,45 @@ function skusHtml(){var q=(S.skuBusca||"").toLowerCase();
  return '<div class="filters"><div class="grow">'+ic("search")
  +'<input type="search" id="skuBusca" placeholder="Buscar por código, nome, linha…" value="'+esc(S.skuBusca||"")+'" aria-label="Buscar SKU"></div>'
  +'<button class="btn" id="btnSkuCsv">'+ic("download")+"Exportar base</button>"
- +'<button class="btn primary" id="btnNewSku">'+ic("plus")+"Novo SKU</button></div>"
- +(rows.length?'<div class="tbl-wrap"><table><thead><tr><th>Cód. item</th><th>Nome do item</th><th>Linha</th><th>Grupo resumido</th><th class="r">Ações</th></tr></thead><tbody>'
+ +(podeEscrever()?'<button class="btn primary" id="btnNewSku">'+ic("plus")+"Novo SKU</button>":"")+"</div>"
+ +(rows.length?'<div class="tbl-wrap"><table><thead><tr><th>Cód. item</th><th>Nome do item</th><th>Linha</th><th>Grupo resumido</th>'+(podeEscrever()?'<th class="r">Ações</th>':"")+'</tr></thead><tbody>'
   +rows.map(function(s){return '<tr><td class="main-v num">'+esc(s.cod_item)+"</td><td>"+esc(s.nome_item)
    +"</td><td>"+esc(s.linha||"—")+"</td><td>"+(s.grupo_resumido?'<span class="badge neu">'+esc(s.grupo_resumido)+"</span>":"—")
-   +'</td><td><div class="row-actions"><button data-edit-sku="'+s.id+'" aria-label="Editar SKU">'+ic("edit")
-   +'</button><button data-del-sku="'+s.id+'" class="del" aria-label="Excluir SKU">'+ic("trash")+"</button></div></td></tr>";}).join("")
+   +(podeEscrever()?'</td><td><div class="row-actions"><button data-edit-sku="'+s.id+'" aria-label="Editar SKU">'+ic("edit")
+    +'</button><button data-del-sku="'+s.id+'" class="del" aria-label="Excluir SKU">'+ic("trash")+"</button></div>":"")
+   +"</td></tr>";}).join("")
   +"</tbody></table></div>"
  :'<section class="card empty"><div class="ei">'+ic("tag")+"</div><h3>Nenhum SKU encontrado</h3>"
-  +"<p>Cadastre os itens para o código puxar o nome automaticamente no embutimento e na contagem de reprocesso.</p>"
-  +'<div class="row"><button class="btn primary" id="btnNewSku2">'+ic("plus")+"Cadastrar SKU</button></div></section>");}
+  +"<p>"+(somenteLeitura()?"A base de SKUs é cadastrada pelo administrador; aqui você só consulta."
+    :"Cadastre os itens para o código puxar o nome automaticamente no embutimento e na contagem de reprocesso.")+"</p>"
+  +(podeEscrever()?'<div class="row"><button class="btn primary" id="btnNewSku2">'+ic("plus")+"Cadastrar SKU</button></div>":"")
+  +"</section>");}
 /* ---------- configurações ---------- */
 function configHtml(){var c=S.cfg;
  function numField(id,label,val,hint){return '<div class="field"><label for="'+id+'">'+label+'</label>'
   +'<input id="'+id+'" type="number" step="any" min="0" value="'+val+'"><p class="hint">'+hint+"</p></div>";}
+ var conta='<section class="card"><div class="card-h"><div><h3>Conta e acesso</h3><div class="sub">'
+  +(isLocal()?"Modo local — dados só neste navegador":"Nuvem · "+esc(S.user?S.user.email:""))+"</div></div></div>"
+  +'<div class="card-b" style="display:grid;gap:10px">'
+  +'<div>'+seloPapelHtml()+'</div>'
+  +'<p class="small muted">'+(somenteLeitura()
+    ?"Seu acesso é <strong>somente consulta</strong>: você acompanha os dados do administrador e exporta Excel/CSV, sem lançar, importar, editar, apagar ou mudar configurações."
+    :isLocal()?"Administrador simulado no modo local. Na nuvem, só o seu login lança, edita e apaga; convidados entram como consulta."
+    :"Você é o <strong>administrador</strong>: único que lança, importa, edita e apaga. Convide quem só consulta em <strong>Usuários</strong>.")
+  +"</p>"
+  +'<button class="btn" id="btnTemaCfg" style="justify-content:flex-start;min-height:50px">'+ic("moon")+"Alternar tema claro/escuro</button>"
+  +(isLocal()&&ehAdmin()?'<button class="btn primary" id="btnGoCloud" style="justify-content:flex-start;min-height:50px">'+ic("upload")+"Entrar na nuvem (login)</button>":"")
+  +(podeEscrever()&&!isLocal()?'<button class="btn" id="btnRecfg" style="justify-content:flex-start;min-height:50px">'+ic("settings")+"Trocar configuração do banco</button>":"")
+  +'<button class="btn danger" id="btnLogout2" style="justify-content:flex-start;min-height:50px">'+ic("logout")+"Sair</button>"
+  +'<p class="small muted">Total na base: <strong class="num">'+entriesAtivas().length+'</strong> lançamento(s) nos 14 painéis · <strong class="num">'
+  +S.skus.length+"</strong> SKU(s).</p></div></section>";
+ var exportar='<section class="card"><div class="card-h"><div><h3>Exportação</h3><div class="sub">Excel e CSV para acompanhar fora da tela</div></div></div>'
+  +'<div class="card-b" style="display:grid;gap:10px">'
+  +'<button class="btn primary" data-excel="todos" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Exportar todos os dados para Excel (.xlsx)</button>"
+  +'<button class="btn" data-excel="periodo" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Exportar período atual para Excel (.xlsx)</button>"
+  +'<button class="btn" id="btnCsvAll" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Exportar todos os lançamentos em CSV</button>"
+  +"</div></section>";
+ if(somenteLeitura())return '<div class="cfg-grid">'+conta+"<div>"+exportar+"</div></div>";
  return '<div class="cfg-grid">'
  +'<section class="card"><div class="card-h"><div><h3>Limites de alerta</h3><div class="sub">Valem para dashboard e inteligência</div></div></div>'
  +'<div class="card-b"><form id="cfgLimits">'
@@ -1510,28 +1672,17 @@ function configHtml(){var c=S.cfg;
  +numField("cfgVal","Avisar validade com (dias)",c.validade_dias,"Contagem de reprocesso vencendo.")
  +'<button class="btn primary" type="submit" style="min-height:48px">Salvar limites</button></form></div></section>'
  +'<div style="display:grid;gap:14px;align-content:start">'
- +'<section class="card"><div class="card-h"><div><h3>Importação e exportação</h3><div class="sub">Excel, CSV e backup completo</div></div></div>'
+ +'<section class="card"><div class="card-h"><div><h3>Importação e backup</h3><div class="sub">Só o administrador importa e restaura</div></div></div>'
  +'<div class="card-b" style="display:grid;gap:10px">'
  +'<button class="btn" id="btnImportCfg" style="justify-content:flex-start;min-height:50px">'+ic("upload")+"Importar lançamentos (CSV ou colar do Excel)</button>"
- +'<button class="btn primary" data-excel="todos" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Exportar todos os dados para Excel (.xlsx)</button>"
- +'<button class="btn" data-excel="periodo" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Exportar período atual para Excel (.xlsx)</button>"
- +'<button class="btn" id="btnCsvAll" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Exportar todos os lançamentos em CSV</button>"
  +'<button class="btn" id="btnBackup" style="justify-content:flex-start;min-height:50px">'+ic("download")+"Baixar backup completo (JSON)</button>"
  +'<label class="btn" style="justify-content:flex-start;min-height:50px;cursor:pointer">'+ic("upload")
  +'Restaurar backup JSON<input type="file" id="importBackup" accept=".json,application/json" hidden></label>'
- +"</div></section>"
- +'<section class="card"><div class="card-h"><div><h3>Conta e banco</h3><div class="sub">'
- +(isLocal()?"Modo local — dados só neste navegador":"Nuvem · "+esc(S.user?S.user.email:""))+"</div></div></div>"
- +'<div class="card-b" style="display:grid;gap:10px">'
- +(isLocal()?'<button class="btn primary" id="btnGoCloud" style="justify-content:flex-start;min-height:50px">'+ic("upload")+"Entrar na nuvem (login)</button>"
-   :'<button class="btn" id="btnRecfg" style="justify-content:flex-start;min-height:50px">'+ic("settings")+"Trocar configuração do banco</button>")
- +'<button class="btn danger" id="btnLogout2" style="justify-content:flex-start;min-height:50px">'+ic("logout")+"Sair</button>"
- +'<p class="small muted">Total na base: <strong class="num">'+entriesAtivas().length+"</strong> lançamento(s) nos 14 painéis · <strong class=\"num\">"
- +S.skus.length+"</strong> SKU(s).</p></div></section></div></div>";}
+ +"</div></section>"+exportar+conta+"</div></div>";}
 /* ---------- lançamento rápido (drawer) ---------- */
 var E=null; /* estado do formulário */
 function openEntry(panelId,existing){
- if(panelId==null){openPanelPicker();return;}
+if(!guardEscrita())return; if(panelId==null){openPanelPicker();return;}
  var p=panelById(panelId),last=lsGet(LS.last)||{};
  E={panelId:panelId,id:existing?existing.id:null,
   data:existing?existing.data:todayStr(),
@@ -1721,7 +1872,7 @@ function validateEntry(e,p){var errs=[];
  if(p.item&&!e.codigo_item)errs.push("Informe o código do item.");
  if(p.campos.indexOf("validade")>-1&&!e.data_validade)errs.push("Informe a data de validade.");
  return errs;}
-function saveEntry(another){var p=panelById(E.panelId),e=readEntry(),errs=validateEntry(e,p);
+function saveEntry(another){if(!guardEscrita())return;var p=panelById(E.panelId),e=readEntry(),errs=validateEntry(e,p);
  if(errs.length){$("#formErr").innerHTML='<div class="notice bad" role="alert">'+errs.map(esc).join("<br>")+"</div>";return;}
  var atip=valorAtipico(e,p);
  if(atip&&!E.justificativa&&!E.justConfirmada){E.justConfirmada=true;
@@ -1756,7 +1907,7 @@ function saveEntry(another){var p=panelById(E.panelId),e=readEntry(),errs=valida
  else postLancamentos([entryPayload(e)])
   .then(function(rows){audit("criar_lancamento",p.nome+" "+e.data);done(rows[0]);})
   .catch(fail);}
-function deleteEntry(id){var e=S.entries.find(function(x){return x.id===id;});if(!e)return;
+function deleteEntry(id){if(!guardEscrita())return;var e=S.entries.find(function(x){return x.id===id;});if(!e)return;
  confirmDialog("Excluir este lançamento?",panelById(e.painel).nome+" · "+fmtDate(e.data)
   +". A exclusão é lógica: sai das telas, mas o histórico e a auditoria permanecem — e dá para desfazer.",function(){
   var idx=S.entries.findIndex(function(x){return x.id===id;});
@@ -1800,7 +1951,7 @@ function templateCsv(p){var head=["data"];if(p.turno)head.push("turno");if(p.cla
   tipo:p.tipoOpcoes?p.tipoOpcoes[0]:"",equipamento:p.equipOpcoes?p.equipOpcoes[0]:"",
   anomalia:"",tipo_anomalia:"",validade:fmtDate(addDays(todayStr(),10)),observacao:""}[h]||"";});
  return head.join(";")+"\r\n"+ex.join(";");}
-function openImport(panelId){IMP={panelId:panelId||3,rows:null};
+function openImport(panelId){if(!guardEscrita())return;IMP={panelId:panelId||3,rows:null};
  var p=panelById(IMP.panelId);
  $("#overlay").innerHTML='<div class="modal open" role="dialog" aria-modal="true" aria-label="Importar lançamentos">'
  +'<div class="modal-card"><div class="drawer-h"><div style="flex:1"><h3>Importar lançamentos</h3>'
@@ -1910,7 +2061,7 @@ function parseImport(text){var p=panelById(IMP.panelId);
  +(validas.length?"":"disabled")+">"+ic("check")+"Importar "+validas.length+" lançamento(s) válido(s)</button></div>";
  var btn=$("#btnDoImport");
  if(btn)btn.addEventListener("click",doImport);}
-function doImport(){var p=panelById(IMP.panelId);
+function doImport(){if(!guardEscrita())return;var p=panelById(IMP.panelId);
  var validas=IMP.rows.filter(function(r){return!r.erros.length;}).map(function(r){return r.entry;});
  var btn=$("#btnDoImport");btn.disabled=true;btn.textContent="Importando…";
  var done=function(saved){saved.forEach(function(s){S.entries.unshift(s);});
@@ -1926,13 +2077,13 @@ function doImport(){var p=panelById(IMP.panelId);
   toast("Importação falhou: "+e.message);});}
 /* ---------- paleta de comandos ---------- */
 function openPalette(){
- var acoes=[{label:"Novo lançamento",hint:"ação",icon:"plus",fn:function(){openEntry(null);}},
-  {label:"Importar do Excel / CSV",hint:"ação",icon:"upload",fn:function(){openImport(S.view==="painel"?S.panelId:3);}},
-  {label:"Exportar para Excel (todos os dados)",hint:"ação",icon:"download",fn:function(){exportExcel("todos");}},
+ var acoes=(podeEscrever()?[{label:"Novo lançamento",hint:"ação",icon:"plus",fn:function(){openEntry(null);}},
+  {label:"Importar do Excel / CSV",hint:"ação",icon:"upload",fn:function(){openImport(S.view==="painel"?S.panelId:3);}}]:[])
+ .concat([{label:"Exportar para Excel (todos os dados)",hint:"ação",icon:"download",fn:function(){exportExcel("todos");}},
   {label:"Dashboard executivo",hint:"visão",icon:"dash",fn:function(){S.view="dashboard";render();}},
   {label:"Inteligência e alertas",hint:"visão",icon:"brain",fn:function(){S.view="inteligencia";render();}},
   {label:"Base de SKUs",hint:"visão",icon:"tag",fn:function(){S.view="skus";render();}},
-  {label:"Configurações e backup",hint:"visão",icon:"settings",fn:function(){S.view="config";render();}},
+  {label:"Configurações",hint:"visão",icon:"settings",fn:function(){S.view="config";render();}},
   {label:"Sala de Controle",hint:"operação",icon:"dash",fn:function(){S.view="dashboard";render();}},
   {label:"Fluxo Industrial",hint:"operação",icon:"flow",fn:function(){S.view="fluxo";render();}},
   {label:"Central de Antecipação",hint:"inteligência",icon:"radar",fn:function(){S.view="antecipacao";render();}},
@@ -1941,7 +2092,8 @@ function openPalette(){
   {label:"Relatórios",hint:"gestão",icon:"report",fn:function(){S.view="relatorios";render();}},
   {label:"Central de Automações",hint:"sistema",icon:"zap",fn:function(){S.view="automacoes";render();}},
   {label:"Saúde do Sistema",hint:"sistema",icon:"pulse",fn:function(){S.view="saude";render();}},
-  {label:"Backlog Inteligente",hint:"sistema",icon:"list",fn:function(){S.view="backlog";render();}}]
+  {label:"Backlog Inteligente",hint:"sistema",icon:"list",fn:function(){S.view="backlog";render();}}])
+  .concat(ehAdmin()?[{label:"Usuários e convites de consulta",hint:"sistema",icon:"users",fn:function(){S.view="usuarios";render();}}]:[])
   .concat(PANELS.map(function(p){return{label:numeroPainel(p)+" · "+p.nome,hint:p.grupo,icon:p.icon,
    fn:function(){gotoPanel(p.id);}};}));
  $("#overlay").innerHTML='<div class="palette open" role="dialog" aria-modal="true" aria-label="Buscar">'
@@ -1968,7 +2120,7 @@ function openPalette(){
  $(".palette").addEventListener("click",function(ev){if(ev.target===this)closeOverlays();});}
 /* ---------- SKU CRUD ---------- */
 function openSku(existing){
- $("#overlay").innerHTML='<div class="drawer open" role="dialog" aria-modal="true" aria-label="SKU">'
+if(!guardEscrita())return; $("#overlay").innerHTML='<div class="drawer open" role="dialog" aria-modal="true" aria-label="SKU">'
  +'<div class="drawer-h"><div style="flex:1"><h3>'+(existing?"Editar":"Novo")+' SKU</h3>'
  +'<div class="sub">O código puxa o nome no lançamento.</div></div>'
  +'<button class="icon-btn" data-close aria-label="Fechar">'+ic("x")+"</button></div>"
@@ -2055,7 +2207,7 @@ function bindView(){
  }
  if(S.view==="config"){
   var form=$("#cfgLimits");
-  if(form)form.addEventListener("submit",function(ev){ev.preventDefault();
+  if(form)form.addEventListener("submit",function(ev){ev.preventDefault();if(!guardEscrita())return;
    S.cfg={aderencia_min:parseNum($("#cfgAder").value)||90,reprocesso_max:parseNum($("#cfgRep").value)||5,
     descartes_max:parseNum($("#cfgDes").value)||2,validade_dias:parseNum($("#cfgVal").value)||7};
    if(isLocal()){saveLocal();toast("Limites salvos.");return;}
@@ -2079,12 +2231,13 @@ function bindView(){
       restoreBackup(j);});
     }catch(e){toast("Arquivo de backup inválido.");}};
    rd.readAsText(f,"UTF-8");});
+  var tc=$("#btnTemaCfg");if(tc)tc.addEventListener("click",toggleTheme);
   var gc=$("#btnGoCloud");if(gc)gc.addEventListener("click",function(){renderLogin();});
   var rc=$("#btnRecfg");if(rc)rc.addEventListener("click",function(){renderConfig();});
   var lo=$("#btnLogout2");if(lo)lo.addEventListener("click",logout);
  }}
 function restoreBackup(j){
- var entries=(j.lancamentos||[]).map(function(e){var c=Object.assign({},e);delete c.id;delete c.user_id;delete c.created_at;return c;});
+if(!guardEscrita())return; var entries=(j.lancamentos||[]).map(function(e){var c=Object.assign({},e);delete c.id;delete c.user_id;delete c.created_at;return c;});
  var skus=(j.skus||[]).map(function(s){var c=Object.assign({},s);delete c.id;delete c.user_id;delete c.created_at;return c;});
  if(j.configuracoes)S.cfg=Object.assign(S.cfg,j.configuracoes);
  if(isLocal()){S.ocorrencias=j.ocorrencias||[];S.feedback=j.feedback||[];
@@ -2491,10 +2644,10 @@ function riscoCard(r){return '<article class="risk"><div class="risk-h"><h3>'+es
  +'<div><div class="rl">Confiança</div><div class="rv">'+esc(confianca(r.n||0))+"</div></div>"
  +'<div><div class="rl">Prazo sugerido</div><div class="rv">'+esc(r.prazo)+"</div></div></div>"
  +'<p class="rec"><strong>Recomendação:</strong> '+esc(r.recomendacao)+"</p>"
- +'<div class="acts"><button class="btn sm primary" data-occ-from-risk="'+esc(r.chave)+'">Criar ocorrência</button>'
+ +(podeEscrever()?'<div class="acts"><button class="btn sm primary" data-occ-from-risk="'+esc(r.chave)+'">Criar ocorrência</button>'
  +'<button class="btn sm" data-feedback="util|'+esc(r.chave)+'">Alerta útil'+(r.feedback.util?" ("+r.feedback.util+")":"")+"</button>"
  +'<button class="btn sm" data-feedback="falso_positivo|'+esc(r.chave)+'">Falso positivo'+(r.feedback.fp?" ("+r.feedback.fp+")":"")+"</button>"
- +"</div></article>";}
+ +"</div>":"")+"</article>";}
 function antecipacaoHtml(){var r=riscosAntecipacao(),radar=radarSilencioso();
  var h='<div class="notice warn" style="background:var(--blue-soft);color:var(--blue)"><strong>Como ler:</strong> '
  +'risco é sinal antecipado a partir de combinações de variáveis, não certeza. Nível vem da força/recorrência do sinal e do tamanho da amostra — sem probabilidade inventada.</div>';
@@ -2565,8 +2718,11 @@ function occMelhora(o){if(["resolvida","encerrada"].indexOf(o.status)<0||!o.indi
  var a=aderDe(antes).ader,b=aderDe(depois).ader;
  if(a==null||b==null)return{p:p,texto:"sem dados suficientes antes/depois para medir melhora"};
  return{p:p,texto:"aderência de "+p.curto+" "+fmtPct(a)+" (7d antes) → "+fmtPct(b)+" (7d depois)"};}
-function ocorrenciasHtml(){var h='<div class="filters"><button class="btn primary" id="btnNewOcc">'
- +ic("plus")+'Nova ocorrência</button><span class="small muted">Desvio identificado vira ação acompanhável: responsável, prazo, causa e validação.</span></div>';
+function ocorrenciasHtml(){var h='<div class="filters">'
+ +(podeEscrever()?'<button class="btn primary" id="btnNewOcc">'+ic("plus")+"Nova ocorrência</button>":"")
+ +'<span class="small muted">'+(somenteLeitura()
+   ?"Você acompanha as ocorrências registradas pelo administrador, sem criar ou alterar."
+   :"Desvio identificado vira ação acompanhável: responsável, prazo, causa e validação.")+"</span></div>";
  if(S.occErro)h+='<div class="notice warn">Não foi possível ler as ocorrências da nuvem ('+esc(S.occErro)
   +'). Se a migração v2 ainda não foi aplicada no banco, esta área ativa assim que a tabela existir. Nada foi fingido aqui.</div>';
  var occs=(S.ocorrencias||[]).slice().sort(function(a,b){
@@ -2582,15 +2738,17 @@ function ocorrenciasHtml(){var h='<div class="filters"><button class="btn primar
  +kpiCard("Impacto em aberto",fmtKg(sum(abertas,function(o){return o.impacto_kg;})),"soma do impacto estimado",null,[],null,"var(--blue)",1)
  +"</div>";
  if(!occs.length)h+='<section class="card empty"><div class="ei">'+ic("flag")+"</div><h3>Nenhuma ocorrência ainda</h3>"
-  +"<p>Crie manualmente ou a partir de um risco da Central de Antecipação, com um clique.</p></section>";
+  +"<p>"+(somenteLeitura()?"Quando o administrador registrar uma ocorrência, ela aparece aqui para acompanhamento."
+    :"Crie manualmente ou a partir de um risco da Central de Antecipação, com um clique.")+"</p></section>";
  h+=occs.map(function(o){var venc=occVencida(o),mel=occMelhora(o);
   return '<article class="occ-card"><div class="occ-h"><h3>'+esc(o.descricao)+"</h3>"
   +'<span class="nivel '+(o.gravidade==="critica"?"critico":o.gravidade==="alta"?"alto":o.gravidade==="media"?"atencao":"info")+'">'
   +esc(OCC_GRAV[o.gravidade]||o.gravidade)+"</span>"
   +(venc?'<span class="badge bad">vencida</span>':"")
-  +'<select class="status-sel" data-occ-status="'+o.id+'" aria-label="Status da ocorrência">'
-  +Object.keys(OCC_STATUS).map(function(s){return '<option value="'+s+'"'+(o.status===s?" selected":"")+">"+OCC_STATUS[s]+"</option>";}).join("")
-  +"</select></div>"
+  +(podeEscrever()?'<select class="status-sel" data-occ-status="'+o.id+'" aria-label="Status da ocorrência">'
+   +Object.keys(OCC_STATUS).map(function(s){return '<option value="'+s+'"'+(o.status===s?" selected":"")+">"+OCC_STATUS[s]+"</option>";}).join("")
+   +"</select>":'<span class="badge info">'+esc(OCC_STATUS[o.status]||o.status)+"</span>")
+  +"</div>"
   +'<p class="small muted" style="margin-top:7px">'
   +[o.codigo,o.setor,o.classe,o.indicador,fmtDate(o.data),
      o.responsavel?"resp.: "+o.responsavel:null,
@@ -2602,11 +2760,12 @@ function ocorrenciasHtml(){var h='<div class="filters"><button class="btn primar
   +(o.acao_preventiva?'<p class="small"><strong>Ação preventiva:</strong> '+esc(o.acao_preventiva)+"</p>":"")
   +(o.evidencias?'<p class="small muted"><strong>Evidências:</strong> '+esc(o.evidencias)+"</p>":"")
   +(mel?'<p class="small" style="margin-top:6px"><span class="badge info">verificação</span> '+esc(mel.texto)+"</p>":"")
-  +'<div class="acts" style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">'
-  +'<button class="btn sm" data-occ-edit="'+o.id+'">'+ic("edit")+"Editar</button>"
-  +'<button class="btn sm danger" data-occ-del="'+o.id+'">'+ic("trash")+"Excluir</button></div></article>";}).join("");
+  +(podeEscrever()?'<div class="acts" style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">'
+   +'<button class="btn sm" data-occ-edit="'+o.id+'">'+ic("edit")+"Editar</button>"
+   +'<button class="btn sm danger" data-occ-del="'+o.id+'">'+ic("trash")+"Excluir</button></div>":"")
+  +"</article>";}).join("");
  return h;}
-function openOcorrencia(existing,prefill){var o=existing||Object.assign({data:todayStr(),gravidade:"media",status:"aberta"},prefill||{});
+function openOcorrencia(existing,prefill){if(!guardEscrita())return;var o=existing||Object.assign({data:todayStr(),gravidade:"media",status:"aberta"},prefill||{});
  function fld(id,label,val,type,ph){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'
   +(type||"text")+'" value="'+esc(val==null?"":val)+'" placeholder="'+esc(ph||"")+'"></div>';}
  function area(id,label,val){return '<div class="field"><label for="'+id+'">'+label+'</label><textarea id="'+id+'" rows="2">'+esc(val||"")+"</textarea></div>";}
@@ -2634,7 +2793,7 @@ function openOcorrencia(existing,prefill){var o=existing||Object.assign({data:to
  $("#scrim").classList.add("open");$("#scrim").onclick=closeOverlays;
  $$("[data-close]").forEach(function(b){b.addEventListener("click",closeOverlays);});
  $("#btnSaveOcc").addEventListener("click",function(){saveOcorrencia(existing,o);});}
-function saveOcorrencia(existing,orig){var desc=$("#oDesc").value.trim();
+function saveOcorrencia(existing,orig){if(!guardEscrita())return;var desc=$("#oDesc").value.trim();
  if(!desc){$("#occErr").innerHTML='<div class="notice bad">Descreva a ocorrência.</div>';return;}
  var data={data:$("#oData").value||todayStr(),descricao:desc,gravidade:$("#oGrav").value,
   setor:$("#oSetor").value.trim()||null,classe:$("#oClasse").value.trim()||null,
@@ -2657,13 +2816,13 @@ function saveOcorrencia(existing,orig){var desc=$("#oDesc").value.trim();
  req.then(function(rows){audit(existing?"editar_ocorrencia":"criar_ocorrencia",desc.slice(0,80));done(rows[0]);})
   .catch(function(e){$("#occErr").innerHTML='<div class="notice bad">Não salvou: '+esc(e.message)
    +". Se a tabela de ocorrências ainda não existe no banco, aplique a migração v2.</div>";});}
-function criarOccDeRisco(chave){var r=riscosAntecipacao().riscos.filter(function(x){return x.chave===chave;})[0];
+function criarOccDeRisco(chave){if(!guardEscrita())return;var r=riscosAntecipacao().riscos.filter(function(x){return x.chave===chave;})[0];
  if(!r){toast("Risco não encontrado.");return;}
  openOcorrencia(null,{descricao:r.titulo,setor:"",indicador:r.titulo,impacto_kg:r.impacto,
   gravidade:r.nivel==="critico"?"critica":r.nivel==="alto"?"alta":r.nivel==="atencao"?"media":"baixa",
   evidencias:r.evid+" "+r.tendencia,acao_corretiva:r.recomendacao,origem:"central_antecipacao",
   prazo:addDays(todayStr(),r.nivel==="critico"?1:r.nivel==="alto"?2:5)});}
-function salvarFeedback(chave,veredito){var item={alerta_chave:chave,veredito:veredito};
+function salvarFeedback(chave,veredito){if(!guardEscrita())return;var item={alerta_chave:chave,veredito:veredito};
  var done=function(saved){S.feedback=S.feedback||[];S.feedback.push(saved);
   if(isLocal())saveLocal();toast(veredito==="util"?"Obrigado: alerta marcado como útil."
    :"Registrado como falso positivo. Repetindo, ele será rebaixado.");render();};
@@ -2686,7 +2845,7 @@ var AUTOMACOES=[
   gatilho:"salvar/importar",freq:"a cada lançamento",onde:"Banco (constraint) + interface"},
  {nome:"Alertas e antecipação",objetivo:"Limites configuráveis, riscos por combinação de variáveis e radar de anomalias silenciosas",
   gatilho:"abrir dashboard/centrais",freq:"a cada leitura",onde:"Motor de inteligência no cliente sobre dados reais"},
- {nome:"Segurança por linha (RLS)",objetivo:"Cada conta enxerga só os próprios dados em todas as tabelas",
+ {nome:"Segurança por linha (RLS) — admin x consulta",objetivo:"Só o administrador (dono) lança, edita e apaga; usuários de consulta vinculados leem os dados dele e não escrevem em nenhuma tabela; sem vínculo, nenhum dado é exibido",
   gatilho:"toda consulta",freq:"sempre",onde:"Supabase Auth + políticas RLS"}];
 function automacoesHtml(){var execs=S.automacoes;
  var h='<div class="notice warn" style="background:var(--blue-soft);color:var(--blue)"><strong>Princípio:</strong> '
@@ -2879,7 +3038,7 @@ var BACKLOG=[
  {item:"Relatório executivo imprimível",impacto:"Alto",urgencia:"Média",complexidade:"Baixa",status:"entregue (diário/semanal/mensal/executivo)"},
  {item:"Fluxo industrial com gargalos",impacto:"Médio",urgencia:"Média",complexidade:"Média",status:"entregue (gêmeo digital lógico)"},
  {item:"Simulador de decisões",impacto:"Médio",urgencia:"Baixa",complexidade:"Baixa",status:"entregue (cenários sem tocar dados oficiais)"},
- {item:"Perfis de acesso por papel",impacto:"Médio",urgencia:"Baixa",complexidade:"Alta",status:"estrutura pronta (tabela perfis); ativar quando houver 2º usuário real"},
+ {item:"Perfis de acesso por papel",impacto:"Médio",urgencia:"Baixa",complexidade:"Alta",status:"entregue na v3: admin único que escreve, convites de consulta (7 dias, uso único), vínculo por e-mail, revogar/reativar e RLS impondo leitura compartilhada sem escrita"},
  {item:"Paginação/views para +5 mil registros",impacto:"Médio",urgencia:"Baixa",complexidade:"Média",status:"view consolidada criada; paginação quando o volume pedir"},
  {item:"PWA instalável com fila offline",impacto:"Médio",urgencia:"Baixa",complexidade:"Alta",status:"avaliado; entra se o uso no chão de fábrica pedir"},
  {item:"Edge Functions / Realtime / Storage",impacto:"Baixo",urgencia:"Baixa",complexidade:"Média",status:"avaliados e não usados sem necessidade (custo/complexidade)"}];
@@ -3001,8 +3160,143 @@ function centralInteligenciaHtml(){var rel=relatorioAuto();
  h+='<h3 style="margin:4px 0 12px;font-size:16px">Cinco camadas de inteligência</h3>'+camadasHtml();
  h+=inteligenciaHtml();
  return h;}
+/* ---------- Usuários: admin convida, consulta só vê ---------- */
+function gerarCodigoConvite(){var abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",c="";
+ for(var i=0;i<6;i++)c+=abc.charAt(Math.floor(Math.random()*abc.length));
+ return "PCP-"+c;}
+function copiarTexto(txt){function feito(){toast("Código copiado: "+txt);}
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(txt).then(feito).catch(function(){copiarFallback();});
+ else copiarFallback();
+ function copiarFallback(){var ta=document.createElement("textarea");ta.value=txt;
+  ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy");feito();}
+  catch(e){toast("Copie manualmente: "+txt);}ta.remove();}}
+function usuariosHtml(){
+ var h='<div class="steps">'
+ +'<div class="step"><div class="n">1</div><h3>Você gera o convite</h3><p>Um código curto, válido por 7 dias e de uso único. Ponha um rótulo, ex.: “Coordenador de produção”.</p></div>'
+ +'<div class="step"><div class="n">2</div><h3>A pessoa cria o login</h3><p>Ela abre o mesmo endereço, vai em “Primeiro acesso”, cria a conta com o e-mail dela e informa o código.</p></div>'
+ +'<div class="step"><div class="n">3</div><h3>Ela entra como consulta</h3><p>Vê dashboards, centrais, fluxo e relatórios e exporta Excel/CSV. Não lança, não importa, não edita, não apaga — nem pela tela, nem pelo banco.</p></div></div>';
+ if(isLocal())return h+'<section class="card empty"><div class="ei">'+ic("users")+"</div>"
+  +"<h3>Gestão de usuários exige a nuvem</h3>"
+  +"<p>No modo local você é o administrador simulado e os dados ficam só neste navegador — não há contas reais para convidar. Entre na nuvem com seu login de administrador para gerar convites de verdade.</p>"
+  +'<div class="row"><button class="btn" data-sim-papel="consulta">'+ic("eye")+"Simular visão de consulta</button>"
+  +'<button class="btn" data-sim-papel="sem_vinculo">'+ic("lock")+"Simular aguardando vínculo</button>"
+  +'<button class="btn primary" id="btnUsuariosCloud">'+ic("upload")+"Entrar na nuvem</button></div></section>";
+ if(S.v3Erro||S.usuariosErro)return h+'<div class="notice warn">A gestão de usuários ainda não está ativa no banco'
+  +(S.usuariosErro?" ("+esc(S.usuariosErro)+")":"")
+  +". Assim que a migração v3 for aplicada no Supabase, esta área passa a listar usuários e gerar convites. Seus dados e lançamentos seguem normais.</div>";
+ if(S.usuariosMsg)h+='<div class="notice good">'+esc(S.usuariosMsg)+"</div>";
+ h+='<div class="grid2col"><section class="card"><div class="card-h"><div><h3>Gerar código de convite</h3>'
+  +'<div class="sub">Consulta somente · validade de 7 dias · uso único</div></div></div><div class="card-b">'
+  +(S.conviteGerado?'<div class="convite-codigo num">'+esc(S.conviteGerado)+"</div>"
+    +'<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn primary" data-copy="'+esc(S.conviteGerado)+'" style="flex:1;justify-content:center;min-height:48px">'+ic("copy")+"Copiar código</button></div>"
+    +'<p class="small muted">Envie este código para a pessoa. Ela cria o login em “Primeiro acesso” e informa o código — ou, se já tiver login, resgata na tela de aguardando vínculo.</p>'
+    :'<p class="small muted" style="margin-bottom:12px">Nenhum código gerado agora. Gere um para cada pessoa que vai só consultar.</p>')
+  +'<form id="conviteForm"><div class="field"><label for="cvRotulo">Rótulo (opcional)</label>'
+  +'<input id="cvRotulo" type="text" placeholder="Ex.: Coordenador de produção"></div>'
+  +'<button class="btn primary" type="submit" style="width:100%;justify-content:center;min-height:50px">'+ic("key")+"Gerar convite de consulta</button></form>"
+  +"</div></section>"
+  +'<section class="card"><div class="card-h"><div><h3>Vincular quem já tem login</h3>'
+  +'<div class="sub">Para quem já criou a conta e está aguardando vínculo</div></div></div><div class="card-b">'
+  +'<form id="vincularForm"><div class="field"><label for="vcEmail">E-mail da pessoa</label>'
+  +'<input id="vcEmail" type="email" required placeholder="pessoa@exemplo.com">'
+  +'<p class="hint">Ela entra como consulta dos seus dados. Se o e-mail ainda não tiver conta, gere um código de convite ao lado.</p></div>'
+  +'<button class="btn" type="submit" style="width:100%;justify-content:center;min-height:50px">'+ic("users")+"Vincular como consulta</button></form>"
+  +'<div id="vincularMsg" style="margin-top:12px"></div>'
+  +"</div></section></div>";
+ var vinculados=(S.usuarios||[]).filter(function(u){return u.user_id!==S.user.id;});
+ h+='<section class="card" style="margin-top:14px"><div class="card-h"><div><h3>Quem tem acesso</h3>'
+  +'<div class="sub">Você lança, edita e apaga. Os demais só consultam.</div></div>'
+  +'<button class="btn ghost sm" id="btnReloadUsuarios">Recarregar</button></div><div class="card-b">'
+  +'<div class="user-row"><div class="grow2"><strong>'+esc(S.user?S.user.email:"")+'</strong> <span class="badge ok">você</span>'
+  +'<div class="small muted">Dono dos dados — único que lança, importa, edita e apaga.</div></div>'
+  +'<span class="role-badge admin">'+ic("shield")+"Administrador</span></div>"
+  +(vinculados.length?vinculados.map(function(u){
+     return '<div class="user-row"><div class="grow2"><strong>'+esc(u.email||u.user_id)+"</strong>"
+     +(u.ativo===false?' <span class="badge bad">revogado</span>':' <span class="badge ok">ativo</span>')
+     +'<div class="small muted">Consulta dos seus dados · desde '+fmtDate(String(u.created_at||"").slice(0,10))+"</div></div>"
+     +'<span class="role-badge consulta">'+ic("eye")+esc(papelLabel(u.papel))+"</span>"
+     +(u.ativo===false
+       ?'<button class="btn sm" data-user-toggle="1|'+esc(u.user_id)+'">Reativar</button>'
+       :'<button class="btn sm danger" data-user-toggle="0|'+esc(u.user_id)+'">Revogar acesso</button>')
+     +"</div>";}).join("")
+   :'<p class="small muted" style="padding:14px 0 4px">Ninguém vinculado ainda. Gere um código acima e envie para o coordenador, gerente ou quem precisar acompanhar.</p>')
+  +"</div></section>";
+ var convites=S.convites||[];
+ if(convites.length)h+='<section class="card" style="margin-top:14px"><div class="card-h"><div><h3>Convites</h3>'
+  +'<div class="sub">Pendentes podem ser cancelados; usados e expirados ficam como histórico</div></div></div><div class="card-b">'
+  +convites.map(function(c){var usado=!!c.usado_por;
+    var expirado=!usado&&c.expira_em&&new Date(c.expira_em)<new Date();
+    var st=usado?'<span class="badge neu">usado</span>':expirado?'<span class="badge bad">expirado</span>':'<span class="badge warn">pendente</span>';
+    return '<div class="user-row"><div class="grow2"><strong class="num">'+esc(c.codigo)+"</strong> "+st
+    +'<div class="small muted">'+esc(c.rotulo||"Consulta")+" · criado em "+fmtDate(String(c.created_at||"").slice(0,10))
+    +" · expira em "+fmtDate(String(c.expira_em||"").slice(0,10))
+    +(c.usado_em?" · usado em "+fmtDate(String(c.usado_em).slice(0,10)):"")+"</div></div>"
+    +(!usado&&!expirado?'<button class="btn sm" data-copy="'+esc(c.codigo)+'">'+ic("copy")+"Copiar</button>"
+      +'<button class="btn sm danger" data-conv-cancel="'+esc(c.id)+'">Cancelar</button>':"")
+    +"</div>";}).join("")
+  +"</div></section>";
+ return h;}
+function bindUsuarios(){
+ $$("[data-sim-papel]").forEach(function(b){b.addEventListener("click",function(){
+  S.simPapel=b.dataset.simPapel;S.view="dashboard";render();
+  toast(S.simPapel==="consulta"?"Simulação local: visão de consulta (somente leitura)."
+   :"Simulação local: aguardando vínculo.");});});
+ var bc=$("#btnUsuariosCloud");if(bc)bc.addEventListener("click",function(){renderLogin();});
+ $$("[data-copy]").forEach(function(b){b.addEventListener("click",function(){copiarTexto(b.dataset.copy);});});
+ var rl=$("#btnReloadUsuarios");if(rl)rl.addEventListener("click",function(){
+  loadUsuarios().then(function(){render();toast("Lista de usuários atualizada.");});});
+ var cf=$("#conviteForm");if(cf)cf.addEventListener("submit",function(ev){ev.preventDefault();
+  if(!guardEscrita())return;
+  var rotulo=$("#cvRotulo").value.trim()||null,codigo=gerarCodigoConvite();
+  var expira=new Date(Date.now()+7*864e5).toISOString();
+  function inserir(cod){return rest("convites","",{method:"POST",headers:{Prefer:"return=representation"},
+   body:{codigo:cod,dono_id:S.user.id,papel:"consulta",rotulo:rotulo,expira_em:expira}});}
+  inserir(codigo).catch(function(e){
+    if(/duplicate|unique/i.test(e.message))return inserir(gerarCodigoConvite());
+    throw e;})
+  .then(function(rows){S.conviteGerado=rows&&rows[0]?rows[0].codigo:codigo;
+   S.usuariosMsg="Convite gerado"+(rotulo?" para "+rotulo:"")+". Envie o código para a pessoa criar o login como consulta.";
+   audit("gerar_convite",S.conviteGerado+(rotulo?" · "+rotulo:""));
+   return loadUsuarios();})
+  .then(function(){render();})
+  .catch(function(e){toast("Não gerou o convite: "+e.message);});});
+ var vf=$("#vincularForm");if(vf)vf.addEventListener("submit",function(ev){ev.preventDefault();
+  if(!guardEscrita())return;
+  var email=$("#vcEmail").value.trim();if(!email)return;
+  rpc("fn_vincular_por_email",{p_email:email,p_papel:"consulta"})
+  .then(function(r){r=String(typeof r==="string"?r:(r&&r.fn_vincular_por_email)||r||"");
+   var msgs={ok:email+" vinculado como consulta. Na próxima entrada, a pessoa já vê seus dados sem poder alterar nada.",
+    usuario_nao_encontrado:"Nenhuma conta com o e-mail "+email+". Peça para a pessoa criar o login em “Primeiro acesso” — ou gere um código de convite e envie para ela.",
+    proprio_usuario:"Esse é o seu próprio e-mail de administrador; você já tem acesso total.",
+    papel_invalido:"Papel inválido para o vínculo.",
+    sem_login:"Sua sessão expirou. Entre de novo e tente outra vez."};
+   if(r==="ok"){S.usuariosMsg=msgs.ok;return loadUsuarios().then(render);}
+   $("#vincularMsg").innerHTML='<div class="notice warn">'+esc(msgs[r]||("Retorno inesperado: "+r))+"</div>";})
+  .catch(function(e){$("#vincularMsg").innerHTML='<div class="notice bad">Não vinculou: '+esc(e.message)+"</div>";});});
+ $$("[data-conv-cancel]").forEach(function(b){b.addEventListener("click",function(){
+  confirmDialog("Cancelar convite?","O código deixa de valer imediatamente e não poderá ser resgatado.",function(){
+   rest("convites","id=eq."+b.dataset.convCancel,{method:"DELETE"})
+   .then(function(){if(S.conviteGerado)S.conviteGerado="";S.usuariosMsg="Convite cancelado.";
+    return loadUsuarios();}).then(render)
+   .catch(function(e){toast("Não cancelou: "+e.message);});});});});
+ $$("[data-user-toggle]").forEach(function(b){b.addEventListener("click",function(){
+  var parts=b.dataset.userToggle.split("|"),ativar=parts[0]==="1",uidAlvo=parts[1];
+  var alvo=(S.usuarios||[]).filter(function(u){return u.user_id===uidAlvo;})[0];
+  function aplicar(){rest("perfis","user_id=eq."+uidAlvo,{method:"PATCH",
+    headers:{Prefer:"return=representation"},body:{ativo:ativar}})
+   .then(function(rows){if(!rows||!rows.length)
+      throw new Error("o banco não permitiu alterar este perfil (política de perfis da migração v3)");
+     S.usuariosMsg=(alvo&&alvo.email?alvo.email:"Usuário")+(ativar?" reativado como consulta.":" teve o acesso revogado e não vê mais os dados.");
+     audit(ativar?"reativar_usuario":"revogar_usuario",alvo?alvo.email||uidAlvo:uidAlvo);
+     return loadUsuarios();}).then(render)
+   .catch(function(e){toast("Não alterou o acesso: "+e.message);});}
+  if(ativar)aplicar();
+  else confirmDialog("Revogar acesso?","A pessoa deixa de ver os dados imediatamente. Você pode reativar depois, sem novo convite.",aplicar);});});
+}
 /* ---------- binds da plataforma ---------- */
-function bindPlatform(){
+function bindPlatform(){bindUsuarios();
  $$("[data-dash-tab]").forEach(function(b){b.addEventListener("click",function(){
   S.dashTab=b.dataset.dashTab;render();});});
  $$("[data-ask]").forEach(function(b){b.addEventListener("click",function(){
@@ -3060,7 +3354,7 @@ function bindPlatform(){
  var bp=$("#btnPing");if(bp)bp.addEventListener("click",function(){
   if(isLocal()){toast("Modo local: sem banco remoto para testar.");return;}
   var t0=Date.now();bp.disabled=true;bp.textContent="Testando…";
-  rest("lancamentos","select=id&user_id=eq."+S.user.id+"&limit=1").then(function(){
+  rest("lancamentos","select=id&user_id=eq."+donoDadosId()+"&limit=1").then(function(){
    S.pingMs=Date.now()-t0;S.lastSync=Date.now();toast("Conexão OK em "+S.pingMs+" ms.");render();})
   .catch(function(e){bp.disabled=false;toast("Falha na conexão: "+e.message);});});
  var ra=$("#btnReloadAuto");if(ra)ra.addEventListener("click",function(){
@@ -3068,7 +3362,7 @@ function bindPlatform(){
   loadPlatformData().then(render);});
 }
 function loadPlatformData(){if(isLocal()||!S.user)return Promise.resolve();
- var q="user_id=eq."+S.user.id;
+ var q="user_id=eq."+donoDadosId();
  return Promise.all([
   rest("ocorrencias","select=*&"+q+"&order=created_at.desc&limit=500")
    .then(function(r){S.ocorrencias=r||[];S.occErro="";})
