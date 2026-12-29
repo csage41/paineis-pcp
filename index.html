@@ -385,6 +385,44 @@ tr.valid td{background:transparent}
  .rel-paper{padding:22px 18px}
  .score-row{grid-template-columns:minmax(96px,130px) 1fr 70px}
 }
+
+/* paradas + check de metas */
+.parada-box{border:1.5px solid var(--line2);border-radius:14px;padding:14px;margin-bottom:14px;background:var(--surface2)}
+.parada-box h4{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+.parada-row{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;margin-top:10px}
+.parada-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.parada-grid .field{margin-bottom:8px}
+.parada-sum{margin-top:12px;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.parada-sum .warn-t{color:var(--amber);font-weight:700}
+.check-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:14px}
+.check-card .big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.kv-rows{display:grid;gap:5px;margin-top:12px;font-size:13.5px}
+.kv-rows div{display:flex;justify-content:space-between;gap:12px}
+.kv-rows span{color:var(--ink2)} .kv-rows b{font-variant-numeric:tabular-nums;text-align:right}
+.pareto-row{display:grid;grid-template-columns:minmax(96px,170px) 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:7px 6px;border-radius:9px;min-height:40px}
+.pareto-row:hover{background:var(--surface2)}
+.pareto-row .pl{font-weight:650;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pareto-row .pv{font-weight:800;font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums}
+.pareto-row .pv small{display:block;font-weight:600;color:var(--ink3);font-size:11.5px}
+.heat-row{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.heat-row:last-child{border-bottom:0}
+.heat-cells{display:flex;flex-wrap:wrap;gap:7px}
+.heat-cell{border:1px solid var(--line2);border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:650;min-height:38px;text-align:left}
+.heat-cell b{font-variant-numeric:tabular-nums}
+.wf{display:grid;gap:6px;margin-top:8px}
+.wf-row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 92px;gap:12px;align-items:center;font-size:13px}
+.wf-track{position:relative;height:18px;background:var(--surface2);border-radius:6px}
+.wf-bar{position:absolute;top:2px;bottom:2px;border-radius:5px;min-width:3px}
+.wf-row .wv{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.rank-row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);min-height:44px;border-radius:8px}
+.rank-row:hover{background:var(--surface2)}
+.rank-row:last-child{border-bottom:0}
+.drill-item{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.drill-item:last-child{border-bottom:0}
+.month-sel{min-height:44px;padding:8px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--surface);font-weight:700}
+@media(max-width:640px){.parada-grid{grid-template-columns:1fr}.heat-row{grid-template-columns:1fr}
+ .pareto-row{grid-template-columns:minmax(78px,110px) 1fr auto;gap:8px}
+ .wf-row{grid-template-columns:minmax(92px,120px) 1fr 76px;gap:8px;font-size:12px}}
 @media print{
  body>*{display:none!important}
  #printArea{display:block!important;position:static}
@@ -421,8 +459,8 @@ tr.valid td{background:transparent}
 var C3=["Cozidas","Granel","PAS"],TURNOS=["1º turno","2º turno","3º turno"];
 var PANELS=[
 {id:3,nome:"Embutimento",curto:"Embutimento",grupo:"Processo",classes:C3,turno:1,metaReal:1,item:1,campos:[],icon:"factory",ajuda:"Digite o código: o item vem da base de SKUs."},
-{id:4,nome:"Embalagem",curto:"Embalagem",grupo:"Processo",classes:C3,turno:1,metaReal:1,campos:[],icon:"box",ajuda:"Meta x realizado da embalagem por classe e turno."},
-{id:5,nome:"Pasteurização",curto:"Pasteurização",grupo:"Processo",setorFixo:"Pasteurizador",turno:1,metaReal:1,campos:[],icon:"thermo",ajuda:"Setor fixo: Pasteurizador."},
+{id:4,nome:"Embalagem",curto:"Embalagem",grupo:"Processo",classes:C3,turno:1,metaReal:1,campos:[],icon:"box",ajuda:"Ponta final de Cozidas e Granel: lance meta, realizado e as paradas do dia — é daqui que o Check de Metas lê essas classes."},
+{id:5,nome:"Pasteurização",curto:"Pasteurização",grupo:"Processo",setorFixo:"Pasteurizador",classes:C3,turno:1,metaReal:1,campos:[],icon:"thermo",ajuda:"Ponta final do PAS: o Check de Metas lê o PAS daqui (pasteurizador), com as paradas do dia."},
 {id:6,nome:"Revisão",curto:"Revisão",grupo:"Processo",setorFixo:"Revisão",turno:1,metaReal:1,campos:[],icon:"eye",ajuda:"Setor fixo: Revisão."},
 {id:7,nome:"Congelamento",curto:"Congelamento",grupo:"Processo",setorFixo:"Congelamento",turno:1,metaReal:1,campos:[],icon:"snow",ajuda:"Setor fixo: Congelamento."},
 {id:8,nome:"Cutter",curto:"Cutter",grupo:"Processo",setorFixo:"Cutter",turno:1,metaReal:1,campos:[],icon:"cutter",ajuda:"Setor fixo: Cutter."},
@@ -458,6 +496,140 @@ function anomaliasDosPaineis(rows){return rows.filter(function(e){
  return painelAtivo(e.painel)&&(e.anomalia||e.tipo_anomalia);});}
 function observacoesDosPaineis(rows){return rows.filter(function(e){
  return painelAtivo(e.painel)&&e.observacao;});}
+
+/* ===== Paradas estruturadas + Check de Metas =====
+   REGRA DE FONTE (lei do sistema): o Check conta Cozidas e Granel na saída
+   da EMBALAGEM (painel 4) e PAS no PASTEURIZADOR (painel 5). Lançamentos
+   fora da fonte (PAS na Embalagem, Cozidas/Granel na Pasteurização) existem
+   para a operação, mas ficam fora do Check — sem dupla contagem. */
+var CATEGORIAS_PARADA=["Gente","Manutenção","Processo","Matéria-prima","Qualidade","Planejamento","Utilidades","Logística","Outro"];
+var AREAS_PARADA=["Produção","Manutenção","PCP/Planejamento","Qualidade","Logística","RH/Gente","Utilidades","Outra"];
+var TIPOS_SUGERIDOS={"Gente":["falta de operador","absenteísmo","treinamento","ritmo baixo","troca de turno"],
+ "Manutenção":["mecânica","elétrica","automação","preventiva","corretiva"],
+ "Processo":["ajuste","entupimento","instabilidade","setup/troca"],
+ "Matéria-prima":["falta de MP","qualidade MP","filme/embalagem","etiqueta"],
+ "Qualidade":["retenção","inspeção","retrabalho","liberação"],
+ "Planejamento":["mix","sequência","programação","meta incompatível","falta de demanda"],
+ "Utilidades":["energia","vapor","ar comprimido","água","refrigeração"],
+ "Logística":["expedição","armazenagem","movimentação"],"Outro":[]};
+function normTxt(t){return String(t||"").trim().toLowerCase().normalize("NFD")
+ .replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");}
+function ritmoClasse(classe){var k={Cozidas:"ritmo_cozidas",Granel:"ritmo_granel",PAS:"ritmo_pas"}[classe];
+ var v=k?Number(S.cfg[k]||0):0;return v>0?v:0;}
+function paradasDe(e){if(!e)return[];
+ var arr=Array.isArray(e.paradas)?e.paradas:(e.extra&&Array.isArray(e.extra.paradas)?e.extra.paradas:null);
+ if(arr&&arr.length)return arr.map(function(x){return normalizarParada(x,e.classe);});
+ if(e.categoria_parada||e.tipo_parada||e.perda_kg!=null)
+  return[normalizarParada({categoria:e.categoria_parada,tipo:e.tipo_parada,perda_kg:e.perda_kg},e.classe)];
+ return[];}
+function normalizarParada(x,classe){x=x||{};
+ var cat=CATEGORIAS_PARADA.filter(function(c){return normTxt(c)===normTxt(x.categoria);})[0]||(x.categoria?"Outro":null);
+ var area=AREAS_PARADA.filter(function(a){return normTxt(a)===normTxt(x.area);})[0]||x.area||null;
+ var nat=normTxt(x.natureza)==="planejada"?"Planejada":"Não planejada";
+ var dur=x.duracao_min!=null&&x.duracao_min!==""?Number(x.duracao_min):null;
+ if(dur!=null&&(!isFinite(dur)||dur<0))dur=null;
+ var ritmo=ritmoClasse(classe),perda=null,origem=null;
+ if(dur!=null&&dur>0&&ritmo>0){perda=Math.round(dur/60*ritmo*10)/10;origem="calculada";}
+ else if(x.perda_kg!=null&&x.perda_kg!==""&&isFinite(Number(x.perda_kg))){
+  perda=Number(x.perda_kg);origem=x.origem==="calculada"?"calculada":"estimada";}
+ return{categoria:cat,tipo:String(x.tipo||"").trim(),area:area,natureza:nat,
+  duracao_min:dur,perda_kg:perda,origem:origem,motivo:String(x.motivo||"").trim()};}
+function perdaTotalParadas(e){return paradasDe(e).reduce(function(a,x){return a+(x.perda_kg||0);},0);}
+function ehPainelParada(id){return id===4||id===5;}
+function fonteCheck(e){if(!e||!e.classe)return null;
+ if(e.painel===4&&(e.classe==="Cozidas"||e.classe==="Granel"))return e.classe;
+ if(e.painel===5&&e.classe==="PAS")return "PAS";return null;}
+function avisoFonte(painelId,classe){
+ if(painelId===4&&classe==="PAS")return "PAS conta no Pasteurizador no Check de Metas — este lançamento fica para a operação, fora do Check (sem dupla contagem).";
+ if(painelId===5&&(classe==="Cozidas"||classe==="Granel"))
+  return classe+" conta na saída da Embalagem no Check de Metas — este lançamento fica para a operação, fora do Check (sem dupla contagem).";
+ if(painelId===4)return "Fonte do Check: "+classe+" conta aqui, na saída da Embalagem.";
+ if(painelId===5)return "Fonte do Check: PAS conta aqui, no Pasteurizador.";
+ return "";}
+function tiposParadaUsados(){var m={};
+ entriesAtivas().forEach(function(e){paradasDe(e).forEach(function(x){
+  if(!x.tipo)return;var k=normTxt(x.tipo);
+  if(!m[k])m[k]={formas:{},n:0};m[k].formas[x.tipo]=(m[k].formas[x.tipo]||0)+1;m[k].n++;});});
+ return Object.keys(m).map(function(k){var f=m[k].formas;
+  var melhor=Object.keys(f).sort(function(a,b){return f[b]-f[a];})[0];
+  return{chave:k,rotulo:melhor,n:m[k].n};}).sort(function(a,b){return b.n-a.n;});}
+function rotuloTipo(tipo,mapa){var k=normTxt(tipo);return (mapa&&mapa[k])||tipo||"sem tipo";}
+function mapaRotulosTipo(){var m={};tiposParadaUsados().forEach(function(t){m[t.chave]=t.rotulo;});return m;}
+function mesAtualStr(){return todayStr().slice(0,7);}
+function mesRange(mes){var y=+mes.slice(0,4),m=+mes.slice(5,7);
+ return[mes+"-01",mes+"-"+pad(new Date(y,m,0).getDate())];}
+function mesDesloca(mes,d){var y=+mes.slice(0,4),m=+mes.slice(5,7)-1+d;
+ var dt=new Date(y,m,1);return dt.getFullYear()+"-"+pad(dt.getMonth()+1);}
+function mesLabel(mes){var m=+mes.slice(5,7)-1;
+ return MESES_L[m].charAt(0).toUpperCase()+MESES_L[m].slice(1)+" de "+mes.slice(0,4);}
+function checkDados(mes,rowsBase){var r=mesRange(mes);
+ var rows=(rowsBase||S.entries).filter(function(e){return painelAtivo(e.painel)&&!e.excluido_em&&inRange(e,r);});
+ var mapa=mapaRotulosTipo();
+ var classes=C3.map(function(c){var fonte=rows.filter(function(e){return fonteCheck(e)===c;});
+  var a=aderDe(fonte),gap=a.meta-a.real;
+  var pars=[];fonte.forEach(function(e){paradasDe(e).forEach(function(x){
+   pars.push(Object.assign({},x,{classe:c,entry:e,
+    tipoRotulo:rotuloTipo(x.tipo,mapa),fonte:c==="PAS"?"Pasteurizador":"Embalagem"}));});});
+  var atrib=pars.reduce(function(s,x){return s+(x.perda_kg||0);},0);
+  var plan=pars.filter(function(x){return x.natureza==="Planejada";})
+   .reduce(function(s,x){return s+(x.perda_kg||0);},0);
+  var calc=pars.filter(function(x){return x.origem==="calculada";})
+   .reduce(function(s,x){return s+(x.perda_kg||0);},0);
+  var diasMes=+r[1].slice(8,10),hoje=todayStr(),ehAtual=mes===mesAtualStr();
+  var decorridos=ehAtual?+hoje.slice(8,10):diasMes;
+  var projReal=decorridos>0?a.real/decorridos*diasMes:null;
+  var projMeta=decorridos>0?a.meta/decorridos*diasMes:null;
+  var restantes=ehAtual?Math.max(0,diasMes-decorridos):0;
+  var nec=(ehAtual&&restantes>0&&projMeta!=null)?Math.max(0,(projMeta-a.real)/restantes):null;
+  var diasLanc={};fonte.forEach(function(e){diasLanc[e.data]=(diasLanc[e.data]||0)+(e.realizado||0);});
+  var ultDias=Object.keys(diasLanc).sort().slice(-7);
+  var demonstrado=ultDias.length?ultDias.reduce(function(s,d){return s+diasLanc[d];},0)/ultDias.length:null;
+  var desc=sum(rows.filter(function(e){return e.painel===14&&e.classe===c;}),function(e){return e.kg;});
+  var repGer=sum(rows.filter(function(e){return e.painel===13&&e.tipo==="Geração"&&e.classe===c;}),function(e){return e.kg;});
+  return{classe:c,fonte:c==="PAS"?"Pasteurizador":"Embalagem",rows:fonte,n:fonte.length,
+   meta:a.meta,real:a.real,ader:a.ader,gap:gap,paradas:pars,atribuida:atrib,
+   planejada:plan,naoPlanejada:atrib-plan,calculada:calc,estimada:atrib-calc,
+   naoAtribuido:gap-atrib,explicado:gap>0?atrib/gap*100:null,
+   projReal:projReal,projMeta:projMeta,projAder:projMeta>0?projReal/projMeta*100:null,
+   ritmoNecessario:nec,ritmoDemonstrado:demonstrado,diasRestantes:restantes,
+   descartes:desc,reprocessoGerado:repGer};});
+ var todas=[];classes.forEach(function(c){todas=todas.concat(c.paradas);});
+ function pareto(chaveFn){var m={};
+  todas.forEach(function(x){var k=chaveFn(x);if(!k)return;
+   if(!m[k])m[k]={k:k,kg:0,min:0,n:0,calc:0,est:0,classes:{}};
+   m[k].kg+=x.perda_kg||0;m[k].min+=x.duracao_min||0;m[k].n++;
+   if(x.origem==="calculada")m[k].calc+=x.perda_kg||0;else m[k].est+=x.perda_kg||0;
+   m[k].classes[x.classe]=(m[k].classes[x.classe]||0)+(x.perda_kg||0);});
+  var arr=Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return b.kg-a.kg;});
+  var tot=arr.reduce(function(s,x){return s+x.kg;},0),ac=0;
+  arr.forEach(function(x){x.pct=tot>0?x.kg/tot*100:null;ac+=x.kg;
+   x.acum=tot>0?ac/tot*100:null;x.media=x.n?x.kg/x.n:0;});
+  return arr;}
+ var semanas={};todas.forEach(function(x){var sem=Math.ceil(+x.entry.data.slice(8,10)/7);
+  var k="Semana "+sem;if(!semanas[k])semanas[k]={k:k,kg:0,min:0,n:0,ord:sem};
+  semanas[k].kg+=x.perda_kg||0;semanas[k].min+=x.duracao_min||0;semanas[k].n++;});
+ var totMeta=classes.reduce(function(s,c){return s+c.meta;},0);
+ var totReal=classes.reduce(function(s,c){return s+c.real;},0);
+ var totAtrib=classes.reduce(function(s,c){return s+c.atribuida;},0);
+ var outroN=todas.filter(function(x){return x.categoria==="Outro";}).length;
+ return{mes:mes,range:r,classes:classes,paradas:todas,
+  paretoCategoria:pareto(function(x){return x.categoria||"sem categoria";}),
+  paretoTipo:pareto(function(x){return x.tipoRotulo||"sem tipo";}),
+  paretoArea:pareto(function(x){return x.area||"sem área";}),
+  semanas:Object.keys(semanas).map(function(k){return semanas[k];})
+   .sort(function(a,b){return a.ord-b.ord;}),
+  total:{meta:totMeta,real:totReal,gap:totMeta-totReal,atribuida:totAtrib,
+   ader:totMeta>0?totReal/totMeta*100:null,
+   planejada:classes.reduce(function(s,c){return s+c.planejada;},0),
+   naoPlanejada:classes.reduce(function(s,c){return s+c.naoPlanejada;},0),
+   calculada:classes.reduce(function(s,c){return s+c.calculada;},0),
+   estimada:classes.reduce(function(s,c){return s+c.estimada;},0),
+   explicado:(totMeta-totReal)>0?totAtrib/(totMeta-totReal)*100:null},
+  outroPct:todas.length?outroN/todas.length*100:null,outroN:outroN,
+  foraCheck:rows.filter(function(e){return ehPainelParada(e.painel)&&e.classe&&!fonteCheck(e);}).length,
+  semClasse:rows.filter(function(e){return e.painel===5&&!e.classe;}).length,
+  temFonte:classes.some(function(c){return c.n>0;})};}
+
 var ICONS={
 alert:'<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/>',
 factory:'<path d="M3 21V10l6 4v-4l6 4V6h6v15H3z"/><path d="M7 17h2M12 17h2M17 17h2"/>',
@@ -543,7 +715,7 @@ var LS={cfg:"pcp_cfg",sess:"pcp_sess",local:"pcp_local",theme:"pcp_theme",last:"
 function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var S={screen:"boot",view:"dashboard",panelId:3,entries:[],skus:[],
- cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7},
+ cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7,ritmo_cozidas:0,ritmo_granel:0,ritmo_pas:0},checkMes:"",checkDrill:null,checkMetrica:"kg",
  user:null,supa:lsGet(LS.cfg)||{url:"https://ovrpugujxgeufgvifnpk.supabase.co",key:"sb_publishable_fDFdgJ6JB_FprPmJ9GclQQ_qh2yMnRN"},
  periodo:"mes",groupBy:"dia",loading:false,error:"",page:1,authTab:"entrar",
  filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:""};
@@ -652,13 +824,23 @@ function entryPayload(e){return{user_id:S.user.id,painel:e.painel,data:e.data,tu
  meta:e.meta,realizado:e.realizado,kg:e.kg,codigo_item:e.codigo_item||null,nome_item:e.nome_item||null,
  tipo:e.tipo||null,equipamento:e.equipamento||null,anomalia:e.anomalia||null,tipo_anomalia:e.tipo_anomalia||null,
  observacao:e.observacao||null,data_validade:e.data_validade||null,extra:e.extra||{},
+ paradas:e.paradas||[],categoria_parada:e.categoria_parada||null,
+ tipo_parada:e.tipo_parada||null,perda_kg:e.perda_kg!=null?e.perda_kg:null,
  client_uuid:e.client_uuid||uid(),justificativa:e.justificativa||null};}
+function payloadSemV4(p){var c=Object.assign({},p);
+ if(c.paradas&&c.paradas.length){c.extra=Object.assign({},c.extra||{},{paradas:c.paradas});}
+ delete c.paradas;delete c.categoria_parada;delete c.tipo_parada;delete c.perda_kg;return c;}
+function ehErroColuna(e){return /column|schema cache|does not exist/i.test(e.message||"");}
 function payloadSemV2(p){var c=Object.assign({},p);delete c.client_uuid;delete c.justificativa;return c;}
 function postLancamentos(payloads){return rest("lancamentos","",{method:"POST",
   headers:{Prefer:"return=representation"},body:payloads})
- .catch(function(e){if(/client_uuid|justificativa|column/i.test(e.message))
+ .catch(function(e){if(!ehErroColuna(e))throw e;
+  /* pré-migração v4: paradas vão em extra.paradas; pré-v2: sem client_uuid */
+  return rest("lancamentos","",{method:"POST",headers:{Prefer:"return=representation"},
+   body:payloads.map(payloadSemV4)})
+  .catch(function(e2){if(!ehErroColuna(e2))throw e2;
    return rest("lancamentos","",{method:"POST",headers:{Prefer:"return=representation"},
-    body:payloads.map(payloadSemV2)});throw e;});}
+    body:payloads.map(function(p){return payloadSemV2(payloadSemV4(p));})});});});}
 /* ---------- regras de negócio ---------- */
 function baseDoDia(painelBase,data,classe,extra){var rows=S.entries.concat(extra||[]).filter(function(e){
   return e.painel===painelBase&&e.data===data&&e.classe===classe&&e.realizado!=null;});
@@ -692,12 +874,15 @@ function estadoAder(a){if(a==null)return"neu";if(a>=S.cfg.aderencia_min)return"o
 function corEstado(st){return st==="ok"?"var(--green)":st==="warn"?"var(--amber)":st==="bad"?"var(--bad)":"var(--ink3)";}
 /* ---------- CSV / backup ---------- */
 function csvNum(v){return v==null?"":String(Math.round(v*100)/100).replace(".",",");}
-function entriesCsv(rows){var head=["Painel","Data","Semana ISO","Mês","Ano","Turno","Classe","Setor","Cód. item","Nome item","Meta/Planejado","Realizado/Real","Diferença","Aderência %","Kg/Peso","% automático","Base do %","Tipo","Equipamento","Anomalia","Tipo de anomalia","Validade","Observação"];
+function entriesCsv(rows){var head=["Painel","Data","Semana ISO","Mês","Ano","Turno","Classe","Setor","Cód. item","Nome item","Meta/Planejado","Realizado/Real","Diferença","Aderência %","Kg/Peso","% automático","Base do %","Tipo","Equipamento","Anomalia","Tipo de anomalia","Validade","Observação","Paradas (n)","Categoria parada (maior)","Tipo de parada (maior)","Perda paradas (kg)"];
  var lines=rows.filter(function(e){return painelAtivo(e.painel);}).map(function(e){var d=parseDate(e.data),p=panelById(e.painel),pa=pctAuto(e);
   var dif=e.meta!=null&&e.realizado!=null?e.realizado-e.meta:null;
   return[numeroPainel(p)+" - "+p.nome,fmtDate(e.data),isoWeek(e.data),d.getMonth()+1,d.getFullYear(),e.turno||"",e.classe||"",p.setorFixo||"",e.codigo_item||"",e.nome_item||"",
    csvNum(e.meta),csvNum(e.realizado),csvNum(dif),csvNum(aderencia(e.meta,e.realizado)),csvNum(e.kg),csvNum(pa.pct),pa.label,e.tipo||"",
-   e.equipamento||"",e.anomalia||"",e.tipo_anomalia||"",e.data_validade?fmtDate(e.data_validade):"",e.observacao||""]
+   e.equipamento||"",e.anomalia||"",e.tipo_anomalia||"",e.data_validade?fmtDate(e.data_validade):"",e.observacao||"",
+   paradasDe(e).length,e.categoria_parada||(paradasDe(e)[0]||{}).categoria||"",
+   e.tipo_parada||(paradasDe(e)[0]||{}).tipo||"",
+   paradasDe(e).length?csvNum(perdaTotalParadas(e)):""]
    .map(function(v){return'"'+String(v).replace(/"/g,'""')+'"';}).join(";");});
  return[head.join(";")].concat(lines).join("\r\n");}
 function exportCsv(rows,name){if(!rows.length){toast("Nada para exportar neste filtro.");return;}
@@ -861,6 +1046,62 @@ function pctAutoExport(e,rows){if(e.painel!==13&&e.painel!==14)return{pct:null,b
  return{pct:base>0&&e.kg!=null?e.kg/base:null,base:base>0?base:null,
   label:e.painel===14?"sobre produzido do dia (embalagem)"
    :e.tipo==="Consumo"?"sobre embutimento do dia":"sobre embalagem do dia"};}
+
+function sheetParadas(rows){var mapa=mapaRotulosTipo(),linhas=[];
+ rows.filter(function(e){return ehPainelParada(e.painel);})
+  .slice().sort(function(a,b){return String(a.data).localeCompare(String(b.data));})
+  .forEach(function(e){paradasDe(e).forEach(function(x){
+   linhas.push([e.data,e.classe||"",fonteCheck(e)?(e.classe==="PAS"?"Pasteurizador":"Embalagem")
+     :panelById(e.painel).nome+" (fora do Check)",
+    x.categoria,x.tipo?rotuloTipo(x.tipo,mapa):"",x.natureza,x.area,
+    x.duracao_min,x.perda_kg,x.origem,x.motivo,e.turno,
+    e.meta,e.realizado,aderencia(e.meta,e.realizado)!=null?aderencia(e.meta,e.realizado)/100:null]);});});
+ return{nome:"Paradas",cols:[
+  {h:"Data",w:12,t:"date"},{h:"Classe",w:12,t:"s"},{h:"Fonte",w:26,t:"s"},
+  {h:"Categoria",w:16,t:"s"},{h:"Tipo de parada",w:26,t:"s"},{h:"Natureza",w:15,t:"s"},
+  {h:"Área responsável",w:18,t:"s"},{h:"Duração (min)",w:14,t:"dec"},
+  {h:"Perda (kg)",w:13,t:"dec"},{h:"Origem da perda",w:16,t:"s"},
+  {h:"Motivo",w:40,t:"s"},{h:"Turno",w:11,t:"s"},{h:"Meta do dia",w:13,t:"dec"},
+  {h:"Realizado do dia",w:15,t:"dec"},{h:"Aderência %",w:13,t:"pct"}],rows:linhas};}
+function sheetCheck(mes,rows){var d=checkDados(mes,rows),out=[];
+ out.push([{v:"Check de Metas — "+mesLabel(mes),t:"bold"}]);
+ out.push(["Regra de fonte: Cozidas/Granel na Embalagem; PAS no Pasteurizador (sem dupla contagem)"]);
+ out.push([]);
+ out.push([{v:"Por classe",t:"bold"}]);
+ d.classes.forEach(function(c){out.push([c.classe+" ("+c.fonte+")",c.meta,c.real,
+  c.ader!=null?c.ader/100:null,c.gap,c.atribuida,c.naoAtribuido,
+  c.explicado!=null?c.explicado/100:null,c.naoPlanejada,c.planejada,c.calculada,c.estimada,
+  c.projReal,c.descartes,c.reprocessoGerado]);});
+ out.push(["TOTAL",d.total.meta,d.total.real,d.total.ader!=null?d.total.ader/100:null,
+  d.total.gap,d.total.atribuida,d.total.gap-d.total.atribuida,
+  d.total.explicado!=null?d.total.explicado/100:null,d.total.naoPlanejada,
+  d.total.planejada,d.total.calculada,d.total.estimada,"","",""]);
+ out.push([]);out.push([{v:"Pareto por categoria",t:"bold"}]);
+ d.paretoCategoria.forEach(function(x){out.push([x.k,x.kg,x.pct!=null?x.pct/100:null,
+  x.acum!=null?x.acum/100:null,x.n,x.min,x.calc,x.est]);});
+ out.push([]);out.push([{v:"Pareto por tipo de parada",t:"bold"}]);
+ d.paretoTipo.forEach(function(x){out.push([x.k,x.kg,x.pct!=null?x.pct/100:null,
+  x.acum!=null?x.acum/100:null,x.n,x.min,x.media]);});
+ out.push([]);out.push([{v:"Leitura do mês",t:"bold"}]);
+ out.push([leituraCheck(d)]);
+ return{nome:"Check de Metas",cols:[
+  {h:"Classe / item",w:34,t:"s"},{h:"Meta / kg",w:15,t:"dec"},
+  {h:"Realizado / %",w:15,t:"dec"},{h:"Aderência / % acum.",w:17,t:"pct"},
+  {h:"Gap / ocorrências",w:17,t:"dec"},{h:"Atribuída / min",w:16,t:"dec"},
+  {h:"Não atribuído",w:16,t:"dec"},{h:"% do gap explicado",w:18,t:"pct"},
+  {h:"Não planejada",w:15,t:"dec"},{h:"Planejada",w:13,t:"dec"},
+  {h:"Calculada",w:13,t:"dec"},{h:"Estimada",w:13,t:"dec"},
+  {h:"Projeção fechamento",w:19,t:"dec"},{h:"Descartes (contexto)",w:20,t:"dec"},
+  {h:"Reprocesso gerado (contexto)",w:26,t:"dec"}],rows:out};}
+function exportExcelCheck(){var mes=S.checkMes||mesAtualStr();
+ var r=mesRange(mes);
+ var rows=S.entries.filter(function(e){return painelAtivo(e.painel)&&!e.excluido_em&&inRange(e,r);});
+ var sheets=[sheetCheck(mes,S.entries),sheetParadas(rows)];
+ downloadBlob("check-de-metas-"+mes+".xlsx",
+  new Blob([gerarXlsx(sheets)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+ audit("exportar_check_excel",mes);
+ toast("Excel do Check gerado: "+mesLabel(mes)+" (Check + Paradas).");}
+
 function montarPlanilhasExcel(rows,occs,escopoLabel){
  rows=rows.filter(function(e){return painelAtivo(e.painel)&&!e.excluido_em;})
   .slice().sort(function(a,b){return String(a.data).localeCompare(String(b.data))
@@ -923,6 +1164,18 @@ function montarPlanilhasExcel(rows,occs,escopoLabel){
    cols.push({h:"Tipo de anomalia",w:20,t:"s",v:function(e){return e.tipo_anomalia;}});
   if(p.campos.indexOf("validade")>-1)
    cols.push({h:"Validade",w:12,t:"date",v:function(e){return e.data_validade;}});
+  if(ehPainelParada(p.id)){
+   cols.push({h:"Paradas (n)",w:12,t:"int",v:function(e){return paradasDe(e).length;}});
+   cols.push({h:"Categoria parada (maior)",w:22,t:"s",v:function(e){
+    var ps=paradasDe(e);return ps.length?ps.slice().sort(function(a,b){
+     return (b.perda_kg||0)-(a.perda_kg||0);})[0].categoria:null;}});
+   cols.push({h:"Tipo de parada (maior)",w:24,t:"s",v:function(e){
+    var ps=paradasDe(e);return ps.length?ps.slice().sort(function(a,b){
+     return (b.perda_kg||0)-(a.perda_kg||0);})[0].tipo:null;}});
+   cols.push({h:"Perda paradas (kg)",w:17,t:"dec",v:function(e){
+    return paradasDe(e).length?perdaTotalParadas(e):null;}});
+   cols.push({h:"Fonte do Check",w:20,t:"s",v:function(e){
+    return fonteCheck(e)?(e.classe==="PAS"?"Pasteurizador":"Embalagem"):"fora do Check";}});}
   cols.push({h:"Observação",w:44,t:"s",v:function(e){return e.observacao;}});
   if(temJust)cols.push({h:"Justificativa",w:40,t:"s",v:function(e){return e.justificativa;}});
   if(temCriado)cols.push({h:"Criado em",w:18,t:"dt",v:function(e){return e.created_at;}});
@@ -949,6 +1202,8 @@ function montarPlanilhasExcel(rows,occs,escopoLabel){
    return[o.codigo,o.data,o.descricao,o.setor,o.classe,o.indicador,o.impacto_kg,
     OCC_GRAV[o.gravidade]||o.gravidade,OCC_STATUS[o.status]||o.status,o.responsavel,o.prazo,
     o.causa,o.acao_corretiva,o.acao_preventiva,o.evidencias,o.origem,o.created_at,o.updated_at];})});}
+ sheets.push(sheetParadas(rows));
+ sheets.push(sheetCheck(S.checkMes||mesAtualStr(),rows));
  return sheets;}
 function fetchTodosLancamentos(){
  if(isLocal())return Promise.resolve(entriesAtivas());
@@ -1173,7 +1428,7 @@ var NAV_SECOES=[
  {titulo:"Operação",itens:[["dashboard","Sala de Controle","dash"],["fluxo","Fluxo Industrial","flow"]]},
  {titulo:"Inteligência",itens:[["inteligencia","Central de Inteligência","brain"],
    ["antecipacao","Central de Antecipação","radar"]]},
- {titulo:"Gestão",itens:[["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
+ {titulo:"Gestão",itens:[["check","Check de Metas","check"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
  {titulo:"Sistema",itens:[["usuarios","Usuários","users"],["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
    ["backlog","Backlog Inteligente","list"],["skus","Base de SKUs","tag"],["config","Configurações","settings"]]}];
@@ -1200,6 +1455,7 @@ function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação 
  fluxo:["Fluxo Industrial","Gêmeo digital lógico da linha · "+periodoNome(S.periodo)],
  inteligencia:["Central de Inteligência Industrial","Relatório, 5 camadas e copiloto de PCP"],
  antecipacao:["Central de Antecipação","Riscos antes de virarem problema"],
+ check:["Check de Metas","Paradas por classe, categoria e tipo · Cozidas/Granel na Embalagem, PAS no Pasteurizador"],
  ocorrencias:["Gestão de Ocorrências","Desvio vira ação com dono, prazo e validação"],
  simulador:["Simulador de Decisões","Cenários sem tocar nos dados oficiais"],
  relatorios:["Relatórios","Diário, semanal, mensal e executivo — imprimível"],
@@ -1279,6 +1535,7 @@ function render(){closeOverlays();
  else if(S.view==="dashboard")body=salaControleHtml();
  else if(S.view==="fluxo")body=fluxoHtml();
  else if(S.view==="antecipacao")body=antecipacaoHtml();
+ else if(S.view==="check")body=checkHtml();
  else if(S.view==="ocorrencias")body=ocorrenciasHtml();
  else if(S.view==="simulador")body=simuladorHtml();
  else if(S.view==="relatorios")body=relatoriosHtml();
@@ -1448,6 +1705,8 @@ function filteredRows(pid){var f=S.filters,r=periodoRange(S.periodo);
   if(f.classe&&e.classe!==f.classe)return false;
   if(f.turno&&e.turno!==f.turno)return false;
   if(f.busca){var hay=[e.codigo_item,e.nome_item,e.equipamento,e.anomalia,e.tipo_anomalia,e.tipo,e.observacao,
+    e.categoria_parada,e.tipo_parada,
+    paradasDe(e).map(function(x){return [x.categoria,x.tipo,x.area,x.motivo].join(" ");}).join(" "),
     fmtDate(e.data)].join(" ").toLowerCase();
    if(hay.indexOf(f.busca.toLowerCase())<0)return false;}
   return true;}).sort(function(a,b){return b.data.localeCompare(a.data);});}
@@ -1476,7 +1735,11 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
   :barChart(serie.filter(function(s){return s.kg>0;}).slice(-14).map(function(s){
     return{label:fmtDateShort(s.data),v:s.kg,display:fmt(s.kg)+" kg"};}));
  var f=S.filters;
- var h='<div class="panel-stats">'+stats+"</div>"
+ var h=(ehPainelParada(p.id)?'<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent"><strong>Regra de fonte do Check de Metas:</strong> '
+  +(p.id===4?"Cozidas e Granel contam aqui, na saída da Embalagem. PAS lançado aqui fica fora do Check (conta no Pasteurizador)."
+           :"PAS conta aqui, no Pasteurizador. Cozidas/Granel lançados aqui ficam fora do Check (contam na Embalagem).")
+  +' <button class="btn sm" data-nav="check" style="margin-left:8px">'+ic("check")+'Abrir Check de Metas</button></div>':"")
+ +'<div class="panel-stats">'+stats+"</div>"
  +'<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>'
  +(p.metaReal?"Meta x realizado por dia":"Kg por dia")+'</h3><div class="sub">'+esc(periodoNome(S.periodo))+"</div></div>"
  +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
@@ -1536,8 +1799,22 @@ function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
    :'<th class="r">'+esc(p.kgLabel||"Kg")+"</th>"+((p.id===13||p.id===14)?'<th class="r">% automático</th>':""))
   +"<th>Detalhe</th>"+(podeEscrever()?'<th class="r">Ações</th>':"");
  var body=pageRows.map(function(e){var ad=aderencia(e.meta,e.realizado),pa=pctAuto(e);
+  var parsE=paradasDe(e);
+  var domCat=parsE.length?parsE.slice().sort(function(a,b){return (b.perda_kg||0)-(a.perda_kg||0);})[0].categoria:null;
   var detalhe=[e.tipo,e.equipamento,e.tipo_anomalia,e.anomalia,
    e.data_validade?"val. "+fmtDate(e.data_validade):"",e.observacao].filter(Boolean).join(" · ");
+  if(parsE.length)detalhe='<button type="button" class="badge warn" data-toggle-paradas="'+e.id+'" style="min-height:32px;cursor:pointer" aria-expanded="false">'
+   +parsE.length+" parada(s) · "+fmt(perdaTotalParadas(e))+" kg"+(domCat?" · "+esc(domCat):"")+"</button>"
+   +'<div class="parada-det" hidden style="margin-top:6px">'
+   +parsE.map(function(x){return esc(x.categoria||"—")+" · "+esc(x.tipo||"sem tipo")
+     +" · "+esc(x.natureza)+(x.area?" · "+esc(x.area):"")
+     +(x.duracao_min!=null?" · "+fmt(x.duracao_min)+" min":"")
+     +(x.perda_kg!=null?" · "+fmt(x.perda_kg)+" kg ("+(x.origem||"estimada")+")":"")
+     +(x.motivo?" — "+esc(x.motivo):"");}).join("<br>")+"</div>"
+   +(detalhe?'<div style="margin-top:4px">'+esc(detalhe)+"</div>":"");
+  else if(e.extra&&e.extra.sem_parada_relevante)
+   detalhe='<span class="badge neu">sem parada relevante</span>'+(detalhe?" "+esc(detalhe):"");
+  else detalhe=esc(detalhe||"—");
   return "<tr><td><div class=\"main-v num\">"+fmtDate(e.data)+'</div><div class="sub-v">'+periodoLabel(e.data)+"</div></td>"
   +(p.turno?"<td>"+esc(e.turno||"—")+"</td>":"")
   +(p.classes?"<td>"+(e.classe?'<span class="badge neu">'+esc(e.classe)+"</span>":"—")+"</td>":"")
@@ -1550,7 +1827,7 @@ function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
     +((p.id===13||p.id===14)?'<td class="r">'+(pa.pct!=null
       ?'<span class="badge '+(pa.pct>(p.id===13?S.cfg.reprocesso_max:S.cfg.descartes_max)?"warn":"ok")+' num">'+fmtPct(pa.pct)+"</span>"
       :'<span class="badge neu" title="Lance a base do dia/classe para calcular">sem base</span>')+"</td>":""))
-  +'<td class="small muted" style="max-width:230px">'+esc(detalhe||"—")+"</td>"
+  +'<td class="small muted" style="max-width:260px">'+detalhe+"</td>"
   +(podeEscrever()?'<td><div class="row-actions">'
    +'<button data-edit="'+e.id+'" aria-label="Editar" title="Editar">'+ic("edit")+"</button>"
    +'<button data-dup="'+e.id+'" aria-label="Duplicar" title="Duplicar">'+ic("copy")+"</button>"
@@ -1670,6 +1947,11 @@ function configHtml(){var c=S.cfg;
  +numField("cfgRep","Reprocesso máximo (%)",c.reprocesso_max,"Sobre a base do dia/classe.")
  +numField("cfgDes","Descartes máximo (%)",c.descartes_max,"Sobre o produzido do dia.")
  +numField("cfgVal","Avisar validade com (dias)",c.validade_dias,"Contagem de reprocesso vencendo.")
+ +'<h4 style="margin:16px 0 4px;font-size:14px">Ritmo padrão por classe (kg/h)</h4>'
+ +'<p class="hint" style="margin-bottom:12px">Com ritmo, a perda da parada é calculada da duração (min ÷ 60 × ritmo). Sem ritmo (0), o kg lançado é rotulado como estimado no Check.</p>'
+ +numField("cfgRitCoz","Ritmo Cozidas (kg/h)",c.ritmo_cozidas||0,"Saída da Embalagem.")
+ +numField("cfgRitGra","Ritmo Granel (kg/h)",c.ritmo_granel||0,"Saída da Embalagem.")
+ +numField("cfgRitPas","Ritmo PAS (kg/h)",c.ritmo_pas||0,"Pasteurizador.")
  +'<button class="btn primary" type="submit" style="min-height:48px">Salvar limites</button></form></div></section>'
  +'<div style="display:grid;gap:14px;align-content:start">'
  +'<section class="card"><div class="card-h"><div><h3>Importação e backup</h3><div class="sub">Só o administrador importa e restaura</div></div></div>'
@@ -1687,7 +1969,10 @@ if(!guardEscrita())return; if(panelId==null){openPanelPicker();return;}
  E={panelId:panelId,id:existing?existing.id:null,
   data:existing?existing.data:todayStr(),
   turno:existing?existing.turno:(p.turno?(last.turno||TURNOS[0]):null),
-  classe:existing?existing.classe:(p.classes?(last["classe_"+p.id]||p.classes[0]):null),
+  classe:existing?(existing.classe||(p.id===5?"PAS":null))
+   :(p.classes?(last["classe_"+p.id]||(p.id===5?"PAS":p.classes[0])):null),
+  paradas:existing?paradasDe(existing):[],
+  semParada:!!(existing&&existing.extra&&existing.extra.sem_parada_relevante),
   codigo:existing?(existing.codigo_item||""):"",nome:existing?(existing.nome_item||""):"",
   meta:existing?existing.meta:null,real:existing?existing.realizado:null,kg:existing?existing.kg:null,
   tipo:existing?existing.tipo:(p.tipoOpcoes?p.tipoOpcoes[0]:null),
@@ -1710,6 +1995,103 @@ function openPanelPicker(){
  $$("[data-close]").forEach(function(b){b.addEventListener("click",closeOverlays);});}
 function opts(list,val){return list.map(function(o){
  return '<option'+(o===val?" selected":"")+">"+esc(o)+"</option>";}).join("");}
+
+function paradaRowHtml(x,i){var ritmo=ritmoClasse(E.classe);
+ var sug=(TIPOS_SUGERIDOS[x.categoria]||[]).concat(tiposParadaUsados().map(function(t){return t.rotulo;}));
+ var vistos={},sugU=sug.filter(function(t){var k=normTxt(t);if(vistos[k])return false;vistos[k]=1;return true;});
+ var norm=normalizarParada(x,E.classe);
+ return '<div class="parada-row" data-prow="'+i+'">'
+ +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
+ +'<strong style="font-size:13.5px">Parada '+(i+1)+'</strong>'
+ +'<button type="button" class="btn sm" data-pdel="'+i+'" aria-label="Remover parada '+(i+1)+'">'+ic("trash")+'Remover</button></div>'
+ +'<div class="parada-grid" style="margin-top:10px">'
+ +'<div class="field"><label>Categoria</label><select data-pf="categoria" aria-label="Categoria da parada">'
+ +CATEGORIAS_PARADA.map(function(c){return '<option'+(x.categoria===c?" selected":"")+">"+c+"</option>";}).join("")+'</select></div>'
+ +'<div class="field"><label>Tipo de parada</label><input data-pf="tipo" aria-label="Tipo de parada" list="dlTipos'+i+'" autocomplete="off" placeholder="Ex.: falta de operador" value="'+esc(x.tipo||"")+'">'
+ +'<datalist id="dlTipos'+i+'">'+sugU.map(function(t){return '<option value="'+esc(t)+'">';}).join("")+'</datalist>'
+ +'<p class="hint">Tipo novo passa a existir e agrupar no Check.</p></div>'
+ +'<div class="field"><label>Natureza</label><select data-pf="natureza" aria-label="Natureza da parada">'
+ +["Não planejada","Planejada"].map(function(n){return '<option'+(norm.natureza===n?" selected":"")+">"+n+"</option>";}).join("")+'</select>'
+ +'<p class="hint">Setup, troca, limpeza e preventiva = planejada.</p></div>'
+ +'<div class="field"><label>Área responsável</label><select data-pf="area" aria-label="Área responsável"><option value="">— escolher —</option>'
+ +AREAS_PARADA.map(function(a){return '<option'+(x.area===a?" selected":"")+">"+a+"</option>";}).join("")+'</select></div>'
+ +'<div class="field"><label>Duração (min)</label><input data-pf="duracao_min" aria-label="Duração em minutos" inputmode="decimal" placeholder="0" value="'+(x.duracao_min==null?"":String(x.duracao_min).replace(".",","))+'"></div>'
+ +'<div class="field"><label>Perda (kg)</label><input data-pf="perda_kg" aria-label="Perda em kg" inputmode="decimal" placeholder="0" value="'+(norm.perda_kg==null?"":String(norm.perda_kg).replace(".",","))+'"'
+ +(ritmo>0&&norm.duracao_min>0?" readonly":"")+'>'
+ +'<p class="hint" data-porigem>'+(norm.origem==="calculada"
+   ?"Calculada: duração × ritmo de "+fmt(ritmo)+" kg/h ("+esc(E.classe||"")+")."
+   :ritmo>0?"Informe a duração para calcular pelo ritmo de "+fmt(ritmo)+" kg/h; kg digitado entra como estimado."
+   :"Sem ritmo configurado para "+esc(E.classe||"a classe")+": kg entra como estimado (Configurações define o ritmo).")
+ +'</p></div></div>'
+ +'<div class="field" style="margin-bottom:0"><label>Motivo</label>'
+ +'<input data-pf="motivo" aria-label="Motivo da parada" placeholder="Motivo curto da parada'+(x.categoria==="Outro"?" (obrigatório em Outro)":"")+'" value="'+esc(x.motivo||"")+'"></div>'
+ +'</div>';}
+function paradasSectionHtml(){
+ return '<div class="parada-box" id="paradaBox"><h4>'+ic("alert")+'Paradas do dia</h4>'
+ +'<p class="hint" style="margin-top:4px">Cada parada com categoria, tipo, duração e perda. É isso que o Check de Metas agrupa no fim do mês.</p>'
+ +'<div id="paradaRows">'+(E.paradas||[]).map(paradaRowHtml).join("")+'</div>'
+ +'<button type="button" class="btn sm" id="btnAddParada" style="margin-top:12px;min-height:42px">'+ic("plus")+'Adicionar parada</button>'
+ +'<label style="display:flex;gap:9px;align-items:center;margin-top:12px;font-weight:650;font-size:13.5px;min-height:40px;cursor:pointer">'
+ +'<input type="checkbox" id="eSemParada" aria-label="Sem parada relevante neste lançamento" style="width:19px;height:19px;accent-color:var(--red)"'+(E.semParada?" checked":"")+'>'
+ +'Sem parada relevante neste lançamento</label>'
+ +'<div class="parada-sum" id="paradaSum"></div></div>';}
+function syncParadas(){var box=$("#paradaRows");if(!box)return E.paradas||[];
+ var rows=$$("[data-prow]",box);
+ E.paradas=rows.map(function(r){var o={};
+  $$("[data-pf]",r).forEach(function(el){o[el.dataset.pf]=el.value;});
+  o.duracao_min=parseNum(o.duracao_min);o.perda_kg=parseNum(o.perda_kg);return o;});
+ var sp=$("#eSemParada");if(sp)E.semParada=sp.checked;
+ return E.paradas;}
+function paradasLimpas(){return (E.paradas||[]).map(function(x){return normalizarParada(x,E.classe);})
+ .filter(function(x){return x.categoria||x.tipo||x.duracao_min||x.perda_kg||x.motivo;});}
+function updateParadaSum(){var el=$("#paradaSum");if(!el)return;syncParadas();
+ var pars=paradasLimpas();
+ var total=pars.reduce(function(a,x){return a+(x.perda_kg||0);},0);
+ var meta=parseNum(($("#eMeta")||{}).value),real=parseNum(($("#eReal")||{}).value);
+ var gap=(meta!=null&&real!=null)?meta-real:null;
+ var h="";
+ if(pars.length)h+="<strong>"+pars.length+" parada(s) · perda atribuída "+fmt(total)+" kg</strong>"
+  +(gap!=null?" de gap de "+fmt(gap)+" kg · não atribuído "+fmt(gap-total)+" kg":"")
+  +(gap!=null&&total>gap?' <span class="warn-t">— soma acima do gap: confira duração/ritmo/kg (não bloqueia o salvamento).</span>':"")
+  +"<br>"+fmt(pars.filter(function(x){return x.natureza==="Planejada";})
+    .reduce(function(a,x){return a+(x.perda_kg||0);},0))+" kg planejada · "
+  +fmt(pars.filter(function(x){return x.natureza!=="Planejada";})
+    .reduce(function(a,x){return a+(x.perda_kg||0);},0))+" kg não planejada · "
+  +pars.reduce(function(a,x){return a+(x.duracao_min||0);},0)+" min no total.";
+ else h="Nenhuma parada lançada ainda.";
+ var longa=pars.some(function(x){return x.duracao_min>480;});
+ if(longa)h+='<br><span class="warn-t">Duração acima de 480 min (um turno): confira se não é erro de digitação.</span>';
+ var ader=aderencia(meta,real);
+ if(!pars.length&&ader!=null&&ader<S.cfg.aderencia_min&&!E.semParada)
+  h+='<br><span class="warn-t">Aderência abaixo do limite ('+fmtPct(S.cfg.aderencia_min)
+   +'): lance a(s) parada(s) ou marque "sem parada relevante" para salvar.</span>';
+ el.innerHTML=h;
+ var fa=$("#fonteAviso");if(fa)fa.textContent=avisoFonte(E.panelId,E.classe);}
+function refreshParadas(manter){var box=$("#paradaRows");if(!box)return;
+ if(!manter)syncParadas();
+ box.innerHTML=(E.paradas||[]).map(paradaRowHtml).join("");
+ bindParadaRows();updateParadaSum();}
+function bindParadaRows(){var box=$("#paradaRows");if(!box)return;
+ $$("[data-pdel]",box).forEach(function(b){b.addEventListener("click",function(){
+  syncParadas();E.paradas.splice(+b.dataset.pdel,1);refreshParadas(true);});});
+ $$("[data-pf]",box).forEach(function(el){
+  el.addEventListener("input",function(){updateParadaSum();});
+  el.addEventListener("change",function(){
+   if(el.dataset.pf==="categoria"||el.dataset.pf==="duracao_min"){
+    var row=el.closest("[data-prow]"),idx=row?row.dataset.prow:0;
+    refreshParadas();
+    var prox=$('#paradaRows [data-prow="'+idx+'"] [data-pf="perda_kg"]');
+    if(prox&&el.dataset.pf==="duracao_min")prox.focus();}
+   else updateParadaSum();});});}
+function bindParadas(){var add=$("#btnAddParada");if(!add)return;
+ add.addEventListener("click",function(){syncParadas();
+  E.paradas.push({categoria:"Gente",tipo:"",natureza:"Não planejada",area:"Produção",
+   duracao_min:null,perda_kg:null,motivo:""});E.semParada=false;
+  var sp=$("#eSemParada");if(sp)sp.checked=false;refreshParadas(true);
+  var rows=$$("#paradaRows [data-pf='tipo']");var last=rows[rows.length-1];if(last)last.focus();});
+ var sp=$("#eSemParada");if(sp)sp.addEventListener("change",updateParadaSum);
+ bindParadaRows();updateParadaSum();}
+
 function drawEntry(){var p=panelById(E.panelId);
  var campos="";
  campos+='<div class="grid2"><div class="field"><label for="eData">Data</label>'
@@ -1719,6 +2101,7 @@ function drawEntry(){var p=panelById(E.panelId);
  if(p.classes)campos+='<div class="field"><label>Classe</label><div style="display:flex;gap:8px;flex-wrap:wrap" id="eClasseChips">'
   +p.classes.map(function(c){return '<button type="button" class="chip'+(E.classe===c?" on":"")+'" data-classe="'+esc(c)+'">'+esc(c)+"</button>";}).join("")
   +"</div></div>";
+ if(ehPainelParada(p.id))campos+='<div class="notice" id="fonteAviso" style="background:var(--blue-soft);color:var(--blue);border-color:transparent;margin:-4px 0 14px"></div>';
  if(p.item)campos+='<div class="field ac"><label for="eCodigo">Código do item</label>'
   +'<input id="eCodigo" inputmode="numeric" autocomplete="off" placeholder="Digite o código — ex.: 9.741" value="'+esc(E.codigo)+'">'
   +'<div id="acBox"></div><p class="hint">O nome do item é puxado da base de SKUs automaticamente.</p></div>'
@@ -1744,6 +2127,7 @@ function drawEntry(){var p=panelById(E.panelId);
   +'<datalist id="dlTipoAnom">'+sugestoes("tipo_anomalia").map(function(s){return "<option value=\""+esc(s)+'">';}).join("")+"</datalist></div>";
  if(p.campos.indexOf("validade")>-1)campos+='<div class="field"><label for="eValidade">Data de validade</label>'
   +'<input id="eValidade" type="date" value="'+E.validade+'"><p class="hint">Vencida ou vencendo em até '+S.cfg.validade_dias+" dias gera alerta.</p></div>";
+ if(ehPainelParada(p.id))campos+=paradasSectionHtml();
  campos+='<div class="field"><label for="eObs">Observação</label>'
   +'<textarea id="eObs" rows="3" placeholder="Parada, anomalia ou qualquer desvio: registre aqui, neste painel. Ex.: parada de 40 min por troca de formato.">'+esc(E.obs)+"</textarea>"
   +'<p class="hint">É aqui que a história do dia fica registrada — junto do lançamento, sem painel separado.</p></div>'
@@ -1780,7 +2164,13 @@ function readEntry(){var p=panelById(E.panelId);
  var va=$("#eValidade");if(va)E.validade=va.value;
  E.obs=$("#eObs").value.trim();
  var ju=$("#eJust");if(ju)E.justificativa=ju.value.trim();
+ var pars=ehPainelParada(p.id)?(syncParadas(),paradasLimpas()):[];
+ var maior=pars.slice().sort(function(a,b){return (b.perda_kg||0)-(a.perda_kg||0);})[0]||null;
+ var totalPerda=pars.reduce(function(a,x){return a+(x.perda_kg||0);},0);
  return{painel:p.id,data:E.data,turno:p.turno?E.turno:null,classe:p.classes?E.classe:null,
+  paradas:pars,categoria_parada:maior?maior.categoria:null,
+  tipo_parada:maior?(maior.tipo||null):null,
+  perda_kg:pars.length?totalPerda:null,
   meta:p.metaReal?E.meta:null,realizado:p.metaReal?E.real:null,kg:p.metaReal?null:E.kg,
   codigo_item:p.item?(E.codigo||null):null,nome_item:p.item?(E.nome||null):null,
   tipo:p.tipoOpcoes?E.tipo:null,
@@ -1788,7 +2178,9 @@ function readEntry(){var p=panelById(E.panelId);
   anomalia:p.campos.indexOf("anomalia")>-1?(E.anomalia||null):null,
   tipo_anomalia:p.campos.indexOf("tipoAnomalia")>-1?(E.tipoAnomalia||null):null,
   observacao:E.obs||null,
-  data_validade:E.validade||null,extra:{},client_uuid:E.clientUuid,justificativa:E.justificativa||null};}
+  data_validade:E.validade||null,
+  extra:ehPainelParada(p.id)&&E.semParada&&!pars.length?{sem_parada_relevante:true}:{},
+  client_uuid:E.clientUuid,justificativa:E.justificativa||null};}
 function updateCalc(){var p=panelById(E.panelId),box=$("#calcBox");if(!box)return;
  var e=readEntry(),h="";
  if(p.metaReal){var ad=aderencia(e.meta,e.realizado),dif=e.meta!=null&&e.realizado!=null?e.realizado-e.meta:null;
@@ -1803,6 +2195,7 @@ function updateCalc(){var p=panelById(E.panelId),box=$("#calcBox");if(!box)retur
   +(pa.base?fmt(pa.base)+" kg":"—")+'</div></div><div class="small" style="color:#a9b5c6;align-self:center">'
   +esc(pa.label)+(pa.pct==null?" — lance a base deste dia/classe para calcular":"")+"</div></div>";}
  box.innerHTML=h;
+ if(ehPainelParada(p.id))updateParadaSum();
  var sf=$("#skuFound");
  if(sf){var sku=findSku(E.codigo);
   sf.innerHTML=sku?'<div class="sku-found">'+ic("check")+"<span><strong class=\"num\">"+esc(sku.cod_item)+"</strong> · "
@@ -1823,7 +2216,7 @@ function bindEntry(p){
  $$("#eClasseChips .chip").forEach(function(b){b.addEventListener("click",function(){
   E.classe=b.dataset.classe;
   $$("#eClasseChips .chip").forEach(function(x){x.classList.toggle("on",x===b);});
-  updateCalc();checkDup();});});
+  updateCalc();checkDup();if(ehPainelParada(p.id))refreshParadas();});});
  $$("#eTipoChips .chip").forEach(function(b){b.addEventListener("click",function(){
   E.tipo=b.dataset.tipo;
   $$("#eTipoChips .chip").forEach(function(x){x.classList.toggle("on",x===b);});
@@ -1837,6 +2230,7 @@ function bindEntry(p){
  if(cod){cod.addEventListener("input",function(){updateCalc();checkDup();showAc(cod.value);});
   cod.addEventListener("focus",function(){showAc(cod.value);});
   cod.addEventListener("blur",function(){setTimeout(function(){var b=$("#acBox");if(b)b.innerHTML="";},180);});}
+ if(ehPainelParada(p.id))bindParadas();
  $("#btnSave").addEventListener("click",function(){saveEntry(false);});
  $("#btnSaveAnother").addEventListener("click",function(){saveEntry(true);});
  $("#entryForm").addEventListener("keydown",function(ev){
@@ -1871,6 +2265,18 @@ function validateEntry(e,p){var errs=[];
   if(e.kg!=null&&e.kg<0)errs.push("O valor não pode ser negativo.");}
  if(p.item&&!e.codigo_item)errs.push("Informe o código do item.");
  if(p.campos.indexOf("validade")>-1&&!e.data_validade)errs.push("Informe a data de validade.");
+ if(ehPainelParada(p.id)){var pars=e.paradas||[];
+  pars.forEach(function(x,i){var n="Parada "+(i+1)+": ";
+   if(!x.categoria)errs.push(n+"escolha a categoria.");
+   if(!x.tipo)errs.push(n+"informe o tipo de parada.");
+   if(x.duracao_min==null&&x.perda_kg==null)errs.push(n+"informe duração (min) ou perda (kg).");
+   if(x.duracao_min!=null&&x.duracao_min<0)errs.push(n+"duração não pode ser negativa.");
+   if(x.perda_kg!=null&&x.perda_kg<0)errs.push(n+"perda não pode ser negativa.");
+   if(x.categoria==="Outro"&&!x.motivo)errs.push(n+"categoria Outro exige motivo.");});
+  var ader=aderencia(e.meta,e.realizado);
+  if(!pars.length&&ader!=null&&ader<S.cfg.aderencia_min&&!(e.extra&&e.extra.sem_parada_relevante))
+   errs.push("Aderência abaixo do limite ("+fmtPct(S.cfg.aderencia_min)
+    +"): lance a(s) parada(s) ou marque \"sem parada relevante\".");}
  return errs;}
 function saveEntry(another){if(!guardEscrita())return;var p=panelById(E.panelId),e=readEntry(),errs=validateEntry(e,p);
  if(errs.length){$("#formErr").innerHTML='<div class="notice bad" role="alert">'+errs.map(esc).join("<br>")+"</div>";return;}
@@ -1894,14 +2300,14 @@ function saveEntry(another){if(!guardEscrita())return;var p=panelById(E.panelId)
  var fail=function(err){btn.disabled=false;btn.innerHTML=ic("check")+"Salvar lançamento";
   $("#formErr").innerHTML='<div class="notice bad" role="alert">Não salvou: '+esc(err.message)+"</div>";};
  if(isLocal()){var saved=Object.assign({id:E.id||uid(),created_at:new Date().toISOString()},e);
-  if(E.id){var i=S.entries.findIndex(function(x){return x.id===E.id;});if(i>-1)S.entries[i]=saved;}
-  else S.entries.unshift(saved);
-  saveLocal();E.id=null;done(saved);return;}
+  done(saved);saveLocal();return;}
  if(E.id){var pl=entryPayload(e);delete pl.client_uuid;
   rest("lancamentos","id=eq."+E.id,{method:"PATCH",headers:{Prefer:"return=representation"},body:pl})
-   .catch(function(err){if(/justificativa|column/i.test(err.message))
-     return rest("lancamentos","id=eq."+E.id,{method:"PATCH",headers:{Prefer:"return=representation"},body:payloadSemV2(pl)});
-    throw err;})
+   .catch(function(err){if(!ehErroColuna(err))throw err;
+     return rest("lancamentos","id=eq."+E.id,{method:"PATCH",headers:{Prefer:"return=representation"},body:payloadSemV4(pl)})
+      .catch(function(e2){if(!ehErroColuna(e2))throw e2;
+       return rest("lancamentos","id=eq."+E.id,{method:"PATCH",headers:{Prefer:"return=representation"},
+        body:payloadSemV2(payloadSemV4(pl))});});})
   .then(function(rows){audit("editar_lancamento",p.nome+" "+e.data);done(rows&&rows[0]?rows[0]:Object.assign({id:E.id},e));})
   .catch(fail);}
  else postLancamentos([entryPayload(e)])
@@ -1945,11 +2351,15 @@ function templateCsv(p){var head=["data"];if(p.turno)head.push("turno");if(p.cla
  if(p.campos.indexOf("anomalia")>-1)head.push("anomalia");
  if(p.campos.indexOf("tipoAnomalia")>-1)head.push("tipo_anomalia");
  if(p.campos.indexOf("validade")>-1)head.push("validade");
+ if(ehPainelParada(p.id))head.push("categoria_parada","tipo_parada","natureza",
+  "area_responsavel","duracao_min","perda_kg","motivo_parada");
  head.push("observacao");
  var ex=head.map(function(h){return{data:fmtDate(todayStr()),turno:"1º turno",classe:p.classes?p.classes[0]:"",
   codigo_item:"9.741",meta:"10000",planejado:"10000",realizado:"9500",real:"9500",kg:"120",
   tipo:p.tipoOpcoes?p.tipoOpcoes[0]:"",equipamento:p.equipOpcoes?p.equipOpcoes[0]:"",
-  anomalia:"",tipo_anomalia:"",validade:fmtDate(addDays(todayStr(),10)),observacao:""}[h]||"";});
+  anomalia:"",tipo_anomalia:"",validade:fmtDate(addDays(todayStr(),10)),observacao:"",
+  categoria_parada:"Gente",tipo_parada:"falta de operador",natureza:"Não planejada",
+  area_responsavel:"RH/Gente",duracao_min:"40",perda_kg:"",motivo_parada:""}[h]||"";});
  return head.join(";")+"\r\n"+ex.join(";");}
 function openImport(panelId){if(!guardEscrita())return;IMP={panelId:panelId||3,rows:null};
  var p=panelById(IMP.panelId);
@@ -2003,7 +2413,11 @@ function parseImport(text){var p=panelById(IMP.panelId);
  var alias={data:"data",turno:"turno",classe:"classe",codigo_item:"codigo",cod_item:"codigo",codigo:"codigo",
   meta:"meta",planejado:"meta",realizado:"real",real:"real",kg:"kg",peso:"kg",tipo:"tipo",
   equipamento:"equip",anomalia:"anomalia",tipo_anomalia:"tipoAnomalia",
-  validade:"validade",data_validade:"validade",obs:"obs",observacao:"obs"};
+  validade:"validade",data_validade:"validade",obs:"obs",observacao:"obs",
+  categoria_parada:"catParada",categoria:"catParada",tipo_parada:"tipoParada",
+  natureza:"natureza",area_responsavel:"areaParada",area:"areaParada",
+  duracao_min:"durParada",duracao:"durParada",perda_kg:"perdaParada",perda:"perdaParada",
+  motivo_parada:"motivoParada",motivo:"motivoParada"};
  var map={};heads.forEach(function(h,i){if(alias[h])map[alias[h]]=i;});
  IMP.rows=lines.slice(1).map(function(line,idx){var cells=splitLine(line,sep);
   function get(k){return map[k]!=null?(cells[map[k]]||""):"";}
@@ -2028,7 +2442,23 @@ function parseImport(text){var p=panelById(IMP.panelId);
   if(p.tipoOpcoes&&!tipo)erros.push("tipo deve ser "+p.tipoOpcoes.join("/"));
   var validade=p.campos.indexOf("validade")>-1?parseDataFlex(get("validade")):null;
   if(p.campos.indexOf("validade")>-1&&!validade)erros.push("validade inválida");
+  var parsImp=[];
+  if(ehPainelParada(p.id)&&(get("catParada")||get("tipoParada")||get("durParada")||get("perdaParada"))){
+   var catImp=CATEGORIAS_PARADA.filter(function(c){
+     return normTxt(c)===normTxt(get("catParada"));})[0]||null;
+   if(get("catParada")&&!catImp)erros.push("categoria_parada deve ser "+CATEGORIAS_PARADA.join("/"));
+   if(!get("tipoParada"))erros.push("tipo_parada vazio");
+   var durImp=parseNum(get("durParada")),perdaImp=parseNum(get("perdaParada"));
+   if(durImp==null&&perdaImp==null)erros.push("informe duracao_min ou perda_kg da parada");
+   if(catImp==="Outro"&&!get("motivoParada"))erros.push("categoria Outro exige motivo_parada");
+   parsImp=[normalizarParada({categoria:catImp,tipo:get("tipoParada"),
+     natureza:get("natureza"),area:get("areaParada"),duracao_min:durImp,
+     perda_kg:perdaImp,motivo:get("motivoParada")},classe)];}
   var entry={painel:p.id,data:data,turno:turno,classe:classe,meta:meta,realizado:real,kg:kg,
+   paradas:parsImp,
+   categoria_parada:parsImp.length?parsImp[0].categoria:null,
+   tipo_parada:parsImp.length?(parsImp[0].tipo||null):null,
+   perda_kg:parsImp.length?parsImp[0].perda_kg:null,
    codigo_item:codigo||null,nome_item:sku?sku.nome_item:null,tipo:tipo,
    equipamento:p.campos.indexOf("equipamento")>-1?(get("equip")||(p.equipOpcoes?p.equipOpcoes[0]:null)):null,
    anomalia:p.campos.indexOf("anomalia")>-1?(get("anomalia")||null):null,
@@ -2087,6 +2517,7 @@ function openPalette(){
   {label:"Sala de Controle",hint:"operação",icon:"dash",fn:function(){S.view="dashboard";render();}},
   {label:"Fluxo Industrial",hint:"operação",icon:"flow",fn:function(){S.view="fluxo";render();}},
   {label:"Central de Antecipação",hint:"inteligência",icon:"radar",fn:function(){S.view="antecipacao";render();}},
+  {label:"Check de Metas (paradas por classe/categoria/tipo)",hint:"gestão",icon:"check",fn:function(){S.view="check";render();}},
   {label:"Ocorrências",hint:"gestão",icon:"flag",fn:function(){S.view="ocorrencias";render();}},
   {label:"Simulador de decisões",hint:"gestão",icon:"sliders",fn:function(){S.view="simulador";render();}},
   {label:"Relatórios",hint:"gestão",icon:"report",fn:function(){S.view="relatorios";render();}},
@@ -2173,6 +2604,9 @@ function bindView(){
   var fd=$("#fDe");if(fd)fd.addEventListener("change",function(){S.filters.de=fd.value;S.page=1;render();});
   var fa=$("#fAte");if(fa)fa.addEventListener("change",function(){S.filters.ate=fa.value;S.page=1;render();});
   $$("[data-group]").forEach(function(b){b.addEventListener("click",function(){S.groupBy=b.dataset.group;render();});});
+  $$("[data-toggle-paradas]").forEach(function(b){b.addEventListener("click",function(){
+   var d=b.parentElement.querySelector(".parada-det");
+   if(d){d.hidden=!d.hidden;b.setAttribute("aria-expanded",String(!d.hidden));}});});
   $$("[data-edit]").forEach(function(b){b.addEventListener("click",function(){
    openEntry(p.id,S.entries.find(function(e){return e.id===b.dataset.edit;}));});});
   $$("[data-dup]").forEach(function(b){b.addEventListener("click",function(){
@@ -2209,7 +2643,9 @@ function bindView(){
   var form=$("#cfgLimits");
   if(form)form.addEventListener("submit",function(ev){ev.preventDefault();if(!guardEscrita())return;
    S.cfg={aderencia_min:parseNum($("#cfgAder").value)||90,reprocesso_max:parseNum($("#cfgRep").value)||5,
-    descartes_max:parseNum($("#cfgDes").value)||2,validade_dias:parseNum($("#cfgVal").value)||7};
+    descartes_max:parseNum($("#cfgDes").value)||2,validade_dias:parseNum($("#cfgVal").value)||7,
+    ritmo_cozidas:parseNum($("#cfgRitCoz").value)||0,ritmo_granel:parseNum($("#cfgRitGra").value)||0,
+    ritmo_pas:parseNum($("#cfgRitPas").value)||0};
    if(isLocal()){saveLocal();toast("Limites salvos.");return;}
    Promise.all(Object.keys(S.cfg).map(function(k){
     return rest("configuracoes","",{method:"POST",
@@ -2451,6 +2887,33 @@ function riscosAntecipacao(){var out=[],monitorados=[];
    recomendacao:"Confirmar se a diferença é acúmulo real (elaboração/contagem) ou apenas defasagem de datas entre etapas.",
    prazo:"Revisar nesta semana"});mon("Gargalo entre etapas",false,gargalo.de.curto+" → "+gargalo.para.curto);}
  else mon("Gargalo entre etapas",true,"sem diferença dominante entre etapas vizinhas");
+ var pars14=[];janela(null,0,14).forEach(function(e){if(!fonteCheck(e))return;
+  paradasDe(e).forEach(function(x){pars14.push(Object.assign({},x,{classe:e.classe}));});});
+ var totPar14=pars14.reduce(function(a,x){return a+(x.perda_kg||0);},0);
+ var catPar={};pars14.forEach(function(x){var k=x.categoria||"sem categoria";
+  catPar[k]=(catPar[k]||0)+(x.perda_kg||0);});
+ var catDom=Object.keys(catPar).sort(function(a,b){return catPar[b]-catPar[a];})[0];
+ if(catDom&&pars14.length>=3&&totPar14>0&&catPar[catDom]/totPar14>=0.5){
+  add({chave:"parada_dominante_"+normTxt(catDom),pontos:catPar[catDom]/totPar14>=0.7?3:2,
+   titulo:"Paradas concentradas em "+catDom,
+   evid:fmt(catPar[catDom])+" kg de "+fmt(totPar14)+" kg de perda atribuída nos últimos 14 dias ("
+    +fmt(catPar[catDom]/totPar14*100,0)+"%, "+pars14.length+" parada(s) na fonte do Check).",
+   tendencia:"Concentração numa categoria só: atacar essa causa move o Check do mês.",
+   impacto:catPar[catDom],n:pars14.length,
+   recomendacao:"Abrir o Check de Metas, ver o tipo dominante dentro de "+catDom
+    +" e criar ocorrência com dono e prazo.",
+   prazo:"Investigar nesta semana"});mon("Paradas por categoria",false,catDom);}
+ else mon("Paradas por categoria",true,pars14.length<3
+  ?"poucas paradas lançadas na fonte (n="+pars14.length+")":"sem categoria dominante (14d)");
+ var dcAnt=checkDados(mesAtualStr());
+ if(dcAnt.outroPct!=null&&dcAnt.outroPct>20&&dcAnt.paradas.length>=5){
+  add({chave:"parada_outro_alto",pontos:2,titulo:"Categoria Outro acima de 20% das paradas",
+   evid:dcAnt.outroN+" de "+dcAnt.paradas.length+" paradas do mês estão em Outro ("
+    +fmtPct(dcAnt.outroPct)+").",
+   tendencia:"Apontamento genérico enfraquece o Pareto do Check de Metas.",
+   impacto:null,n:dcAnt.paradas.length,
+   recomendacao:"Reclassificar os tipos recorrentes de Outro para a categoria certa no lançamento.",
+   prazo:"Revisar nesta semana"});}
  out.forEach(function(r){if(!r.nivel)r.nivel=nivelDe(r.pontos||2);});
  var ordem={critico:0,alto:1,atencao:2,info:3};
  out.sort(function(a,b){return ordem[a.nivel]-ordem[b.nivel]||(b.impacto||0)-(a.impacto||0);});
@@ -2465,6 +2928,14 @@ function radarSilencioso(){var out=[];
  var anomTipos=agrupar(anomaliasDosPaineis(janela(null,0,30)),function(e){return e.tipo_anomalia||e.anomalia;});
  anomTipos.forEach(function(t){if(t.v>=5)
   out.push({titulo:"Anomalia recorrente: "+t.k,evid:t.v+" registros nos painéis em 30 dias. Recorrência é sinal de causa não tratada.",kg:null});});
+ var tipoPar30={};janela(null,0,30).forEach(function(e){if(!fonteCheck(e))return;
+  paradasDe(e).forEach(function(x){if(!x.tipo)return;var k=normTxt(x.tipo);
+   if(!tipoPar30[k])tipoPar30[k]={rotulo:x.tipo,n:0,kg:0};
+   tipoPar30[k].n++;tipoPar30[k].kg+=x.perda_kg||0;});});
+ Object.keys(tipoPar30).forEach(function(k){var t=tipoPar30[k];
+  if(t.n>=5)out.push({titulo:"Tipo de parada recorrente: "+t.rotulo,
+   evid:t.n+" paradas em 30 dias somando "+fmt(t.kg)
+    +" kg na fonte do Check. Recorrência é causa não tratada.",kg:t.kg});});
  var obsRep=agrupar(observacoesDosPaineis(janela(null,0,30)),function(e){return e.observacao;});
  obsRep.forEach(function(t){if(t.v>=5)
   out.push({titulo:"Observação repetida nos painéis",evid:"\""+t.k+"\" apareceu "+t.v+" vezes em 30 dias. Repetição é sinal de causa não tratada.",kg:null});});
@@ -2498,6 +2969,10 @@ function relatorioAuto(){var r=riscosAntecipacao(),pior=piorSetor(),classe=piorC
    evid:"Realizado "+fmt(pior.a.real)+" de "+fmt(pior.a.meta)+" no período (n="+pior.n+" lançamentos)."}
   :{titulo:"Sem desvio dominante",evid:"Nenhum setor com meta lançada no período para comparar."};
  var risco=r.riscos[0]||null;
+ var dcMes=checkDados(mesAtualStr());
+ if(dcMes.paradas.length)resumo+=" No Check de Metas do mês, a maior categoria de parada é "
+  +dcMes.paretoCategoria[0].k+" ("+fmt(dcMes.paretoCategoria[0].kg)+" kg), com "
+  +fmtPct(dcMes.total.explicado)+" do gap explicado por paradas.";
  return{resumo:resumo,desvio:desvio,risco:risco,
   recomendacao:risco?risco.recomendacao:"Manter a rotina de lançamentos e revisar os limites de alerta se o padrão se repetir.",
   prioridade:risco?nivelLabel(risco.nivel):"Informativo",
@@ -2538,7 +3013,7 @@ function camadasHtml(){var pior=piorSetor(),classe=piorClasse(),r=riscosAntecipa
   return '<section class="layer"><div class="lt"><span class="ln">'+c.n+'</span><h3>'+esc(c.titulo)
    +"</h3></div><p>"+esc(c.texto)+'</p><div class="evid">'+esc(c.evid)+"</div></section>";}).join("")
   +"</div>";}
-var PERGUNTAS=["Onde estamos perdendo mais?","Qual classe está pior?","Qual turno está mais instável?",
+var PERGUNTAS=["Onde estamos perdendo mais?","Qual parada mais pesou no mês?","Qual classe está pior?","Qual turno está mais instável?",
  "Qual setor tem o maior desvio?","O que piorou nesta semana?","O que melhorou?",
  "Quais são os 3 maiores problemas?","Qual equipamento merece atenção?",
  "Onde dá para reduzir perdas?","O que ameaça o resultado do mês?"];
@@ -2547,6 +3022,17 @@ function semDadosCopiloto(oque){return{titulo:"Ainda não dá para responder com
 function copiloto(pergunta){var q=(pergunta||"").toLowerCase();
  function tem(){for(var i=0;i<arguments.length;i++)if(q.indexOf(arguments[i])>-1)return true;return false;}
  if(!temLancamentos())return semDadosCopiloto("os painéis do dia (embutimento, embalagem e descartes/reprocesso primeiro)");
+ if(tem("parada","paradas","check","categoria")||(tem("perdendo","perda")&&tem("onde","mais"))){
+  var dc=checkDados(mesAtualStr());
+  if(dc.paradas.length){var cc=dc.paretoCategoria[0],tt=dc.paretoTipo[0];
+   return{titulo:"Paradas do mês: "+cc.k+" lidera",
+    texto:fmt(cc.kg)+" kg em "+cc.n+" parada(s) ("+fmtPct(cc.pct)+" da perda atribuída). "
+    +(tt?"Maior tipo: "+tt.k+" ("+fmt(tt.kg)+" kg, "+tt.n+"x). ":"")
+    +"Do gap de "+fmt(dc.total.gap)+" kg, "+fmtPct(dc.total.explicado)
+    +" está explicado por paradas ("+fmt(dc.total.calculada)+" kg calculados por ritmo, "
+    +fmt(dc.total.estimada)+" kg estimados). Fonte: Cozidas/Granel na Embalagem, PAS no Pasteurizador — detalhe no Check de Metas."};}
+  if(tem("parada","check","categoria"))
+   return semDadosCopiloto("paradas na Embalagem (Cozidas/Granel) e no Pasteurizador (PAS) neste mês");}
  if(tem("perdendo","perda","perdas")&&tem("onde","mais","reduzir","oportunidade")){
   var pareto=paretoPerdas(rowsPeriodo(null));
   var total=pareto.reduce(function(a,x){return a+x.v;},0);
@@ -3028,6 +3514,227 @@ function relatoriosHtml(){var tipos=[["diario","Diário"],["semanal","Semanal"],
  +'<div class="card-b"><div class="checks">'+REL_ITENS.map(function(x){
    return '<label><input type="checkbox" data-rel-item="'+x[0]+'"'+(S.relItens[x[0]]?" checked":"")+">"+esc(x[1])+"</label>";}).join("")
  +"</div></div></section>"+relatorioPaperHtml();}
+
+/* ---------- Check de Metas ---------- */
+function metricaValor(x,m){return m==="horas"?(x.min||0)/60:m==="freq"?(x.n||0):(x.kg||0);}
+function metricaFmt(v,m){return m==="horas"?fmt(v,1)+" h":m==="freq"?fmt(v)+"x":fmt(v)+" kg";}
+function paretoCheckHtml(items,drillTipo){var m=S.checkMetrica||"kg";
+ var arr=items.slice().sort(function(a,b){return metricaValor(b,m)-metricaValor(a,m);});
+ var tot=arr.reduce(function(s,x){return s+metricaValor(x,m);},0),ac=0;
+ if(!arr.length||!tot)return '<p class="small muted" style="padding:8px 0">Sem paradas atribuídas neste mês.</p>';
+ var max=metricaValor(arr[0],m)||1;
+ return arr.map(function(x){var v=metricaValor(x,m);ac+=v;
+  var pct=tot?v/tot*100:0,acum=tot?ac/tot*100:0;
+  return '<button type="button" class="pareto-row" data-check-drill="'+drillTipo+'|'+esc(x.k)+'" title="Ver paradas de origem">'
+  +'<span class="pl">'+esc(x.k)+'</span>'
+  +'<span class="bar-track"><span class="bar-fill" style="display:block;width:'+Math.max(2,v/max*100)+'%;background:var(--red)"></span></span>'
+  +'<span class="pv num">'+metricaFmt(v,m)+'<small>'+fmtPct(pct)+' · acum. '+fmtPct(acum)
+  +(m==="kg"&&x.est>0?" · "+fmt(x.est)+" kg estimado":"")+'</small></span></button>';}).join("");}
+function waterfallHtml(c){var meta=c.meta||0;
+ if(!meta)return '<p class="small muted">Sem meta lançada na fonte neste mês.</p>';
+ var etapas=[["Meta",meta,0,"var(--ink3)"],
+  ["− Paradas não planejadas",c.naoPlanejada,meta-c.naoPlanejada,"var(--bad)"],
+  ["− Paradas planejadas",c.planejada,meta-c.naoPlanejada-c.planejada,"var(--amber)"],
+  ["− Não explicado",c.naoAtribuido,c.real,"var(--line2)"],
+  ["Realizado",c.real,0,"var(--green)"]];
+ var max=Math.max(meta,c.real,1);
+ return '<div class="wf">'+etapas.map(function(e){
+  var ini=Math.max(0,Math.min(e[2],e[2]+Math.abs(e[1])));
+  var larg=Math.max(1.5,Math.abs(e[1])/max*100);
+  var left=e[0]==="Meta"||e[0]==="Realizado"?0:Math.max(0,(e[2])/max*100);
+  if(e[0].indexOf("Não explicado")>-1&&c.naoAtribuido<0){left=Math.max(0,c.real/max*100);}
+  return '<div class="wf-row"><span>'+esc(e[0])+'</span>'
+  +'<span class="wf-track"><span class="wf-bar" style="left:'+left+'%;width:'+Math.min(100-left,larg)+'%;background:'+e[3]+'"></span></span>'
+  +'<span class="wv num">'+fmt(Math.abs(e[1]))+'</span></div>';}).join("")+'</div>'
+ +(c.naoAtribuido<0?'<p class="small" style="color:var(--amber);font-weight:650;margin-top:6px">Perda atribuída acima do gap em '+fmt(-c.naoAtribuido)+' kg — revisar duração/ritmo/kg das paradas.</p>':"");}
+function leituraCheck(d){var out=[];
+ if(!d.paradas.length)return "Ainda não há paradas atribuídas neste mês: o gap aparece, mas sem causa agrupada. Lance as paradas na Embalagem (Cozidas/Granel) e no Pasteurizador (PAS).";
+ var cat=d.paretoCategoria[0],tipo=d.paretoTipo[0];
+ var critica=d.classes.filter(function(c){return c.ader!=null;})
+  .sort(function(a,b){return a.ader-b.ader;})[0];
+ out.push("Maior categoria: "+cat.k+" ("+fmt(cat.kg)+" kg, "+fmtPct(cat.pct)+" da perda atribuída, "+cat.n+" parada(s)).");
+ if(tipo)out.push("Maior tipo: "+tipo.k+" ("+fmt(tipo.kg)+" kg em "+tipo.n+" ocorrência(s), média de "+fmt(tipo.media)+" kg).");
+ if(critica)out.push("Classe mais crítica: "+critica.classe+" com aderência de "+fmtPct(critica.ader)
+  +" (gap de "+fmt(critica.gap)+" kg, "+fmtPct(critica.explicado)+" explicado por paradas).");
+ out.push("Do gap total de "+fmt(d.total.gap)+" kg, "+fmt(d.total.atribuida)+" kg ("+fmtPct(d.total.explicado)
+  +") estão atribuídos a paradas — "+fmt(d.total.calculada)+" kg calculados por ritmo e "
+  +fmt(d.total.estimada)+" kg estimados. Não planejadas: "+fmt(d.total.naoPlanejada)
+  +" kg; planejadas: "+fmt(d.total.planejada)+" kg.");
+ return out.join(" ");}
+function checkHtml(){var mes=S.checkMes||mesAtualStr();S.checkMes=mes;
+ var d=checkDados(mes),ant=checkDados(mesDesloca(mes,-1));
+ var h='<div class="filters" style="align-items:center">'
+ +'<button class="btn sm" id="checkMesAnt" aria-label="Mês anterior">'+ic("chevL")+'</button>'
+ +'<input type="month" class="month-sel" id="checkMesSel" value="'+mes+'" aria-label="Mês do Check">'
+ +'<button class="btn sm" id="checkMesProx" aria-label="Próximo mês">'+ic("chevR")+'</button>'
+ +'<span class="small muted">Comparando com '+esc(mesLabel(ant.mes).toLowerCase())
+ +': aderência '+fmtPct(ant.total.ader)+' → '+fmtPct(d.total.ader)
+ +' · perda atribuída '+fmt(ant.total.atribuida)+' → '+fmt(d.total.atribuida)+' kg</span>'
+ +'<span style="flex:1"></span>'
+ +'<button class="btn sm" id="btnCheckExcel">'+ic("download")+'Excel do mês</button>'
+ +'<button class="btn sm primary" id="btnCheckPrint">'+ic("report")+'Imprimir / PDF</button></div>'
+ +'<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent">'
+ +'<strong>Regra de fonte:</strong> Cozidas e Granel contam na saída da <strong>Embalagem</strong>; '
+ +'PAS conta no <strong>Pasteurizador</strong>. Lançamentos fora da fonte ficam fora do Check — sem dupla contagem'
+ +(d.foraCheck?' ('+d.foraCheck+' lançamento(s) fora da fonte neste mês)':'')+'.'
+ +(d.semClasse?' <strong>'+d.semClasse+' lançamento(s) antigo(s) da Pasteurização sem classe</strong> estão fora do Check — edite e classifique.':'')
+ +'</div>';
+ if(d.outroPct!=null&&d.outroPct>20)
+  h+='<div class="notice warn"><strong>Qualidade do apontamento:</strong> categoria "Outro" é '
+   +fmtPct(d.outroPct)+' das paradas do mês ('+d.outroN+' de '+d.paradas.length
+   +'). Acima de 20%, o Pareto perde força — reclassifique os tipos recorrentes.</div>';
+ if(!d.temFonte){
+  h+='<section class="card empty"><div class="ei">'+ic("check")+'</div>'
+  +'<h3>Nenhum lançamento de fonte em '+esc(mesLabel(mes).toLowerCase())+'</h3>'
+  +'<p>Lance a Embalagem (Cozidas/Granel) e a Pasteurização (PAS) com as paradas do dia: '
+  +'categoria, tipo, duração e perda. No fim do mês, este painel mostra quanto do gap foi gente, '
+  +'manutenção, processo e assim por diante — por classe.</p>'
+  +(podeEscrever()?'<div class="row"><button class="btn primary" data-new-panel="4">'+ic("plus")+'Lançar Embalagem</button>'
+   +'<button class="btn" data-new-panel="5">'+ic("plus")+'Lançar Pasteurização</button></div>':"")
+  +'</section>';return h;}
+ h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>Leitura do mês</h3>'
+ +'<div class="sub">'+esc(mesLabel(mes))+' · só com evidência dos lançamentos</div></div>'
+ +(podeEscrever()&&d.paretoTipo.length?'<button class="btn sm primary" id="btnCheckOcc">'+ic("flag")
+   +'Criar ocorrência do maior tipo</button>':"")
+ +'</div><div class="card-b"><p style="font-size:14.5px;line-height:1.6">'+esc(leituraCheck(d))+'</p>'
+ +'<p class="small muted" style="margin-top:8px">Contexto (não somado à perda por parada): descartes '
+ +fmt(d.classes.reduce(function(s,c){return s+c.descartes;},0))+' kg · reprocesso gerado '
+ +fmt(d.classes.reduce(function(s,c){return s+c.reprocessoGerado;},0))+' kg no mês.</p></div></section>';
+ h+='<div class="check-cards">'+d.classes.map(function(c){
+  var ritmoTxt="";
+  if(c.ritmoNecessario!=null&&c.ritmoDemonstrado!=null)
+   ritmoTxt='<div><span>Ritmo p/ fechar a meta</span><b>'+fmt(c.ritmoNecessario)+' kg/dia</b></div>'
+    +'<div><span>Ritmo demonstrado (7 dias)</span><b>'+fmt(c.ritmoDemonstrado)+' kg/dia</b></div>'
+    +(c.ritmoNecessario>c.ritmoDemonstrado*1.02
+      ?'<div><span style="color:var(--amber);font-weight:700">Necessário acima do demonstrado</span><b style="color:var(--amber)">+'+fmt((c.ritmoNecessario/c.ritmoDemonstrado-1)*100,0)+'%</b></div>':"");
+  return '<section class="card check-card"><div class="card-b">'
+  +'<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'
+  +'<div><h3 style="font-size:16px">'+esc(c.classe)+'</h3><div class="small muted">fonte: '+esc(c.fonte)
+  +' · '+c.n+' lançamento(s)</div></div>'
+  +'<span class="badge '+estadoAder(c.ader)+' num">'+fmtPct(c.ader)+'</span></div>'
+  +'<div class="big num" style="margin-top:10px;color:'+corEstado(estadoAder(c.ader))+'">'+fmtPct(c.ader)+'</div>'
+  +'<div class="kv-rows">'
+  +'<div><span>Meta</span><b>'+fmt(c.meta)+' kg</b></div>'
+  +'<div><span>Realizado</span><b>'+fmt(c.real)+' kg</b></div>'
+  +'<div><span>Gap</span><b>'+fmt(c.gap)+' kg</b></div>'
+  +'<div><span>Perda atribuída a paradas</span><b>'+fmt(c.atribuida)+' kg ('+fmtPct(c.explicado)+' do gap)</b></div>'
+  +'<div><span>Não atribuído</span><b>'+fmt(c.naoAtribuido)+' kg</b></div>'
+  +'<div><span>Não planejada / planejada</span><b>'+fmt(c.naoPlanejada)+' / '+fmt(c.planejada)+' kg</b></div>'
+  +'<div><span>Calculada / estimada</span><b>'+fmt(c.calculada)+' / '+fmt(c.estimada)+' kg</b></div>'
+  +'<div><span>Projeção de fechamento*</span><b>'+fmt(c.projReal)+' kg ('+fmtPct(c.projAder)+')</b></div>'
+  +ritmoTxt
+  +'<div><span>Descartes / reprocesso gerado</span><b>'+fmt(c.descartes)+' / '+fmt(c.reprocessoGerado)+' kg</b></div>'
+  +'</div><button type="button" class="btn sm" data-check-drill="classe|'+esc(c.classe)
+  +'" style="margin-top:12px;min-height:40px">Ver paradas da classe ('+c.paradas.length+')</button>'
+  +'</div></section>';}).join("")+'</div>'
+ +'<p class="small muted" style="margin:-6px 0 14px">* Projeção por ritmo: realizado por dia corrido × dias do mês, contra a meta no mesmo ritmo. Estimativa, não promessa.</p>';
+ h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>Ponte do gap</h3>'
+ +'<div class="sub">Meta → paradas não planejadas → planejadas → não explicado → realizado</div></div></div>'
+ +'<div class="card-b" style="display:grid;gap:20px">'
+ +d.classes.map(function(c){return '<div><strong>'+esc(c.classe)+'</strong> <span class="small muted">('+esc(c.fonte)+')</span>'
+   +waterfallHtml(c)+'</div>';}).join("")
+ +'<div><strong>Total</strong>'+waterfallHtml({meta:d.total.meta,real:d.total.real,
+    naoPlanejada:d.total.naoPlanejada,planejada:d.total.planejada,
+    naoAtribuido:d.total.gap-d.total.atribuida})+'</div>'
+ +'</div></section>';
+ var met=S.checkMetrica||"kg";
+ h+='<div class="filters"><span class="small muted" style="font-weight:700">Pareto por:</span>'
+ +'<div class="seg" role="group" aria-label="Métrica do Pareto">'
+ +[["kg","Kg"],["horas","Horas"],["freq","Frequência"]].map(function(x){
+   return '<button data-check-metrica="'+x[0]+'" class="'+(met===x[0]?"on":"")+'">'+x[1]+'</button>';}).join("")
+ +'</div><span class="small muted">Toque numa linha para ver as paradas de origem.</span></div>'
+ +'<div class="grid2col" style="margin-bottom:14px">'
+ +'<section class="card"><div class="card-h"><div><h3>Pareto por categoria</h3>'
+ +'<div class="sub">Onde a perda se concentra</div></div></div><div class="card-b">'
+ +paretoCheckHtml(d.paretoCategoria,"categoria")+'</div></section>'
+ +'<section class="card"><div class="card-h"><div><h3>Pareto por tipo de parada</h3>'
+ +'<div class="sub">Tipos agrupados sem diferenciar caixa/acentos</div></div></div><div class="card-b">'
+ +paretoCheckHtml(d.paretoTipo,"tipo")+'</div></section></div>';
+ var maxHeat=Math.max.apply(null,[1].concat(d.paradas.map(function(x){return x.perda_kg||0;})));
+ h+='<div class="grid2col" style="margin-bottom:14px">'
+ +'<section class="card"><div class="card-h"><div><h3>Classe × categoria</h3>'
+ +'<div class="sub">Perda atribuída (kg) por classe e categoria</div></div></div><div class="card-b">'
+ +d.classes.map(function(c){var m={};
+   c.paradas.forEach(function(x){var k=x.categoria||"sem categoria";m[k]=(m[k]||0)+(x.perda_kg||0);});
+   var cats=Object.keys(m).sort(function(a,b){return m[b]-m[a];});
+   return '<div class="heat-row"><strong>'+esc(c.classe)+'</strong><div class="heat-cells">'
+   +(cats.length?cats.map(function(k){var inten=Math.min(0.85,m[k]/Math.max(1,c.atribuida||1));
+     return '<button type="button" class="heat-cell" data-check-drill="categoria|'+esc(k)
+     +'" style="background:rgba(200,30,50,'+(0.06+inten*0.5).toFixed(2)+')">'+esc(k)+' <b>'+fmt(m[k])+' kg</b></button>';}).join("")
+    :'<span class="small muted">sem paradas atribuídas</span>')
+   +'</div></div>';}).join("")
+ +'</div></section>'
+ +'<section class="card"><div class="card-h"><div><h3>Ranking de tipos</h3>'
+ +'<div class="sub">Ocorrências, kg total e kg médio por parada</div></div></div><div class="card-b">'
+ +(d.paretoTipo.length?d.paretoTipo.slice(0,10).map(function(x,i){
+   return '<button type="button" class="rank-row" data-check-drill="tipo|'+esc(x.k)+'">'
+   +'<span class="num" style="font-weight:800;color:var(--ink3)">'+(i+1)+'</span>'
+   +'<span><strong>'+esc(x.k)+'</strong><span class="small muted" style="display:block">'
+   +x.n+' ocorrência(s) · média '+fmt(x.media)+' kg · '+fmt(x.min)+' min</span></span>'
+   +'<span class="num" style="font-weight:800">'+fmt(x.kg)+' kg</span></button>';}).join("")
+  :'<p class="small muted">Sem tipos neste mês.</p>')
+ +'</div></section></div>';
+ h+='<div class="grid2col" style="margin-bottom:14px">'
+ +'<section class="card"><div class="card-h"><div><h3>Evolução semanal do mês</h3>'
+ +'<div class="sub">Perda atribuída por semana do mês</div></div></div><div class="card-b">'
+ +barChart(d.semanas.map(function(x){return{label:x.k,v:x.kg,
+    display:fmt(x.kg)+" kg · "+x.n+"x"};}))
+ +'</div></section>'
+ +'<section class="card"><div class="card-h"><div><h3>Por área responsável</h3>'
+ +'<div class="sub">Quem responde pela perda atribuída</div></div></div><div class="card-b">'
+ +paretoCheckHtml(d.paretoArea,"area")+'</div></section></div>';
+ if(S.checkDrill)h+=checkDrillHtml(d);
+ return h;}
+function checkDrillHtml(d){var dr=S.checkDrill;
+ var lista=d.paradas.filter(function(x){
+  if(dr.tipo==="categoria")return (x.categoria||"sem categoria")===dr.valor;
+  if(dr.tipo==="tipo")return x.tipoRotulo===dr.valor;
+  if(dr.tipo==="area")return (x.area||"sem área")===dr.valor;
+  if(dr.tipo==="classe")return x.classe===dr.valor;return false;})
+  .sort(function(a,b){return String(b.entry.data).localeCompare(String(a.entry.data));});
+ var tot=lista.reduce(function(s,x){return s+(x.perda_kg||0);},0);
+ return '<section class="card" style="margin-bottom:14px" id="checkDrill"><div class="card-h"><div>'
+ +'<h3>Origem: '+esc(dr.valor)+'</h3><div class="sub">'+lista.length+' parada(s) · '+fmt(tot)
+ +' kg · '+esc(mesLabel(d.mes))+'</div></div>'
+ +'<button class="btn sm" id="btnFechaDrill">Fechar</button></div><div class="card-b">'
+ +(lista.length?lista.map(function(x){var e=x.entry;
+   return '<div class="drill-item"><strong class="num">'+fmtDate(e.data)+'</strong> · '
+   +esc(x.classe)+' ('+esc(x.fonte)+')'+(e.turno?" · "+esc(e.turno):"")
+   +' — <strong>'+esc(x.categoria||"—")+' · '+esc(x.tipoRotulo)+'</strong> · '+esc(x.natureza)
+   +(x.area?" · "+esc(x.area):"")
+   +(x.duracao_min!=null?" · "+fmt(x.duracao_min)+" min":"")
+   +(x.perda_kg!=null?" · <strong>"+fmt(x.perda_kg)+" kg</strong> ("+(x.origem||"estimada")+")":"")
+   +(x.motivo?'<div class="small muted">'+esc(x.motivo)+'</div>':"")
+   +'<div class="small muted">Meta '+fmt(e.meta)+' · realizado '+fmt(e.realizado)
+   +' · aderência '+fmtPct(aderencia(e.meta,e.realizado))+'</div></div>';}).join("")
+  :'<p class="small muted">Nenhuma parada de origem neste recorte.</p>')
+ +'</div></section>';}
+function checkPaperHtml(mes){var d=checkDados(mes||S.checkMes||mesAtualStr());
+ function tbl(head,rows){return '<table><thead><tr>'+head.map(function(x){return "<th>"+esc(x)+"</th>";}).join("")
+  +'</tr></thead><tbody>'+rows+'</tbody></table>';}
+ var h='<div class="rel-paper"><h2>Check de Metas — '+esc(mesLabel(d.mes))+'</h2>'
+ +'<p>Regra de fonte: Cozidas e Granel na saída da Embalagem; PAS no Pasteurizador. '
+ +'Sem dupla contagem. Gerado em '+fmtDate(todayStr())+'.</p>'
+ +'<h3>Leitura do mês</h3><p>'+esc(leituraCheck(d))+'</p>'
+ +'<h3>Por classe</h3>'
+ +tbl(["Classe (fonte)","Meta","Realizado","Aderência","Gap","Atribuída","Não atribuído","% explicado"],
+  d.classes.map(function(c){return '<tr><td>'+esc(c.classe)+" ("+esc(c.fonte)+")</td><td>"+fmt(c.meta)
+   +"</td><td>"+fmt(c.real)+"</td><td>"+fmtPct(c.ader)+"</td><td>"+fmt(c.gap)+"</td><td>"
+   +fmt(c.atribuida)+"</td><td>"+fmt(c.naoAtribuido)+"</td><td>"+fmtPct(c.explicado)+"</td></tr>";}).join(""))
+ +'<h3>Pareto por categoria</h3>'
+ +tbl(["Categoria","Kg","%","% acumulado","Paradas","Min"],
+  d.paretoCategoria.map(function(x){return "<tr><td>"+esc(x.k)+"</td><td>"+fmt(x.kg)+"</td><td>"
+   +fmtPct(x.pct)+"</td><td>"+fmtPct(x.acum)+"</td><td>"+x.n+"</td><td>"+fmt(x.min)+"</td></tr>";}).join(""))
+ +'<h3>Pareto por tipo de parada</h3>'
+ +tbl(["Tipo","Kg","%","% acumulado","Ocorrências","Kg médio"],
+  d.paretoTipo.map(function(x){return "<tr><td>"+esc(x.k)+"</td><td>"+fmt(x.kg)+"</td><td>"
+   +fmtPct(x.pct)+"</td><td>"+fmtPct(x.acum)+"</td><td>"+x.n+"</td><td>"+fmt(x.media)+"</td></tr>";}).join(""))
+ +'<p style="margin-top:14px">Planejadas: '+fmt(d.total.planejada)+' kg · Não planejadas: '
+ +fmt(d.total.naoPlanejada)+' kg · Calculadas por ritmo: '+fmt(d.total.calculada)
+ +' kg · Estimadas: '+fmt(d.total.estimada)+' kg. Descartes e reprocesso são contexto, '
+ +'não somados à perda por parada.</p></div>';
+ return h;}
+
 /* ---------- Backlog inteligente ---------- */
 var BACKLOG=[
  {item:"Painéis de paradas/perdas e anomalias aposentados (14 painéis)",impacto:"Alto",urgencia:"Alta",complexidade:"Média",status:"entregue em 2026-12-29 por decisão do Celson: observação em cada painel substitui o lançamento separado; perdas lidas de descartes + reprocesso gerado + estorno"},
@@ -3297,6 +4004,33 @@ function bindUsuarios(){
 }
 /* ---------- binds da plataforma ---------- */
 function bindPlatform(){bindUsuarios();
+ var cm=$("#checkMesSel");if(cm)cm.addEventListener("change",function(){
+  if(cm.value){S.checkMes=cm.value;S.checkDrill=null;render();}});
+ var ca=$("#checkMesAnt");if(ca)ca.addEventListener("click",function(){
+  S.checkMes=mesDesloca(S.checkMes||mesAtualStr(),-1);S.checkDrill=null;render();});
+ var cp=$("#checkMesProx");if(cp)cp.addEventListener("click",function(){
+  S.checkMes=mesDesloca(S.checkMes||mesAtualStr(),1);S.checkDrill=null;render();});
+ $$("[data-check-metrica]").forEach(function(b){b.addEventListener("click",function(){
+  S.checkMetrica=b.dataset.checkMetrica;render();});});
+ $$("[data-check-drill]").forEach(function(b){b.addEventListener("click",function(){
+  var p=b.dataset.checkDrill.split("|");
+  S.checkDrill={tipo:p[0],valor:p.slice(1).join("|")};render();
+  var el=$("#checkDrill");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});});});
+ var fd=$("#btnFechaDrill");if(fd)fd.addEventListener("click",function(){
+  S.checkDrill=null;render();});
+ var cpr=$("#btnCheckPrint");if(cpr)cpr.addEventListener("click",function(){
+  $("#printArea").innerHTML=checkPaperHtml();
+  try{window.print();}catch(e){toast("Impressão bloqueada neste ambiente: exporte o Excel do mês.");}});
+ var cex=$("#btnCheckExcel");if(cex)cex.addEventListener("click",exportExcelCheck);
+ var coc=$("#btnCheckOcc");if(coc)coc.addEventListener("click",function(){
+  if(!guardEscrita())return;var d=checkDados(S.checkMes||mesAtualStr());
+  var t=d.paretoTipo[0],c=d.paretoCategoria[0];if(!t)return;
+  openOcorrencia(null,{descricao:"Check de Metas "+mesLabel(d.mes)+": maior tipo de parada — "+t.k,
+   setor:"Embalagem/Pasteurizador",indicador:"Paradas — "+(c?c.k:"")+" / "+t.k,
+   impacto_kg:Math.round(t.kg),gravidade:t.pct>=40?"alta":"media",
+   evidencias:t.n+" ocorrência(s), "+fmt(t.kg)+" kg ("+fmtPct(t.pct)
+    +" da perda atribuída), média de "+fmt(t.media)+" kg por parada.",
+   origem:"check_metas",prazo:addDays(todayStr(),7)});});
  $$("[data-dash-tab]").forEach(function(b){b.addEventListener("click",function(){
   S.dashTab=b.dataset.dashTab;render();});});
  $$("[data-ask]").forEach(function(b){b.addEventListener("click",function(){
