@@ -178,7 +178,7 @@ var LS={cfg:"pcp_cfg",sess:"pcp_sess",local:"pcp_local"};
 function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var S={screen:"config",view:"dashboard",panelId:3,entries:[],skus:[],cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7},
- user:null,supa:lsGet(LS.cfg),dashPeriodo:"mes",dashIni:"",dashFim:"",groupBy:"dia",loading:false,error:"",
+ user:null,supa:lsGet(LS.cfg)||{url:"https://ovrpugujxgeufgvifnpk.supabase.co",key:"sb_publishable_fDFdgJ6JB_FprPmJ9GclQQ_qh2yMnRN"},dashPeriodo:"mes",dashIni:"",dashFim:"",groupBy:"dia",loading:false,error:"",
  filters:{busca:"",de:"",ate:"",semana:"",mes:"",ano:"",classe:"",turno:""}};
 function localData(){var d=lsGet(LS.local);if(!d||!d.entries)d={entries:[],skus:[],cfg:S.cfg};return d;}
 function saveLocal(){lsSet(LS.local,{entries:S.entries,skus:S.skus,cfg:S.cfg});}
