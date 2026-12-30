@@ -16,6 +16,8 @@
  --blue:#1d5fd6;--blue-soft:#e8effc;
  --r:14px;--r-s:10px;--shadow:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.05);
  --shadow-lg:0 12px 40px rgba(10,15,25,.22);
+ --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);
+ --ease-drawer:cubic-bezier(.32,.72,0,1);
  --font:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
  --num:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
 }
@@ -277,7 +279,60 @@ tr.valid td{background:transparent}
 .heat .hc{height:26px;border-radius:6px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff}
 .heat .hl{font-size:11.5px;font-weight:700;color:var(--ink2);display:flex;align-items:center}
 .cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- movimento funcional (passe de animação) ----------
+   Microanimação que comunica: press, entrada de painel/modal/toast,
+   movimento no quadro, troca de mês. Rápida, easing único, sem teatro.
+   prefers-reduced-motion abaixo desliga tudo. */
+.btn{transition:background .15s,border-color .15s,transform .16s var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.icon-btn{transition:background .15s,border-color .15s,color .15s,transform .16s var(--ease-out)}
+.icon-btn:active{transform:scale(.94)}
+.seg button{transition:background .15s,color .15s,transform .14s var(--ease-out)}
+.seg button:active{transform:scale(.97)}
+.nav-item{transition:background .13s,color .13s,transform .14s var(--ease-out)}
+.nav-item:active{transform:scale(.985)}
+.chip,.miss-list button,.occ-move button,.cal-panel .go{transition:background .15s,border-color .15s,color .15s,transform .14s var(--ease-out)}
+.chip:active,.miss-list button:active,.occ-move button:active{transform:scale(.96)}
+.kpi{transition:border-color .15s,transform .18s var(--ease-out),box-shadow .18s var(--ease-out)}
+button.kpi:active{transform:scale(.99)}
+@media(hover:hover) and (pointer:fine){
+ button.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+ .cal-day:hover{transform:translateY(-1px)}
+ .occ-mini:hover{border-color:var(--ink3)}
+}
+.bar-fill{transition:width .45s var(--ease-out)}
+.cal-bar i{transition:width .4s var(--ease-out)}
+.scrim{transition:opacity .2s ease}
+.drawer{transition:transform .26s var(--ease-drawer)}
+.modal-card{transform:translateY(8px) scale(.97);transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+.palette.open .pal-card{animation:popIn .16s var(--ease-out);transform-origin:top center}
+.menu-pop{animation:popIn .14s var(--ease-out);transform-origin:top right}
+.ac-list{animation:fadeIn .12s var(--ease-out)}
+@keyframes popIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+main.content.view-in{animation:fadeUp .18s var(--ease-out)}
+.toast{animation:tin .22s var(--ease-out);transition:opacity .18s ease,transform .18s ease}
+.toast.out{opacity:0;transform:translateY(6px)}
+@keyframes tin{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.occ-col{transition:background .15s,outline-color .15s}
+.occ-mini{transition:border-color .15s,box-shadow .15s,opacity .15s}
+.occ-mini.dragging{opacity:.45}
+.occ-mini.just-moved{animation:movedPulse .7s var(--ease-out)}
+@keyframes movedPulse{0%{box-shadow:0 0 0 2px var(--blue)}100%{box-shadow:var(--shadow)}}
+.cal-day{transition:border-color .15s,box-shadow .15s,transform .16s var(--ease-out)}
+.cal-day:active{transform:scale(.98)}
+.cal-grid.slide-next{animation:calNext .18s var(--ease-out)}
+.cal-grid.slide-prev{animation:calPrev .18s var(--ease-out)}
+@keyframes calNext{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes calPrev{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.cal-detail{animation:fadeUp .18s var(--ease-out)}
+.convite-card{animation:fadeUp .22s var(--ease-out)}
+.etapa{transition:border-color .15s,transform .14s var(--ease-out)}
+.etapa:active{transform:scale(.98)}
+.drop{transition:border-color .15s,background .15s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.dash-grid3{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){
  .shell{grid-template-columns:1fr}
@@ -443,6 +498,59 @@ tr.valid td{background:transparent}
 .user-row:last-child{border-bottom:0}
 .user-row .grow2{flex:1;min-width:180px}
 @media(max-width:900px){.steps{grid-template-columns:1fr}}
+/* quadro de ocorrências + calendário de completude + cartão de convite */
+.occ-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:12px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity}
+.occ-col{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-height:190px;scroll-snap-align:start}
+.occ-col.drop-on{outline:2px dashed var(--blue);outline-offset:-6px}
+.occ-col-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 10px;font-weight:800;font-size:13px}
+.occ-col-h .n{background:var(--surface);border:1px solid var(--line2);border-radius:999px;padding:1px 9px;font-size:12px;font-variant-numeric:tabular-nums}
+.occ-mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.occ-mini[draggable="true"]{cursor:grab}
+.occ-mini h4{font-size:14px;line-height:1.35;margin:7px 0 5px}
+.occ-move{display:flex;gap:6px;margin-top:10px}
+.occ-move button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:5px 8px;border:1.5px solid var(--line2);border-radius:9px;background:var(--surface);font-weight:700;font-size:12.5px;color:var(--ink2)}
+.occ-move button:hover{border-color:var(--ink3);color:var(--ink)}
+.occ-move button svg{width:15px;height:15px}
+.occ-empty{border:1.5px dashed var(--line2);border-radius:12px;padding:16px 10px;text-align:center;color:var(--ink3);font-size:12.5px}
+.cal-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);font-weight:650}
+.cal-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.cal-dow{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);text-align:center;padding:2px 0}
+.cal-day{text-align:left;min-height:94px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:9px;display:flex;flex-direction:column;gap:4px;width:100%}
+.cal-day:hover{border-color:var(--ink3)}
+.cal-day .dn{font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.cal-day .cx{font-size:12px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.cal-bar{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:auto}
+.cal-bar i{display:block;height:100%;border-radius:99px;background:var(--ink3)}
+.cal-day.completo{background:var(--green-soft);border-color:transparent}
+.cal-day.completo .cx{color:var(--green)} .cal-day.completo .cal-bar i{background:var(--green)}
+.cal-day.parcial{background:var(--amber-soft);border-color:transparent}
+.cal-day.parcial .cx{color:var(--amber)} .cal-day.parcial .cal-bar i{background:var(--amber)}
+.cal-day.vazio{background:var(--bad-soft);border-color:transparent}
+.cal-day.vazio .cx{color:var(--bad)} .cal-day.vazio .cal-bar i{background:var(--bad)}
+.cal-day.futuro{opacity:.55}
+.cal-day.hoje{box-shadow:0 0 0 2px var(--blue)}
+.cal-day.sel{box-shadow:0 0 0 2px var(--ink)}
+.cal-day.hoje.sel{box-shadow:0 0 0 2px var(--blue),0 0 0 4px var(--ink)}
+.cal-panels{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:9px}
+.cal-panel{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:8px 10px;background:var(--surface)}
+.cal-panel .go{flex:1;display:flex;gap:8px;align-items:center;text-align:left;min-height:38px;font-weight:650;font-size:13.5px;min-width:0}
+.cal-panel .go svg{width:17px;height:17px;flex:none;color:var(--ink3)}
+.cal-panel.falta{border-style:dashed;border-color:var(--amber)}
+.cal-panel.falta .go{color:var(--ink2)}
+.convite-card{background:linear-gradient(135deg,var(--side),var(--side2));color:#fff;border-radius:16px;padding:20px;margin-bottom:12px;position:relative;overflow:hidden}
+.convite-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--red)}
+.convite-card .cc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.convite-card .cc-selo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffb3c0;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px}
+.convite-card .cc-rotulo{font-size:13px;color:#c7cfdb;margin-top:2px}
+.convite-card .cc-code{font-family:ui-monospace,Consolas,monospace;font-size:clamp(24px,5vw,32px);font-weight:800;letter-spacing:.08em;margin:14px 0 6px;word-break:break-all}
+.convite-card .cc-link{font-size:13.5px;color:#c7cfdb;word-break:break-all}
+.convite-card .cc-meta{font-size:12.5px;color:#9aa7ba;margin-top:10px}
+.convite-texto{width:100%;border:1.5px solid var(--line2);border-radius:10px;background:var(--surface2);padding:11px 13px;font-size:13.5px;line-height:1.55;resize:vertical}
+@media(max-width:640px){.occ-board{grid-auto-columns:minmax(248px,84vw)}
+ .cal-grid{gap:5px}.cal-day{min-height:72px;padding:7px;border-radius:10px}
+ .cal-day .dn{font-size:13.5px}.cal-day .cx{font-size:11px}}
 </style>
 
 </head>
@@ -700,12 +808,28 @@ function fmtKg(v){if(v==null||!isFinite(v))return"—";if(Math.abs(v)>=1000)retu
 function parseNum(s){if(s==null)return null;var t=String(s).trim();if(!t)return null;if(t.indexOf(",")>-1)t=t.replace(/\./g,"").replace(",",".");var n=Number(t);return isFinite(n)?n:null;}
 function aderencia(meta,real){return meta!=null&&meta>0&&real!=null?real/meta*100:null;}
 function uid(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});}
+function semMovimento(){try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){return false;}}
+function toastFecha(){var t=$("#toast .toast");if(!t||semMovimento()){$("#toast").innerHTML="";return;}
+ t.classList.add("out");setTimeout(function(){$("#toast").innerHTML="";},190);}
 function toast(msg){$("#toast").innerHTML='<div class="toast" role="status">'+ic("check")+"<span>"+esc(msg)+"</span></div>";
- clearTimeout(toast._t);toast._t=setTimeout(function(){$("#toast").innerHTML="";},3800);}
+ clearTimeout(toast._t);toast._t=setTimeout(toastFecha,3800);}
 function toastAction(msg,label,fn){$("#toast").innerHTML='<div class="toast" role="status">'+ic("check")
  +"<span>"+esc(msg)+'</span><button class="toast-act" id="toastAct">'+esc(label)+"</button></div>";
- clearTimeout(toast._t);toast._t=setTimeout(function(){$("#toast").innerHTML="";},7000);
+ clearTimeout(toast._t);toast._t=setTimeout(toastFecha,7000);
  $("#toastAct").addEventListener("click",function(){$("#toast").innerHTML="";fn();});}
+function animaKpis(){if(semMovimento()||!window.requestAnimationFrame)return;
+ $$(".kpi .kv").forEach(function(el){
+  var txt=el.textContent.trim(),m=txt.match(/^(-?[\d.]+(?:,\d+)?)(.*)$/);
+  if(!m||m[2].indexOf("/")>-1)return;
+  var alvo=parseFloat(m[1].replace(/\./g,"").replace(",",".")),suf=m[2];
+  if(!isFinite(alvo)||alvo===0)return;
+  var dec=(m[1].split(",")[1]||"").length,t0=null;
+  el.setAttribute("aria-label",txt);
+  function passo(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/450),e=1-Math.pow(1-p,3);
+   el.textContent=fmt(alvo*e,dec)+suf;
+   if(p<1&&document.body.contains(el))requestAnimationFrame(passo);
+   else el.textContent=txt;}
+  requestAnimationFrame(passo);});}
 function download(name,content,type){var blob=new Blob(["\ufeff"+content],{type:type||"text/csv;charset=utf-8"});
  var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(function(){URL.revokeObjectURL(url);},2000);}
@@ -718,7 +842,7 @@ var S={screen:"boot",view:"dashboard",panelId:3,entries:[],skus:[],
  cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7,ritmo_cozidas:0,ritmo_granel:0,ritmo_pas:0},checkMes:"",checkDrill:null,checkMetrica:"kg",
  user:null,supa:lsGet(LS.cfg)||{url:"https://ovrpugujxgeufgvifnpk.supabase.co",key:"sb_publishable_fDFdgJ6JB_FprPmJ9GclQQ_qh2yMnRN"},
  periodo:"mes",groupBy:"dia",loading:false,error:"",page:1,authTab:"entrar",
- filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:""};
+ filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:"",conviteInfo:null,occView:"quadro",calMes:"",calDia:"",calDir:0,occMoved:""};
 function isLocal(){return S.screen==="local";}
 function localData(){var d=lsGet(LS.local);if(!d||!d.entries)d={entries:[],skus:[],cfg:S.cfg,ocorrencias:[],feedback:[]};return d;}
 function saveLocal(){lsSet(LS.local,{entries:S.entries,skus:S.skus,cfg:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[]});}
@@ -1421,14 +1545,14 @@ function enterLocal(){var d=localData();S.entries=d.entries||[];S.skus=d.skus||[
 function logout(){if(!isLocal()){supaFetch("/auth/v1/logout",{method:"POST"}).catch(function(){});
   lsSet(LS.sess,null);S.user=null;}
  S.entries=[];S.skus=[];S.ocorrencias=[];S.feedback=[];S.perfil=null;S.papel=null;
- S.donoId=null;S.acesso="";S.simPapel="";S.usuarios=[];S.convites=[];S.conviteGerado="";
+ S.donoId=null;S.acesso="";S.simPapel="";S.usuarios=[];S.convites=[];S.conviteGerado="";S.conviteInfo=null;
  renderLogin("","Você saiu. Até logo.");}
 /* ---------- shell do programa ---------- */
 var NAV_SECOES=[
  {titulo:"Operação",itens:[["dashboard","Sala de Controle","dash"],["fluxo","Fluxo Industrial","flow"]]},
  {titulo:"Inteligência",itens:[["inteligencia","Central de Inteligência","brain"],
    ["antecipacao","Central de Antecipação","radar"]]},
- {titulo:"Gestão",itens:[["check","Check de Metas","check"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
+ {titulo:"Gestão",itens:[["check","Check de Metas","check"],["calendario","Calendário de Lançamentos","calendar"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
  {titulo:"Sistema",itens:[["usuarios","Usuários","users"],["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
    ["backlog","Backlog Inteligente","list"],["skus","Base de SKUs","tag"],["config","Configurações","settings"]]}];
@@ -1456,7 +1580,8 @@ function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação 
  inteligencia:["Central de Inteligência Industrial","Relatório, 5 camadas e copiloto de PCP"],
  antecipacao:["Central de Antecipação","Riscos antes de virarem problema"],
  check:["Check de Metas","Paradas por classe, categoria e tipo · Cozidas/Granel na Embalagem, PAS no Pasteurizador"],
- ocorrencias:["Gestão de Ocorrências","Desvio vira ação com dono, prazo e validação"],
+ calendario:["Calendário de Lançamentos","Completude do mês: quantos dos 14 painéis têm lançamento por dia"],
+ ocorrencias:["Gestão de Ocorrências","Desvio vira ação com dono, prazo e validação · quadro por status ou lista"],
  simulador:["Simulador de Decisões","Cenários sem tocar nos dados oficiais"],
  relatorios:["Relatórios","Diário, semanal, mensal e executivo — imprimível"],
  automacoes:["Central de Automações","O que roda sozinho, quando e com que resultado"],
@@ -1536,6 +1661,7 @@ function render(){closeOverlays();
  else if(S.view==="fluxo")body=fluxoHtml();
  else if(S.view==="antecipacao")body=antecipacaoHtml();
  else if(S.view==="check")body=checkHtml();
+ else if(S.view==="calendario")body=calendarioHtml();
  else if(S.view==="ocorrencias")body=ocorrenciasHtml();
  else if(S.view==="simulador")body=simuladorHtml();
  else if(S.view==="relatorios")body=relatoriosHtml();
@@ -1549,9 +1675,12 @@ function render(){closeOverlays();
  else body=configHtml();
  var aviso=(S.v3Erro&&ehAdmin()?'<div class="notice warn">'+esc(S.v3Erro)+"</div>":"")
   +(somenteLeitura()?'<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent"><strong>Modo consulta:</strong> você acompanha os dados lançados pelo administrador. Lançar, importar, editar e apagar ficam só com ele — por isso essas ações não aparecem aqui.</div>':"");
+ var trocouView=render._v!==S.view+(S.view==="painel"?":"+S.panelId:"");
+ render._v=S.view+(S.view==="painel"?":"+S.panelId:"");
  $("#app").innerHTML='<div class="shell">'+sideHtml()
-  +'<div class="main">'+topbarHtml()+'<main class="content">'+aviso+body+"</main></div></div>"+bottomNavHtml();
+  +'<div class="main">'+topbarHtml()+'<main class="content'+(trocouView?" view-in":"")+'">'+aviso+body+"</main></div></div>"+bottomNavHtml();
  bindShell();bindView();bindPlatform();
+ if(trocouView)animaKpis();
  var bm=$("#btnMenu");if(bm&&window.innerWidth<=900)bm.style.display="grid";}
 function bindShell(){
  $$("[data-nav]").forEach(function(b){b.addEventListener("click",function(){S.view=b.dataset.nav;S.page=1;render();});});
@@ -1668,6 +1797,7 @@ function dashboardHtml(){
       ?'<button data-quick="'+p.id+'">'+esc(p.curto)+"</button>"
       :"<span>"+esc(p.curto)+"</span>";}).join("")+"</div>"
    :'<div class="badge ok" style="font-size:13px;padding:7px 13px">'+ic("check")+" Todos os 14 lançados hoje</div>")
+ +'<div style="margin-top:12px"><button class="btn sm" data-nav="calendario">'+ic("calendar")+"Calendário do mês</button></div>"
  +"</div></div></div></section></div>";
  /* setores + pareto + alertas */
  var pareto=paretoPerdas(rowsPeriodo(null)).slice(0,6);
@@ -1963,11 +2093,11 @@ function configHtml(){var c=S.cfg;
  +"</div></section>"+exportar+conta+"</div></div>";}
 /* ---------- lançamento rápido (drawer) ---------- */
 var E=null; /* estado do formulário */
-function openEntry(panelId,existing){
+function openEntry(panelId,existing,dataPre){
 if(!guardEscrita())return; if(panelId==null){openPanelPicker();return;}
  var p=panelById(panelId),last=lsGet(LS.last)||{};
  E={panelId:panelId,id:existing?existing.id:null,
-  data:existing?existing.data:todayStr(),
+  data:existing?existing.data:(dataPre||todayStr()),
   turno:existing?existing.turno:(p.turno?(last.turno||TURNOS[0]):null),
   classe:existing?(existing.classe||(p.id===5?"PAS":null))
    :(p.classes?(last["classe_"+p.id]||(p.id===5?"PAS":p.classes[0])):null),
@@ -2518,7 +2648,8 @@ function openPalette(){
   {label:"Fluxo Industrial",hint:"operação",icon:"flow",fn:function(){S.view="fluxo";render();}},
   {label:"Central de Antecipação",hint:"inteligência",icon:"radar",fn:function(){S.view="antecipacao";render();}},
   {label:"Check de Metas (paradas por classe/categoria/tipo)",hint:"gestão",icon:"check",fn:function(){S.view="check";render();}},
-  {label:"Ocorrências",hint:"gestão",icon:"flag",fn:function(){S.view="ocorrencias";render();}},
+  {label:"Calendário de Lançamentos (completude do mês)",hint:"gestão",icon:"calendar",fn:function(){S.view="calendario";render();}},
+  {label:"Ocorrências (quadro por status)",hint:"gestão",icon:"flag",fn:function(){S.view="ocorrencias";render();}},
   {label:"Simulador de decisões",hint:"gestão",icon:"sliders",fn:function(){S.view="simulador";render();}},
   {label:"Relatórios",hint:"gestão",icon:"report",fn:function(){S.view="relatorios";render();}},
   {label:"Central de Automações",hint:"sistema",icon:"zap",fn:function(){S.view="automacoes";render();}},
@@ -3204,11 +3335,96 @@ function occMelhora(o){if(["resolvida","encerrada"].indexOf(o.status)<0||!o.indi
  var a=aderDe(antes).ader,b=aderDe(depois).ader;
  if(a==null||b==null)return{p:p,texto:"sem dados suficientes antes/depois para medir melhora"};
  return{p:p,texto:"aderência de "+p.curto+" "+fmtPct(a)+" (7d antes) → "+fmtPct(b)+" (7d depois)"};}
+
+/* ---------- Calendário de Lançamentos: completude do mês ----------
+   Conta, por dia, quantos dos 14 painéis têm pelo menos um lançamento.
+   Não julga meta nem qualidade: é presença de lançamento, para o fechamento. */
+function completudePorDia(){var m={};
+ entriesAtivas().forEach(function(e){if(e.excluido_em||!e.data)return;
+  if(!m[e.data])m[e.data]={};m[e.data][e.painel]=(m[e.data][e.painel]||0)+1;});
+ return m;}
+function gotoPanelDia(id,dia){S.view="painel";S.panelId=id;S.page=1;S.groupBy="dia";
+ S.filters={busca:"",classe:"",turno:"",de:dia,ate:dia};render();window.scrollTo(0,0);}
+function calendarioHtml(){
+ var mes=S.calMes||mesAtualStr(),hoje=todayStr(),porDia=completudePorDia();
+ var r=mesRange(mes),diasMes=+r[1].slice(8,10);
+ var offset=(parseDate(mes+"-01").getDay()+6)%7; /* semana começa na segunda */
+ var completos=0,parciais=0,vazios=0,somaPaineis=0,diasComLanc=0;
+ var celulas=[];
+ for(var i=0;i<offset;i++)celulas.push('<div aria-hidden="true"></div>');
+ for(var d=1;d<=diasMes;d++){
+  var data=mes+"-"+pad(d),feitos=porDia[data]?Object.keys(porDia[data]).length:0;
+  var futuro=data>hoje;
+  var estado=futuro?"futuro":feitos>=PANELS.length?"completo":feitos>0?"parcial":"vazio";
+  if(!futuro){if(estado==="completo")completos++;else if(estado==="parcial")parciais++;else vazios++;}
+  if(feitos>0){somaPaineis+=feitos;diasComLanc++;}
+  var sel=(S.calDia===data)||(!S.calDia&&data===hoje);
+  celulas.push('<button class="cal-day '+estado+(data===hoje?" hoje":"")+(sel?" sel":"")
+   +'" data-cal-dia="'+data+'" aria-label="'+fmtDate(data)+": "+feitos+" de "+PANELS.length
+   +' painéis lançados'+(futuro?" (dia futuro)":"")+'">'
+   +'<span class="dn num">'+d+(data===hoje?'<span class="badge info">hoje</span>':"")+"</span>"
+   +'<span class="cx num">'+feitos+"/"+PANELS.length+" painéis</span>"
+   +'<span class="cal-bar"><i style="width:'+Math.round(feitos/PANELS.length*100)+'%"></i></span></button>');
+ }
+ var diaSel=(S.calDia&&S.calDia.slice(0,7)===mes)?S.calDia
+  :(mes===mesAtualStr()?hoje:mes+"-01");
+ var feitosSel=porDia[diaSel]||{},nSel=Object.keys(feitosSel).length;
+ var h='<div class="cal-head">'
+  +'<button class="btn sm" data-cal-nav="-1" aria-label="Mês anterior">'+ic("chevL")+"</button>"
+  +'<input type="month" id="calMesSel" class="month-sel" value="'+mes+'" aria-label="Mês do calendário">'
+  +'<button class="btn sm" data-cal-nav="1" aria-label="Próximo mês">'+ic("chevR")+"</button>"
+  +'<button class="btn sm" data-cal-hoje>Hoje</button>'
+  +'<span style="flex:1"></span>'
+  +'<div class="cal-legend">'
+  +'<span><i style="background:var(--green)"></i>Completo (14/14)</span>'
+  +'<span><i style="background:var(--amber)"></i>Incompleto</span>'
+  +'<span><i style="background:var(--bad)"></i>Sem lançamento</span>'
+  +'<span><i style="background:var(--line2)"></i>Futuro</span></div></div>';
+ h+='<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'
+  +kpiCard("Dias completos",String(completos),"14/14 painéis · "+mesLabel(mes),null,[],null,"var(--green)",1)
+  +kpiCard("Dias incompletos",String(parciais),"com lançamento parcial, até hoje",null,[],null,"var(--amber)",1)
+  +kpiCard("Dias sem lançamento",String(vazios),"dias passados sem nenhum painel",null,[],null,"var(--red)",1)
+  +kpiCard("Média por dia lançado",diasComLanc?fmt(somaPaineis/diasComLanc,1)+"/"+PANELS.length:"—",
+    "painéis por dia com lançamento no mês",null,[],null,"var(--blue)",1)
+  +"</div>";
+ h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>'
+  +esc(mesLabel(mes))+'</h3><div class="sub">Toque num dia para ver painel a painel. Conta painel com pelo menos um lançamento — não julga meta nem qualidade.</div></div></div>'
+  +'<div class="card-b"><div class="cal-grid'+(S.calDir>0?" slide-next":S.calDir<0?" slide-prev":"")+'">'
+  +["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(function(x){
+     return '<div class="cal-dow">'+x+"</div>";}).join("")
+  +celulas.join("")+"</div></div></section>";
+ var estadoSel=diaSel>hoje?'<span class="badge neu">dia futuro</span>'
+  :nSel>=PANELS.length?'<span class="badge ok">completo</span>'
+  :nSel>0?'<span class="badge warn">incompleto</span>'
+  :'<span class="badge bad">sem lançamento</span>';
+ h+='<section class="card cal-detail"><div class="card-h"><div><h3>'+fmtDate(diaSel)+" · "
+  +'<span class="num">'+nSel+"/"+PANELS.length+"</span> painéis</h3>"
+  +'<div class="sub">'+(somenteLeitura()
+     ?"Toque num painel para ver os lançamentos deste dia."
+     :"Toque num painel para ver os lançamentos do dia; nos faltantes, lance direto na data.")
+  +'</div></div>'+estadoSel+'</div><div class="card-b"><div class="cal-panels">'
+  +PANELS.map(function(pn){var n=feitosSel[pn.id]||0;
+    return '<div class="cal-panel'+(n?"":" falta")+'">'
+     +'<button class="go" data-cal-panel="'+pn.id+"|"+diaSel+'">'+ic(pn.icon)
+     +"<span>"+numeroPainel(pn)+" · "+esc(pn.curto)+"</span></button>"
+     +(n?'<span class="badge ok num">'+n+" lançamento"+(n>1?"s":"")+"</span>"
+        :'<span class="badge warn">faltante</span>')
+     +(!n&&podeEscrever()?'<button class="btn sm primary" data-cal-lancar="'+pn.id+"|"+diaSel+'">Lançar</button>':"")
+     +"</div>";}).join("")
+  +"</div></div></section>";
+ return h;}
+
 function ocorrenciasHtml(){var h='<div class="filters">'
  +(podeEscrever()?'<button class="btn primary" id="btnNewOcc">'+ic("plus")+"Nova ocorrência</button>":"")
+ +'<div class="seg" role="group" aria-label="Formato das ocorrências">'
+ +[["quadro","Quadro"],["lista","Lista"]].map(function(v){
+   return '<button data-occ-view="'+v[0]+'" class="'+(S.occView===v[0]?"on":"")+'">'+v[1]+"</button>";}).join("")
+ +"</div>"
  +'<span class="small muted">'+(somenteLeitura()
    ?"Você acompanha as ocorrências registradas pelo administrador, sem criar ou alterar."
-   :"Desvio identificado vira ação acompanhável: responsável, prazo, causa e validação.")+"</span></div>";
+   :S.occView==="quadro"
+     ?"Mova pelo botão Avançar/Voltar ou arrastando o cartão (no computador). O gargalo aparece na coluna cheia."
+     :"Desvio identificado vira ação acompanhável: responsável, prazo, causa e validação.")+"</span></div>";
  if(S.occErro)h+='<div class="notice warn">Não foi possível ler as ocorrências da nuvem ('+esc(S.occErro)
   +'). Se a migração v2 ainda não foi aplicada no banco, esta área ativa assim que a tabela existir. Nada foi fingido aqui.</div>';
  var occs=(S.ocorrencias||[]).slice().sort(function(a,b){
@@ -3226,7 +3442,8 @@ function ocorrenciasHtml(){var h='<div class="filters">'
  if(!occs.length)h+='<section class="card empty"><div class="ei">'+ic("flag")+"</div><h3>Nenhuma ocorrência ainda</h3>"
   +"<p>"+(somenteLeitura()?"Quando o administrador registrar uma ocorrência, ela aparece aqui para acompanhamento."
     :"Crie manualmente ou a partir de um risco da Central de Antecipação, com um clique.")+"</p></section>";
- h+=occs.map(function(o){var venc=occVencida(o),mel=occMelhora(o);
+ else if(S.occView==="quadro")h+=occBoardHtml(occs);
+ else h+=occs.map(function(o){var venc=occVencida(o),mel=occMelhora(o);
   return '<article class="occ-card"><div class="occ-h"><h3>'+esc(o.descricao)+"</h3>"
   +'<span class="nivel '+(o.gravidade==="critica"?"critico":o.gravidade==="alta"?"alto":o.gravidade==="media"?"atencao":"info")+'">'
   +esc(OCC_GRAV[o.gravidade]||o.gravidade)+"</span>"
@@ -3251,6 +3468,57 @@ function ocorrenciasHtml(){var h='<div class="filters">'
    +'<button class="btn sm danger" data-occ-del="'+o.id+'">'+ic("trash")+"Excluir</button></div>":"")
   +"</article>";}).join("");
  return h;}
+
+var OCC_COLUNAS=["aberta","em_analise","em_execucao","aguardando_validacao","resolvida"];
+function occColuna(o){return o.status==="encerrada"?"resolvida"
+ :(OCC_COLUNAS.indexOf(o.status)>-1?o.status:"aberta");}
+function occBoardHtml(occs){
+ return '<div class="occ-board">'+OCC_COLUNAS.map(function(col,ci){
+  var itens=occs.filter(function(o){return occColuna(o)===col;});
+  return '<section class="occ-col" data-occ-col="'+col+'" aria-label="'+esc(OCC_STATUS[col])+'">'
+   +'<div class="occ-col-h"><span>'+esc(OCC_STATUS[col])+'</span><span class="n num">'+itens.length+"</span></div>"
+   +(itens.length?itens.map(function(o){var venc=occVencida(o);
+     return '<article class="occ-mini'+(S.occMoved===o.id?" just-moved":"")+'"'+(podeEscrever()?' draggable="true" data-occ-drag="'+o.id+'"':"")+">"
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+      +'<span class="nivel '+(o.gravidade==="critica"?"critico":o.gravidade==="alta"?"alto":o.gravidade==="media"?"atencao":"info")+'">'
+      +esc(OCC_GRAV[o.gravidade]||o.gravidade)+"</span>"
+      +(venc?'<span class="badge bad">vencida</span>':"")
+      +(o.status==="encerrada"?'<span class="badge neu">encerrada</span>':"")
+      +"</div>"
+      +"<h4>"+esc(o.descricao)+"</h4>"
+      +'<p class="small muted">'
+      +[o.codigo,o.setor,o.classe,
+         o.responsavel?"resp.: "+o.responsavel:null,
+         o.prazo?"prazo "+fmtDate(o.prazo):null,
+         o.impacto_kg!=null?"impacto "+fmt(o.impacto_kg)+" kg":null]
+        .filter(Boolean).map(esc).join(" · ")+"</p>"
+      +(o.acao_corretiva?'<p class="small" style="margin-top:5px"><strong>Ação:</strong> '
+         +esc(o.acao_corretiva.length>110?o.acao_corretiva.slice(0,110)+"…":o.acao_corretiva)+"</p>":"")
+      +(podeEscrever()?'<div class="occ-move">'
+        +(ci>0?'<button data-occ-move="'+o.id+"|"+OCC_COLUNAS[ci-1]+'" aria-label="Voltar para '
+           +esc(OCC_STATUS[OCC_COLUNAS[ci-1]])+'">'+ic("chevL")+"Voltar</button>":"")
+        +'<button data-occ-edit="'+o.id+'">'+ic("edit")+"Editar</button>"
+        +(ci<OCC_COLUNAS.length-1?'<button data-occ-move="'+o.id+"|"+OCC_COLUNAS[ci+1]
+           +'" aria-label="Avançar para '+esc(OCC_STATUS[OCC_COLUNAS[ci+1]])+'">Avançar'+ic("chevR")+"</button>":"")
+        +"</div>":"")
+      +"</article>";}).join("")
+    :'<div class="occ-empty">Nada aqui</div>')
+   +"</section>";}).join("")+"</div>"
+  +'<p class="small muted">Encerradas aparecem na coluna Resolvida, com selo próprio. '
+  +(somenteLeitura()?"Seu acesso é de consulta: o quadro é só para acompanhar."
+    :"Mover pelo botão funciona no celular e no Citrix; arrastar é atalho no computador.")+"</p>";}
+function mudarStatusOcc(id,novo){if(!guardEscrita())return;
+ var o=(S.ocorrencias||[]).find(function(x){return x.id===id;});
+ if(!o||o.status===novo||!OCC_STATUS[novo])return;
+ var anterior=o.status;o.status=novo;o.updated_at=new Date().toISOString();S.occMoved=id;
+ var done=function(){if(isLocal())saveLocal();
+  toast("Ocorrência movida para "+OCC_STATUS[novo]+".");render();};
+ if(isLocal()){done();return;}
+ render();
+ rest("ocorrencias","id=eq."+o.id,{method:"PATCH",body:{status:novo}})
+  .then(done)
+  .catch(function(e){o.status=anterior;toast("Não atualizou: "+e.message);render();});}
+
 function openOcorrencia(existing,prefill){if(!guardEscrita())return;var o=existing||Object.assign({data:todayStr(),gravidade:"media",status:"aberta"},prefill||{});
  function fld(id,label,val,type,ph){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'
   +(type||"text")+'" value="'+esc(val==null?"":val)+'" placeholder="'+esc(ph||"")+'"></div>';}
@@ -3871,14 +4139,49 @@ function centralInteligenciaHtml(){var rel=relatorioAuto();
 function gerarCodigoConvite(){var abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",c="";
  for(var i=0;i<6;i++)c+=abc.charAt(Math.floor(Math.random()*abc.length));
  return "PCP-"+c;}
-function copiarTexto(txt){function feito(){toast("Código copiado: "+txt);}
+function copiarTexto(txt,msg){function feito(){toast(msg||("Código copiado: "+txt));}
  if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(txt).then(feito).catch(function(){copiarFallback();});
  else copiarFallback();
  function copiarFallback(){var ta=document.createElement("textarea");ta.value=txt;
   ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
   ta.select();try{document.execCommand("copy");feito();}
-  catch(e){toast("Copie manualmente: "+txt);}ta.remove();}}
+  catch(e){toast("Não copiou automaticamente. Selecione e copie manualmente.");}ta.remove();}}
+
+var URL_OFICIAL="https://csage41.github.io/paineis-pcp/";
+function textoConvite(info){if(!info)return "";
+ var validade=info.expira_em?fmtDate(String(info.expira_em).slice(0,10)):"";
+ return "Olá! Te convidei para acompanhar os Painéis PCP como consulta "
+  +"(só visualização, sem alterar nada).\n\n"
+  +"1) Abra: "+URL_OFICIAL+"\n"
+  +"2) Toque em “Primeiro acesso” e crie seu login com seu e-mail\n"
+  +"3) Informe o código de convite: "+info.codigo+"\n\n"
+  +"O código"+(validade?" vale até "+validade+" e":"")
+  +" só pode ser usado uma vez. Depois de entrar, você vê dashboards, "
+  +"Check de Metas e relatórios — lançar, editar e apagar fica só comigo.";}
+function conviteCardHtml(info){
+ var validade=info.expira_em?fmtDate(String(info.expira_em).slice(0,10)):"";
+ return '<div class="convite-card">'
+  +'<div class="cc-top"><div>'+logoHtml()
+  +(info.rotulo?'<div class="cc-rotulo">Convite para: '+esc(info.rotulo)+"</div>":"")
+  +'</div><span class="cc-selo">Acesso de consulta</span></div>'
+  +'<div class="cc-code num">'+esc(info.codigo)+"</div>"
+  +'<div class="cc-link">'+esc(URL_OFICIAL)+"</div>"
+  +'<div class="cc-meta">Uso único'+(validade?" · válido até "+validade:"")
+  +" · quem entra só consulta, sem lançar, editar ou apagar</div></div>"
+  +'<label class="small muted" for="conviteTextoPreview" style="font-weight:700">Texto pronto para enviar</label>'
+  +'<textarea class="convite-texto" id="conviteTextoPreview" rows="8" readonly>'
+  +esc(textoConvite(info))+"</textarea>"
+  +'<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">'
+  +'<button class="btn primary" data-copy-convite-texto style="flex:1;justify-content:center;min-height:48px">'
+  +ic("copy")+"Copiar texto p/ WhatsApp</button>"
+  +'<button class="btn" data-share-convite style="min-height:48px">'+ic("upload")+"Compartilhar</button>"
+  +'<button class="btn" data-copy="'+esc(info.codigo)+'" style="min-height:48px">'
+  +ic("key")+"Só o código</button></div>"
+  +'<p class="small muted">Cole o texto no WhatsApp da pessoa. Ela cria o login em '
+  +"“Primeiro acesso” informando o código — ou, se já tiver login, resgata na tela "
+  +"de aguardando vínculo.</p>";}
+
 function usuariosHtml(){
  var h='<div class="steps">'
  +'<div class="step"><div class="n">1</div><h3>Você gera o convite</h3><p>Um código curto, válido por 7 dias e de uso único. Ponha um rótulo, ex.: “Coordenador de produção”.</p></div>'
@@ -3896,10 +4199,9 @@ function usuariosHtml(){
  if(S.usuariosMsg)h+='<div class="notice good">'+esc(S.usuariosMsg)+"</div>";
  h+='<div class="grid2col"><section class="card"><div class="card-h"><div><h3>Gerar código de convite</h3>'
   +'<div class="sub">Consulta somente · validade de 7 dias · uso único</div></div></div><div class="card-b">'
-  +(S.conviteGerado?'<div class="convite-codigo num">'+esc(S.conviteGerado)+"</div>"
-    +'<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn primary" data-copy="'+esc(S.conviteGerado)+'" style="flex:1;justify-content:center;min-height:48px">'+ic("copy")+"Copiar código</button></div>"
-    +'<p class="small muted">Envie este código para a pessoa. Ela cria o login em “Primeiro acesso” e informa o código — ou, se já tiver login, resgata na tela de aguardando vínculo.</p>'
-    :'<p class="small muted" style="margin-bottom:12px">Nenhum código gerado agora. Gere um para cada pessoa que vai só consultar.</p>')
+  +(S.conviteInfo?conviteCardHtml(S.conviteInfo)
+    :S.conviteGerado?conviteCardHtml({codigo:S.conviteGerado})
+    :'<p class="small muted" style="margin-bottom:12px">Nenhum convite gerado agora. Gere um para cada pessoa que vai só consultar — o cartão sai pronto para enviar no WhatsApp.</p>')
   +'<form id="conviteForm"><div class="field"><label for="cvRotulo">Rótulo (opcional)</label>'
   +'<input id="cvRotulo" type="text" placeholder="Ex.: Coordenador de produção"></div>'
   +'<button class="btn primary" type="submit" style="width:100%;justify-content:center;min-height:50px">'+ic("key")+"Gerar convite de consulta</button></form>"
@@ -3940,7 +4242,8 @@ function usuariosHtml(){
     +'<div class="small muted">'+esc(c.rotulo||"Consulta")+" · criado em "+fmtDate(String(c.created_at||"").slice(0,10))
     +" · expira em "+fmtDate(String(c.expira_em||"").slice(0,10))
     +(c.usado_em?" · usado em "+fmtDate(String(c.usado_em).slice(0,10)):"")+"</div></div>"
-    +(!usado&&!expirado?'<button class="btn sm" data-copy="'+esc(c.codigo)+'">'+ic("copy")+"Copiar</button>"
+    +(!usado&&!expirado?'<button class="btn sm" data-conv-card="'+esc(c.id)+'">'+ic("users")+"Cartão</button>"
+      +'<button class="btn sm" data-copy="'+esc(c.codigo)+'">'+ic("copy")+"Copiar</button>"
       +'<button class="btn sm danger" data-conv-cancel="'+esc(c.id)+'">Cancelar</button>':"")
     +"</div>";}).join("")
   +"</div></section>";
@@ -3952,6 +4255,20 @@ function bindUsuarios(){
    :"Simulação local: aguardando vínculo.");});});
  var bc=$("#btnUsuariosCloud");if(bc)bc.addEventListener("click",function(){renderLogin();});
  $$("[data-copy]").forEach(function(b){b.addEventListener("click",function(){copiarTexto(b.dataset.copy);});});
+ $$("[data-copy-convite-texto]").forEach(function(b){b.addEventListener("click",function(){
+  copiarTexto(textoConvite(S.conviteInfo||{codigo:S.conviteGerado}),
+   "Texto do convite copiado — cole no WhatsApp.");});});
+ $$("[data-share-convite]").forEach(function(b){b.addEventListener("click",function(){
+  var txt=textoConvite(S.conviteInfo||{codigo:S.conviteGerado});
+  if(navigator.share)navigator.share({title:"Convite — Painéis PCP",text:txt})
+   .catch(function(){});
+  else copiarTexto(txt,"Texto do convite copiado — cole no WhatsApp.");});});
+ $$("[data-conv-card]").forEach(function(b){b.addEventListener("click",function(){
+  var c=(S.convites||[]).find(function(x){return x.id===b.dataset.convCard;});
+  if(!c)return;
+  S.conviteGerado=c.codigo;
+  S.conviteInfo={codigo:c.codigo,rotulo:c.rotulo,expira_em:c.expira_em};
+  render();window.scrollTo(0,0);});});
  var rl=$("#btnReloadUsuarios");if(rl)rl.addEventListener("click",function(){
   loadUsuarios().then(function(){render();toast("Lista de usuários atualizada.");});});
  var cf=$("#conviteForm");if(cf)cf.addEventListener("submit",function(ev){ev.preventDefault();
@@ -3964,6 +4281,8 @@ function bindUsuarios(){
     if(/duplicate|unique/i.test(e.message))return inserir(gerarCodigoConvite());
     throw e;})
   .then(function(rows){S.conviteGerado=rows&&rows[0]?rows[0].codigo:codigo;
+   S.conviteInfo={codigo:S.conviteGerado,rotulo:rotulo,
+    expira_em:(rows&&rows[0]&&rows[0].expira_em)||expira};
    S.usuariosMsg="Convite gerado"+(rotulo?" para "+rotulo:"")+". Envie o código para a pessoa criar o login como consulta.";
    audit("gerar_convite",S.conviteGerado+(rotulo?" · "+rotulo:""));
    return loadUsuarios();})
@@ -3985,7 +4304,7 @@ function bindUsuarios(){
  $$("[data-conv-cancel]").forEach(function(b){b.addEventListener("click",function(){
   confirmDialog("Cancelar convite?","O código deixa de valer imediatamente e não poderá ser resgatado.",function(){
    rest("convites","id=eq."+b.dataset.convCancel,{method:"DELETE"})
-   .then(function(){if(S.conviteGerado)S.conviteGerado="";S.usuariosMsg="Convite cancelado.";
+   .then(function(){S.conviteGerado="";S.conviteInfo=null;S.usuariosMsg="Convite cancelado.";
     return loadUsuarios();}).then(render)
    .catch(function(e){toast("Não cancelou: "+e.message);});});});});
  $$("[data-user-toggle]").forEach(function(b){b.addEventListener("click",function(){
@@ -4058,12 +4377,37 @@ function bindPlatform(){bindUsuarios();
    else rest("ocorrencias","id=eq."+b.dataset.occDel,{method:"DELETE"}).then(apply)
     .catch(function(e){toast("Não excluiu: "+e.message);});});});});
  $$("[data-occ-status]").forEach(function(sel){sel.addEventListener("change",function(){
-  var o=(S.ocorrencias||[]).find(function(x){return x.id===sel.dataset.occStatus;});if(!o)return;
-  o.status=sel.value;o.updated_at=new Date().toISOString();
-  var done=function(){if(isLocal())saveLocal();toast("Status: "+OCC_STATUS[o.status]+".");render();};
-  if(isLocal())done();
-  else rest("ocorrencias","id=eq."+o.id,{method:"PATCH",body:{status:o.status}})
-   .then(done).catch(function(e){toast("Não atualizou: "+e.message);render();});});});
+  mudarStatusOcc(sel.dataset.occStatus,sel.value);});});
+ $$("[data-occ-view]").forEach(function(b){b.addEventListener("click",function(){
+  S.occView=b.dataset.occView;render();});});
+ $$("[data-occ-move]").forEach(function(b){b.addEventListener("click",function(){
+  var p=b.dataset.occMove.split("|");mudarStatusOcc(p[0],p[1]);});});
+ $$("[data-occ-drag]").forEach(function(card){
+  card.addEventListener("dragstart",function(ev){
+   ev.dataTransfer.setData("text/plain",card.dataset.occDrag);
+   ev.dataTransfer.effectAllowed="move";card.classList.add("dragging");});
+  card.addEventListener("dragend",function(){card.classList.remove("dragging");});});
+ $$("[data-occ-col]").forEach(function(col){
+  col.addEventListener("dragover",function(ev){ev.preventDefault();
+   col.classList.add("drop-on");});
+  col.addEventListener("dragleave",function(){col.classList.remove("drop-on");});
+  col.addEventListener("drop",function(ev){ev.preventDefault();
+   col.classList.remove("drop-on");
+   mudarStatusOcc(ev.dataTransfer.getData("text/plain"),col.dataset.occCol);});});
+ /* calendário de completude */
+ $$("[data-cal-nav]").forEach(function(b){b.addEventListener("click",function(){
+  S.calDir=+b.dataset.calNav;S.calMes=mesDesloca(S.calMes||mesAtualStr(),+b.dataset.calNav);S.calDia="";render();S.calDir=0;});});
+ var cms=$("#calMesSel");if(cms)cms.addEventListener("change",function(){
+  if(cms.value){S.calDir=0;S.calMes=cms.value;S.calDia="";render();}});
+ $$("[data-cal-hoje]").forEach(function(b){b.addEventListener("click",function(){
+  S.calDir=0;S.calMes=mesAtualStr();S.calDia=todayStr();render();});});
+ $$("[data-cal-dia]").forEach(function(b){b.addEventListener("click",function(){
+  S.calDia=b.dataset.calDia;render();
+  var el=$(".cal-panels");if(el)el.scrollIntoView({behavior:semMovimento()?"auto":"smooth",block:"nearest"});});});
+ $$("[data-cal-panel]").forEach(function(b){b.addEventListener("click",function(){
+  var p=b.dataset.calPanel.split("|");gotoPanelDia(+p[0],p[1]);});});
+ $$("[data-cal-lancar]").forEach(function(b){b.addEventListener("click",function(){
+  var p=b.dataset.calLancar.split("|");openEntry(+p[0],null,p[1]);});});
  $$("[data-sim]").forEach(function(inp){inp.addEventListener("input",function(){
   S.sim[inp.dataset.sim]=+inp.value;render();
   var n=document.querySelector('[data-sim="'+inp.dataset.sim+'"]');if(n)n.focus();});});
