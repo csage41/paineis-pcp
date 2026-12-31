@@ -86,24 +86,33 @@ registradas no projeto.
   não expirado, marca uso único com `for update`. Sem limite de tentativas.
 - Triggers: auditoria em `lancamentos` e `updated_at` em `ocorrencias`.
 
-### Riscos encontrados (correção proposta, ainda não aplicada)
+### Endurecimento aplicado (2026-12-31)
 
-Ver `supabase/propostas/20261231_endurecimento_rls_NAO_APLICADA.sql`:
+Migration `supabase/migrations/20261231161000_endurecimento_rls.sql`,
+aprovada pelo Junior e verificada depois em leitura + smoke test:
 
-1. `automacao_execucoes`: `SELECT` para qualquer usuário logado
-   (`auth.uid() is not null`), sem filtro de dono. Como o cadastro é aberto,
-   qualquer conta nova lê o histórico de automações.
-2. `fn_vincular_por_email`: qualquer usuário logado vincula qualquer outro
-   usuário a si e sobrescreve o perfil existente dele (rouba vínculo de
-   consulta de outro dono). Não exige ser administrador.
-3. Funções `security definer` executáveis por `anon`:
-   `fn_consolidacao_diaria` (insere em `automacao_execucoes`),
-   `fn_auditar_lancamento`, `rls_auto_enable`, `fn_pode_ler`,
-   `fn_resgatar_convite` e `fn_vincular_por_email` (estas duas exigem login
-   no corpo). Revogar `execute` de `anon`/`public` onde não é chamado.
-4. Grants de tabela: `anon` e `authenticated` têm todos os privilégios;
-   a única barreira é o RLS. Revogar `anon` é endurecimento barato.
-5. `fn_touch_ocorrencia` sem `search_path` fixo (advisor de segurança).
+1. `automacao_execucoes` (sem `user_id`, historico global): `SELECT` so para
+   quem tem perfil ativo (administrador ou consulta vinculada). Conta nova
+   sem vinculo nao le mais o historico.
+2. `fn_vincular_por_email`: exige chamador administrador (perfil ativo com
+   `dono_id` nulo ou proprio, retorno `sem_permissao`), nao sobrescreve
+   perfil ativo de outro dono (`ja_vinculado_outro_dono`) nem rebaixa outro
+   administrador (`usuario_administrador`).
+3. `EXECUTE` revogado de `public`/`anon` em todas as funcoes; funcoes
+   internas/trigger (`fn_auditar_lancamento`, `fn_consolidacao_diaria`,
+   `rls_auto_enable`, `fn_touch_ocorrencia`) tambem revogadas de
+   `authenticated`. `fn_pode_ler`, `fn_resgatar_convite` e
+   `fn_vincular_por_email` seguem executaveis por `authenticated` (uso real
+   do app e das politicas).
+4. Grants: `anon` sem privilegio algum nas tabelas; `authenticated` so com
+   `select/insert/update/delete` (sem truncate/references/trigger).
+5. `fn_touch_ocorrencia` com `search_path = public`.
+
+Verificacao pos-aplicacao: advisors de seguranca sem os achados de `anon`
+executando `security definer` nem de `search_path` mutavel (restam as 3
+funcoes `security definer` de `authenticated` acima, intencionais, e a
+protecao contra senha vazada do Auth, fora deste escopo); smoke `--online`
+com 401/0 linhas nas 10 tabelas do front.
 
 ## Auditar de novo
 
