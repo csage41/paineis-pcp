@@ -17,6 +17,8 @@ ocorrências, base de SKUs, fechamento mensal e relatórios.
 | `sw.js` | Service worker: cache só da casca; dados do Supabase nunca entram em cache |
 | `icon-192.png` / `icon-512.png` | Ícones do PWA |
 | `docs/banco-e-rls.md` | Modelo de acesso e políticas reais auditadas no Supabase |
+| `docs/hub-fechamentos-whatsapp.md` | Hub de fechamentos do WhatsApp, base captura-agnóstica (preparação, nada aplicado) |
+| `hub/parser_fechamento.py` | Esqueleto do parser de fechamentos (formato sintético; formato real pendente) |
 | `supabase/migrations/` | Schema real versionado (baseline exportado em 2026-12-31) |
 | `supabase/propostas/` | Correções de banco propostas e ainda não aplicadas |
 | `supabase/consultas-auditoria.sql` | Consultas somente leitura para auditar RLS/políticas |
