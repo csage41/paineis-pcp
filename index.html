@@ -832,7 +832,7 @@ function ic(n,cls){return '<svg class="ic '+(cls||"")+'" viewBox="0 0 24 24" ari
 /* ---------- utilidades ---------- */
 function $(s,r){return (r||document).querySelector(s);}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function pad(n){return String(n).padStart(2,"0");}
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 function parseDate(s){return new Date(s+"T12:00:00");}
@@ -840,6 +840,8 @@ function isoWeek(s){var d=parseDate(s),day=(d.getDay()+6)%7;d.setDate(d.getDate(
 var MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 var MESES_L=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function fmtDate(s){if(!s)return"—";var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function fmtDataLocal(iso){if(!iso)return"—";var d=new Date(iso);if(isNaN(d))return fmtDate(String(iso).slice(0,10));return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear();}
+function fmtDataHoraLocal(iso){if(!iso)return"—";var d=new Date(iso);if(isNaN(d))return String(iso).slice(0,16).replace("T"," ");return fmtDataLocal(iso)+" "+pad(d.getHours())+":"+pad(d.getMinutes());}
 function fmtDateShort(s){var d=parseDate(s);return pad(d.getDate())+" "+MESES[d.getMonth()];}
 function periodoLabel(s){var d=parseDate(s);return "Sem "+isoWeek(s)+" · "+MESES[d.getMonth()]+"/"+d.getFullYear();}
 function addDays(s,n){var d=parseDate(s);d.setDate(d.getDate()+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
@@ -874,11 +876,11 @@ function animaKpis(){if(semMovimento()||!window.requestAnimationFrame)return;
 function download(name,content,type){var blob=new Blob(["\ufeff"+content],{type:type||"text/csv;charset=utf-8"});
  var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(function(){URL.revokeObjectURL(url);},2000);}
-function sum(rows,f){return rows.reduce(function(a,e){var v=f(e);return a+(v==null?0:Number(v));},0);}
+function sum(rows,f){return rows.reduce(function(a,e){var v=f(e),n=v==null?0:Number(v);return a+(isFinite(n)?n:0);},0);}
 /* ---------- estado ---------- */
 var LS={cfg:"pcp_cfg",sess:"pcp_sess",local:"pcp_local",theme:"pcp_theme",last:"pcp_last"};
 function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
-function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
 var S={screen:"boot",view:"dashboard",panelId:3,entries:[],skus:[],
  cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7,ritmo_cozidas:0,ritmo_granel:0,ritmo_pas:0},checkMes:"",checkDrill:null,checkMetrica:"kg",
  user:null,supa:lsGet(LS.cfg)||{url:"https://ovrpugujxgeufgvifnpk.supabase.co",key:"sb_publishable_fDFdgJ6JB_FprPmJ9GclQQ_qh2yMnRN"},
@@ -886,7 +888,7 @@ var S={screen:"boot",view:"dashboard",panelId:3,entries:[],skus:[],
  filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:"",conviteInfo:null,occView:"quadro",calMes:"",calDia:"",calDir:0,occMoved:"",bases:{sop:[],diarizado:[],realizado:[],estoque_brasil:[],estoque_unidade:[],formulacao:[],consumo_mp:[]},basesErro:"",sopMes:"",diariaMes:"",estBrData:"",estUnSnap:"",formMes:"",formVisao:"mes",formRef:"",rendMes:"",qualFiltro:"",fechMes:"",fechamentos:[],fechErro:"",seqData:"",relExecMes:"",filaOfflineN:0};
 function isLocal(){return S.screen==="local";}
 function localData(){var d=lsGet(LS.local);if(!d||!d.entries)d={entries:[],skus:[],cfg:S.cfg,ocorrencias:[],feedback:[],bases:null,fechamentos:[]};return d;}
-function saveLocal(){lsSet(LS.local,{entries:S.entries,skus:S.skus,cfg:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[],bases:S.bases||null,fechamentos:S.fechamentos||[]});}
+function saveLocal(){var ok=lsSet(LS.local,{entries:S.entries,skus:S.skus,cfg:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[],bases:S.bases||null,fechamentos:S.fechamentos||[]});if(!ok){try{toast("Armazenamento cheio neste aparelho: o modo local não guardou. Exporte um backup.");}catch(e){}}return ok;}
 /* ---------- Supabase via fetch puro ---------- */
 function supaHeaders(extra){var h={"apikey":S.supa.key,"Content-Type":"application/json"};
  var sess=lsGet(LS.sess);if(sess&&sess.access_token)h["Authorization"]="Bearer "+sess.access_token;
@@ -941,7 +943,7 @@ function loadUsuarios(){if(isLocal()||!ehAdmin())return Promise.resolve();
   rest("perfis","select=user_id,email,papel,dono_id,ativo,created_at&order=created_at.asc")
    .then(function(rows){S.usuarios=(rows||[]).filter(function(u){
      return u.dono_id===S.user.id||u.user_id===S.user.id;});}),
-  rest("convites","select=*&dono_id=eq."+S.user.id+"&order=created_at.desc&limit=100")
+  fetchPaginado("convites","select=*&dono_id=eq."+S.user.id+"&order=created_at.desc")
    .then(function(rows){S.convites=rows||[];})
  ]).then(function(){S.usuariosErro="";})
  .catch(function(e){S.usuariosErro=e.message;});}
@@ -974,8 +976,8 @@ function loadCloud(){S.loading=true;S.acesso="";render();
    .catch(function(e){if(/excluido_em|column/i.test(e.message))
      return fetchPaginado("lancamentos","select=*&"+q+"&order=data.desc,created_at.desc");throw e;});
   return Promise.all([lanc,
-   rest("skus","select=*&"+q+"&order=cod_item.asc"),
-   rest("configuracoes","select=*&"+q)
+   fetchPaginado("skus","select=*&"+q+"&order=cod_item.asc"),
+   fetchPaginado("configuracoes","select=*&"+q)
   ]).then(function(res){S.entries=(res[0]||[]).filter(function(e){return!e.excluido_em;});S.skus=res[1]||[];
    (res[2]||[]).forEach(function(r){var v=parseNum(r.valor);if(v!=null&&r.chave in S.cfg)S.cfg[r.chave]=v;});
    S.pingMs=Date.now()-t0;S.lastSync=Date.now();
@@ -1603,7 +1605,7 @@ var NAV_SECOES=[
    ["formulacao","Desvio de Formulação","sliders"],["rendimento","Rendimento","pulse"],
    ["sequencia","Sequenciamento Sugerido","list"],["rel_exec","Relatório Executivo","report"],
    ["fechamento","Fechamento Mensal","lock"],["import_master","Importação Master","upload"]]},
- {titulo:"Inteligência",itens:[["inteligencia","Central de Inteligência","brain"],
+ {titulo:"Inteligência",itens:[["torre","Torre de Controle PCP","chart"],["inteligencia","Central de Inteligência","brain"],
    ["antecipacao","Central de Antecipação","radar"]]},
  {titulo:"Gestão",itens:[["check","Check de Metas","check"],["qualidade","Qualidade de Dado","shield"],["calendario","Calendário de Lançamentos","calendar"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
@@ -1630,6 +1632,7 @@ function sideHtml(){var feitos=feitosHoje();
  return h;}
 function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação num olhar · "+periodoNome(S.periodo)],
  fluxo:["Fluxo Industrial","Gêmeo digital lógico da linha · "+periodoNome(S.periodo)],
+ torre:["Torre de Controle PCP","Reconciliação, coerência do plano, backlog, capacidade, MRP, FEFO, balanço, viés e excesso — leituras com premissa declarada"],
  inteligencia:["Central de Inteligência Industrial","Relatório, 5 camadas e copiloto de PCP"],
  antecipacao:["Central de Antecipação","Riscos antes de virarem problema"],
  check:["Check de Metas","Paradas por classe, categoria e tipo · Cozidas/Granel na Embalagem, PAS no Pasteurizador"],
@@ -1733,6 +1736,7 @@ function render(){closeOverlays();
  else if(S.view==="saude")body=saudeHtml();
  else if(S.view==="backlog")body=backlogHtml();
  else if(S.view==="painel")body=panelHtml();
+ else if(S.view==="torre")body=torreHtml();
  else if(S.view==="inteligencia")body=centralInteligenciaHtml();
  else if(S.view==="skus")body=skusHtml();
  else if(S.view==="usuarios")body=usuariosHtml();
@@ -2758,6 +2762,7 @@ function openPalette(){
   {label:"Importar do Excel / CSV",hint:"ação",icon:"upload",fn:function(){openImport(S.view==="painel"?S.panelId:3);}}]:[])
  .concat([{label:"Exportar para Excel (todos os dados)",hint:"ação",icon:"download",fn:function(){exportExcel("todos");}},
   {label:"Dashboard executivo",hint:"visão",icon:"dash",fn:function(){S.view="dashboard";render();}},
+  {label:"Torre de Controle PCP (reconciliação, backlog, capacidade, MRP)",hint:"inteligência",icon:"chart",fn:function(){S.view="torre";render();}},
   {label:"Inteligência e alertas",hint:"visão",icon:"brain",fn:function(){S.view="inteligencia";render();}},
   {label:"Base de SKUs",hint:"visão",icon:"tag",fn:function(){S.view="skus";render();}},
   {label:"Configurações",hint:"visão",icon:"settings",fn:function(){S.view="config";render();}},
@@ -3755,7 +3760,7 @@ function automacoesHtml(){var execs=S.automacoes;
   +execs.map(function(e){return "<tr><td class=\"main-v\">"+esc(e.automacao)+'</td><td><span class="badge '
    +(e.status==="sucesso"?"ok":e.status==="falha"?"bad":"warn")+'">'+esc(e.status)+"</span></td><td>"
    +esc(e.detalhe||e.objetivo||"—")+'</td><td class="num">'+(e.registros==null?"—":fmt(e.registros))
-   +'</td><td class="num">'+esc(String(e.executado_em||"").slice(0,16).replace("T"," "))+"</td></tr>";}).join("")
+   +'</td><td class="num">'+esc(fmtDataHoraLocal(e.executado_em))+"</td></tr>";}).join("")
   +"</tbody></table></div>";
  h+="</div></section>";return h;}
 /* ---------- Saúde do sistema ---------- */
@@ -4293,7 +4298,7 @@ function copiarTexto(txt,msg){function feito(){toast(msg||("Código copiado: "+t
 
 var URL_OFICIAL="https://csage41.github.io/paineis-pcp/";
 function textoConvite(info){if(!info)return "";
- var validade=info.expira_em?fmtDate(String(info.expira_em).slice(0,10)):"";
+ var validade=info.expira_em?fmtDataLocal(info.expira_em):"";
  return "Olá! Te convidei para acompanhar os Painéis PCP como consulta "
   +"(só visualização, sem alterar nada).\n\n"
   +"1) Abra: "+URL_OFICIAL+"\n"
@@ -4303,7 +4308,7 @@ function textoConvite(info){if(!info)return "";
   +" só pode ser usado uma vez. Depois de entrar, você vê dashboards, "
   +"Check de Metas e relatórios — lançar, editar e apagar fica só comigo.";}
 function conviteCardHtml(info){
- var validade=info.expira_em?fmtDate(String(info.expira_em).slice(0,10)):"";
+ var validade=info.expira_em?fmtDataLocal(info.expira_em):"";
  return '<div class="convite-card">'
   +'<div class="cc-top"><div>'+logoHtml()
   +(info.rotulo?'<div class="cc-rotulo">Convite para: '+esc(info.rotulo)+"</div>":"")
@@ -4367,7 +4372,7 @@ function usuariosHtml(){
   +(vinculados.length?vinculados.map(function(u){
      return '<div class="user-row"><div class="grow2"><strong>'+esc(u.email||u.user_id)+"</strong>"
      +(u.ativo===false?' <span class="badge bad">revogado</span>':' <span class="badge ok">ativo</span>')
-     +'<div class="small muted">Consulta dos seus dados · desde '+fmtDate(String(u.created_at||"").slice(0,10))+"</div></div>"
+     +'<div class="small muted">Consulta dos seus dados · desde '+fmtDataLocal(u.created_at)+"</div></div>"
      +'<span class="role-badge consulta">'+ic("eye")+esc(papelLabel(u.papel))+"</span>"
      +(u.ativo===false
        ?'<button class="btn sm" data-user-toggle="1|'+esc(u.user_id)+'">Reativar</button>'
@@ -4382,9 +4387,9 @@ function usuariosHtml(){
     var expirado=!usado&&c.expira_em&&new Date(c.expira_em)<new Date();
     var st=usado?'<span class="badge neu">usado</span>':expirado?'<span class="badge bad">expirado</span>':'<span class="badge warn">pendente</span>';
     return '<div class="user-row"><div class="grow2"><strong class="num">'+esc(c.codigo)+"</strong> "+st
-    +'<div class="small muted">'+esc(c.rotulo||"Consulta")+" · criado em "+fmtDate(String(c.created_at||"").slice(0,10))
-    +" · expira em "+fmtDate(String(c.expira_em||"").slice(0,10))
-    +(c.usado_em?" · usado em "+fmtDate(String(c.usado_em).slice(0,10)):"")+"</div></div>"
+    +'<div class="small muted">'+esc(c.rotulo||"Consulta")+" · criado em "+fmtDataLocal(c.created_at)
+    +" · expira em "+fmtDataLocal(c.expira_em)
+    +(c.usado_em?" · usado em "+fmtDataLocal(c.usado_em):"")+"</div></div>"
     +(!usado&&!expirado?'<button class="btn sm" data-conv-card="'+esc(c.id)+'">'+ic("users")+"Cartão</button>"
       +'<button class="btn sm" data-copy="'+esc(c.codigo)+'">'+ic("copy")+"Copiar</button>"
       +'<button class="btn sm danger" data-conv-cancel="'+esc(c.id)+'">Cancelar</button>':"")
@@ -4585,10 +4590,10 @@ function bindPlatform(){bindUsuarios();
 function loadPlatformData(){if(isLocal()||!S.user)return Promise.resolve();
  var q="user_id=eq."+donoDadosId();
  return Promise.all([
-  rest("ocorrencias","select=*&"+q+"&order=created_at.desc&limit=500")
+  fetchPaginado("ocorrencias","select=*&"+q+"&order=created_at.desc")
    .then(function(r){S.ocorrencias=r||[];S.occErro="";})
    .catch(function(e){S.ocorrencias=S.ocorrencias||[];S.occErro=e.message;}),
-  rest("alerta_feedback","select=*&"+q+"&order=created_at.desc&limit=1000")
+  fetchPaginado("alerta_feedback","select=*&"+q+"&order=created_at.desc")
    .then(function(r){S.feedback=r||[];}).catch(function(){S.feedback=S.feedback||[];}),
   rest("automacao_execucoes","select=*&order=executado_em.desc&limit=50")
    .then(function(r){S.automacoes=r||[];S.autoErro="";})
@@ -5612,11 +5617,11 @@ function bindPlanejamento(){
  $$("[data-plan-mes]").forEach(function(b){b.addEventListener("click",function(){
   var p=b.dataset.planMes.split("|"),id=p[0],d=+p[1];
   var mapa={sopMesSel:"sopMes",diariaMesSel:"diariaMes",
-   formMesSel:"formMes",rendMesSel:"rendMes"};
+   formMesSel:"formMes",rendMesSel:"rendMes",torreMesSel:"torreMes"};
   var chave=mapa[id];if(!chave)return;
   S[chave]=mesDesloca(S[chave]||mesAtualStr(),d);render();});});
  [["sopMesSel","sopMes"],["diariaMesSel","diariaMes"],
-  ["formMesSel","formMes"],["rendMesSel","rendMes"]].forEach(function(par){
+  ["formMesSel","formMes"],["rendMesSel","rendMes"],["torreMesSel","torreMes"]].forEach(function(par){
   var el=$("#"+par[0]);
   if(el)el.addEventListener("change",function(){
    if(el.value){S[par[1]]=el.value;render();}});});
@@ -5659,7 +5664,7 @@ function fetchPaginado(table,queryBase){
 /* ---------- 10) PWA offline: fila de lançamentos ---------- */
 var LS_FILA="pcp_fila_offline";
 function filaOffline(){var f=lsGet(LS_FILA);return Array.isArray(f)?f:[];}
-function salvarFilaOffline(f){lsSet(LS_FILA,f.length?f:null);S.filaOfflineN=f.length;}
+function salvarFilaOffline(f){var ok=lsSet(LS_FILA,f.length?f:null);S.filaOfflineN=f.length;if(!ok&&f.length){try{toast("Armazenamento cheio neste aparelho: a fila offline pode não ter guardado.");}catch(e){}}}
 function enfileirarOffline(e,p){
  var f=filaOffline();
  if(!f.some(function(x){return x.client_uuid===e.client_uuid;}))
@@ -6005,7 +6010,7 @@ function fechamentoHtml(){
   +(fechado?"fechado":est.ultimo?"reaberto":"aberto")+"</span>"
   +(est.ultimo?'<span class="small muted">último registro: '
     +esc(est.ultimo.status)+" em "
-    +esc(String(est.ultimo.created_at||"").slice(0,16).replace("T"," "))
+    +esc(fmtDataHoraLocal(est.ultimo.created_at))
     +" por "+esc(est.ultimo.autor_email||"—")+"</span>":"")
   +"</div>";
  if(!isLocal()&&S.fechErro)
@@ -6064,7 +6069,7 @@ function fechamentoHtml(){
     hist.map(function(f){var s=f.snapshot||{};
      return"<tr><td class=\"num\">"+esc(f.mes)+'</td><td><span class="badge '
       +(f.status==="fechado"?"ok":"warn")+'">'+esc(f.status)+"</span></td>"
-      +'<td class="num">'+esc(String(f.created_at||"").slice(0,16).replace("T"," "))+"</td>"
+      +'<td class="num">'+esc(fmtDataHoraLocal(f.created_at))+"</td>"
       +"<td>"+esc(f.autor_email||"—")+'</td><td class="r num">'
       +(s.sop?fmtPct(s.sop.ader):"—")+'</td><td class="r num">'
       +(s.check?fmtPct(s.check.ader):"—")+"</td><td>"+esc(f.motivo||"—")+"</td></tr>";}).join(""))
@@ -6350,6 +6355,431 @@ function sequenciaHtml(){
  return h;}
 
 /* ---------- binds das telas novas + PWA ---------- */
+
+/* ===== Escritório PCP 2026-12-31 (ciclo 2): Torre de Controle =====
+   10 leituras novas aprovadas pelo CEO, sem mudar metas, fórmulas
+   validadas nem permissões: reconciliação de fontes, coerência
+   S&OP→diarização, backlog rolante, capacidade finita 7d, MRP bruto,
+   destino FEFO, balanço de massa, viés do plano, excesso drenável e
+   integridade de carga (paginação completa + avisos de armazenamento).
+   Toda leitura declara premissa/amostra; sem base, diz "sem base". */
+function medianaTorre(arr){if(!arr.length)return null;
+ var a=arr.slice().sort(function(x,y){return x-y;}),m=Math.floor(a.length/2);
+ return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+function classeSkuTorre(codigo){return skuInfo(codigo).classe||"Sem classe";}
+function torreCard(titulo,sub,corpo,view,rotulo){
+ return '<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>'
+  +esc(titulo)+'</h3><div class="sub">'+sub+'</div></div>'
+  +(view?'<button class="btn sm" data-nav="'+view+'">'+esc(rotulo||"Abrir")+'</button>':"")
+  +'</div><div class="card-b">'+corpo+'</div></section>';}
+function torreVazio(txt){return '<p class="small muted">'+txt+'</p>';}
+function torreBadge(txt,st){return '<span class="badge '+st+'">'+esc(txt)+'</span>';}
+
+/* 1) Reconciliação: Realizado importado × fonte oficial do Check */
+function reconciliacaoDados(mes){var r=mesRange(mes),mapa={};
+ function chave(data,classe){return data+"|"+classe;}
+ bases().realizado.forEach(function(x){
+  if(x.data<r[0]||x.data>r[1])return;
+  var k=chave(x.data,classeSkuTorre(x.codigo_item));
+  mapa[k]=mapa[k]||{data:x.data,classe:classeSkuTorre(x.codigo_item),importado:0,fonte:0};
+  mapa[k].importado+=Number(x.kg||0);});
+ S.entries.forEach(function(e){
+  if(e.data<r[0]||e.data>r[1]||e.excluido_em)return;
+  var c=fonteCheck(e);if(!c)return;
+  var k=chave(e.data,c);
+  mapa[k]=mapa[k]||{data:e.data,classe:c,importado:0,fonte:0};
+  mapa[k].fonte+=Number(e.realizado||0);});
+ var linhas=Object.keys(mapa).map(function(k){var l=mapa[k];
+   l.div=l.importado-l.fonte;
+   l.divPct=l.fonte>0?l.div/l.fonte*100:null;
+   l.fora=l.divPct!=null?Math.abs(l.divPct)>1:(l.importado>0&&l.fonte===0);
+   return l;})
+  .sort(function(a,b){return Math.abs(b.div)-Math.abs(a.div);});
+ return{linhas:linhas,fora:linhas.filter(function(l){return l.fora;}),
+  temBase:linhas.length>0};}
+
+/* 2) Coerência S&OP → diarização */
+function coerenciaDados(mes){var r=mesRange(mes),mapa={};
+ bases().sop.forEach(function(x){if(x.mes!==mes)return;
+  var k=normCode(x.codigo_item);
+  mapa[k]=mapa[k]||{codigo:x.codigo_item,plan:0,diar:0};
+  mapa[k].plan+=Number(x.planejado_kg||0);});
+ bases().diarizado.forEach(function(x){
+  if(x.data<r[0]||x.data>r[1])return;
+  var k=normCode(x.codigo_item);
+  mapa[k]=mapa[k]||{codigo:x.codigo_item,plan:0,diar:0};
+  mapa[k].diar+=Number(x.kg||0);});
+ var linhas=Object.keys(mapa).map(function(k){var l=mapa[k];
+   l.info=skuInfo(l.codigo);l.restante=l.plan-l.diar;
+   l.cobertura=l.plan>0?l.diar/l.plan*100:null;return l;})
+  .sort(function(a,b){return Math.abs(b.restante)-Math.abs(a.restante);});
+ var plan=sum(linhas,function(l){return l.plan;});
+ var diar=sum(linhas,function(l){return l.diar;});
+ return{linhas:linhas,plan:plan,diar:diar,restante:plan-diar,
+  cobertura:plan>0?diar/plan*100:null,temBase:linhas.length>0};}
+
+/* 3) Backlog rolante por SKU (premissa: demanda rola) */
+function backlogRolanteDados(mes){var r=mesRange(mes),porSku={};
+ function reg(codigo){var k=normCode(codigo);
+  porSku[k]=porSku[k]||{codigo:codigo,dias:{}};return porSku[k];}
+ bases().diarizado.forEach(function(x){
+  if(x.data<r[0]||x.data>r[1])return;var s=reg(x.codigo_item);
+  s.dias[x.data]=s.dias[x.data]||{diar:0,real:0};
+  s.dias[x.data].diar+=Number(x.kg||0);});
+ bases().realizado.forEach(function(x){
+  if(x.data<r[0]||x.data>r[1])return;var s=reg(x.codigo_item);
+  s.dias[x.data]=s.dias[x.data]||{diar:0,real:0};
+  s.dias[x.data].real+=Number(x.kg||0);});
+ var linhas=Object.keys(porSku).map(function(k){var s=porSku[k];
+   var datas=Object.keys(s.dias).sort(),backlog=0,desde=null;
+   datas.forEach(function(d){var dia=s.dias[d];
+    backlog=Math.max(0,backlog+dia.diar-dia.real);
+    if(backlog>0&&!desde)desde=d;
+    if(backlog===0)desde=null;});
+   var ultima=datas[datas.length-1]||null;
+   return{codigo:s.codigo,info:skuInfo(s.codigo),backlog:backlog,
+    desde:desde,idade:desde&&ultima?
+     Math.round((parseDate(ultima)-parseDate(desde))/864e5):0};})
+  .filter(function(l){return l.backlog>0;})
+  .sort(function(a,b){return b.backlog-a.backlog;});
+ return{linhas:linhas,total:sum(linhas,function(l){return l.backlog;}),
+  temBase:Object.keys(porSku).length>0};}
+
+/* 4) Capacidade finita: carga diarizada 7d × capacidade demonstrada */
+function capacidadeDemonstrada(classe){
+ var porDia={};
+ S.entries.forEach(function(e){
+  if(e.excluido_em||fonteCheck(e)!==classe)return;
+  porDia[e.data]=(porDia[e.data]||0)+Number(e.realizado||0);});
+ var datas=Object.keys(porDia).sort().slice(-20);
+ var valores=datas.map(function(d){return porDia[d];})
+  .filter(function(v){return v>0;});
+ return{cap:medianaTorre(valores),amostra:valores.length};}
+function capacidadeDados(){var hoje=todayStr(),fim=addDays(hoje,6),mapa={};
+ bases().diarizado.forEach(function(x){
+  if(x.data<hoje||x.data>fim)return;
+  var classe=classeSkuTorre(x.codigo_item),k=x.data+"|"+classe;
+  mapa[k]=mapa[k]||{data:x.data,classe:classe,carga:0};
+  mapa[k].carga+=Number(x.kg||0);});
+ var caps={};C3.forEach(function(c){caps[c]=capacidadeDemonstrada(c);});
+ var linhas=Object.keys(mapa).map(function(k){var l=mapa[k];
+   var cap=caps[l.classe]||{cap:null,amostra:0};
+   l.cap=cap.cap;l.amostra=cap.amostra;
+   l.util=l.cap>0?l.carga/l.cap*100:null;
+   l.sobrecarga=l.cap!=null?Math.max(0,l.carga-l.cap):null;return l;})
+  .sort(function(a,b){return a.data<b.data?-1:a.data>b.data?1:
+   (b.util||0)-(a.util||0);});
+ return{linhas:linhas,caps:caps,hoje:hoje,fim:fim,
+  sobre:linhas.filter(function(l){return l.util!=null&&l.util>100;})};}
+
+/* 5) MRP bruto: necessidade de MP da diarização dos próximos 7 dias */
+function mrpDados(){var hoje=todayStr(),fim=addDays(hoje,6);
+ var mesesForm={};bases().formulacao.forEach(function(f){mesesForm[f.mes]=1;});
+ var listaMeses=Object.keys(mesesForm).sort().reverse();
+ var mesForm=mesesForm[mesAtualStr()]?mesAtualStr():(listaMeses[0]||null);
+ var formPorSku={};
+ bases().formulacao.forEach(function(f){
+  if(f.mes!==mesForm)return;var k=normCode(f.codigo_item);
+  formPorSku[k]=formPorSku[k]||[];
+  formPorSku[k].push({mp:f.materia_prima,pct:Number(f.pct_padrao||0)});});
+ var porMp={},semFormKg=0,cargaKg=0,skusSemForm={};
+ bases().diarizado.forEach(function(x){
+  if(x.data<hoje||x.data>fim)return;
+  var kg=Number(x.kg||0);cargaKg+=kg;
+  var form=formPorSku[normCode(x.codigo_item)];
+  if(!form||!form.length){semFormKg+=kg;skusSemForm[x.codigo_item]=1;return;}
+  form.forEach(function(f){
+   porMp[f.mp]=porMp[f.mp]||{mp:f.mp,kg:0,skus:{}};
+   porMp[f.mp].kg+=kg*f.pct/100;porMp[f.mp].skus[x.codigo_item]=1;});});
+ var linhas=Object.keys(porMp).map(function(k){var l=porMp[k];
+   l.nSkus=Object.keys(l.skus).length;return l;})
+  .sort(function(a,b){return b.kg-a.kg;});
+ return{linhas:linhas,mesForm:mesForm,cargaKg:cargaKg,semFormKg:semFormKg,
+  nSemForm:Object.keys(skusSemForm).length,hoje:hoje,fim:fim,
+  totalMp:sum(linhas,function(l){return l.kg;})};}
+
+/* 6) Destino FEFO: lote × diarização futura do mesmo SKU */
+function destinoFefoDados(){var hoje=todayStr();
+ var d=estoqueUnidadeDados(S.estUnSnap);
+ var pool={};
+ bases().diarizado.forEach(function(x){
+  if(x.data<hoje)return;var k=normCode(x.codigo_item);
+  pool[k]=pool[k]||{};pool[k][x.data]=(pool[k][x.data]||0)+Number(x.kg||0);});
+ Object.keys(pool).forEach(function(k){
+  pool[k]=Object.keys(pool[k]).sort().map(function(dt){
+   return{data:dt,restante:pool[k][dt]};});});
+ var linhas=d.rows.map(function(lote){
+  var restante=lote.peso,alocado=0,primeiro=null;
+  var dias=pool[normCode(lote.codigo)]||[];
+  for(var i=0;i<dias.length&&restante>0;i++){
+   if(lote.validade&&dias[i].data>lote.validade)break;
+   if(dias[i].restante<=0)continue;
+   var uso=Math.min(restante,dias[i].restante);
+   dias[i].restante-=uso;restante-=uso;alocado+=uso;
+   if(!primeiro)primeiro=dias[i].data;}
+  return{local:lote.local,codigo:lote.codigo,info:lote.info,
+   validade:lote.validade,peso:lote.peso,alocado:alocado,
+   semDestino:restante,primeiro:primeiro};});
+ return{linhas:linhas,ref:d.ref,
+  semDestino:sum(linhas,function(l){return l.semDestino;}),
+  temBase:d.rows.length>0};}
+
+/* 7) Balanço de massa semanal por classe (resíduo diagnóstico) */
+function balancoMassaDados(){var mapa={};
+ function reg(e){if(C3.indexOf(e.classe)<0)return null;
+  var chave=e.data.slice(0,4)+"-S"+pad(isoWeek(e.data));
+  var k=chave+"|"+e.classe;
+  mapa[k]=mapa[k]||{semana:chave,classe:e.classe,embutido:0,embalado:0,
+   descartes:0,reprocesso:0,estorno:0};
+  return mapa[k];}
+ S.entries.forEach(function(e){if(e.excluido_em)return;var l;
+  if(e.painel===3&&e.realizado!=null){l=reg(e);if(l)l.embutido+=Number(e.realizado||0);}
+  else if(e.painel===4&&e.realizado!=null){l=reg(e);if(l)l.embalado+=Number(e.realizado||0);}
+  else if(e.painel===14){l=reg(e);if(l)l.descartes+=Number(e.kg||0);}
+  else if(e.painel===13&&e.tipo==="Geração"){l=reg(e);if(l)l.reprocesso+=Number(e.kg||0);}
+  else if(e.painel===16){l=reg(e);if(l)l.estorno+=Number(e.kg||0);}});
+ var linhas=Object.keys(mapa).map(function(k){var l=mapa[k];
+   l.residuo=l.embutido-l.embalado-l.descartes-l.reprocesso-l.estorno;
+   l.residuoPct=l.embutido>0?l.residuo/l.embutido*100:null;return l;})
+  .filter(function(l){return l.embutido>0||l.embalado>0;})
+  .sort(function(a,b){return a.semana<b.semana?1:a.semana>b.semana?-1:
+   Math.abs(b.residuo)-Math.abs(a.residuo);});
+ var semanas={};linhas.forEach(function(l){semanas[l.semana]=1;});
+ var ultimas=Object.keys(semanas).sort().reverse().slice(0,4);
+ return{linhas:linhas.filter(function(l){
+   return ultimas.indexOf(l.semana)>-1;}),temBase:linhas.length>0};}
+
+/* 8) Viés sistemático do plano por SKU (últimos meses S&OP) */
+function viesDados(){var meses={};
+ bases().sop.forEach(function(x){meses[x.mes]=1;});
+ var lista=Object.keys(meses).sort().reverse().slice(0,3);
+ var mapa={};
+ bases().sop.forEach(function(x){
+  if(lista.indexOf(x.mes)<0)return;var k=normCode(x.codigo_item);
+  mapa[k]=mapa[k]||{codigo:x.codigo_item,plan:0,real:0,meses:{}};
+  mapa[k].plan+=Number(x.planejado_kg||0);
+  mapa[k].real+=Number(x.real_kg||0);
+  mapa[k].meses[x.mes]=mapa[k].meses[x.mes]||{plan:0,real:0};
+  mapa[k].meses[x.mes].plan+=Number(x.planejado_kg||0);
+  mapa[k].meses[x.mes].real+=Number(x.real_kg||0);});
+ var linhas=Object.keys(mapa).map(function(k){var l=mapa[k];
+   l.info=skuInfo(l.codigo);
+   l.vies=l.plan>0?(l.real-l.plan)/l.plan*100:null;
+   var ms=Object.keys(l.meses).map(function(m){return l.meses[m];});
+   l.nMeses=ms.length;
+   l.foraTol=ms.filter(function(m){
+    return m.plan>0&&Math.abs(m.real-m.plan)/m.plan>0.10;}).length;
+   var sinais=ms.map(function(m){return m.real-m.plan;})
+    .filter(function(v){return v!==0;});
+   l.persistente=sinais.length>=2&&sinais.every(function(v){
+    return (v>0)===(sinais[0]>0);});
+   return l;})
+  .filter(function(l){return l.vies!=null;})
+  .sort(function(a,b){return Math.abs(b.vies)-Math.abs(a.vies);});
+ return{linhas:linhas,meses:lista,temBase:linhas.length>0};}
+
+/* 9) Excesso drenável nos Estoques Brasil */
+function excessoDados(){var d=estoqueBrasilDados(S.estBrData);
+ var linhas=d.rows.filter(function(r){return r.posicao>r.ideal;})
+  .map(function(r){var excesso=r.posicao-r.ideal;
+   var ritmo=r.ritmoDemanda?r.ritmoDemanda.kgDia:null;
+   return{codigo:r.codigo,info:r.info,posicao:r.posicao,ideal:r.ideal,
+    excesso:excesso,ritmo:ritmo,
+    dias:ritmo>0?excesso/ritmo:null,
+    evitar7:ritmo!=null?Math.max(0,excesso-ritmo*7):null,
+    fonte:r.ritmoDemanda?r.ritmoDemanda.fonte+" · n="+r.ritmoDemanda.amostra+"d":null};})
+  .sort(function(a,b){return b.excesso-a.excesso;});
+ return{linhas:linhas,ref:d.ref,
+  total:sum(linhas,function(l){return l.excesso;}),
+  temBase:d.rows.length>0};}
+
+/* 10) Integridade de carga (o que está carregado, sem truncamento) */
+function integridadeDados(){var b=bases();
+ return{lancamentos:S.entries.length,skus:S.skus.length,
+  ocorrencias:(S.ocorrencias||[]).length,
+  feedback:(S.feedback||[]).length,
+  bases:Object.keys(TABELA_BASE).map(function(k){
+   return{chave:k,n:(b[k]||[]).length};}),
+  filaOffline:filaOffline().length};}
+
+function torreHtml(){var mes=planMesAtual("torreMes",
+  ["sop","diarizado","realizado"]);
+ var rec=reconciliacaoDados(mes),coe=coerenciaDados(mes),
+  back=backlogRolanteDados(mes),cap=capacidadeDados(),mrp=mrpDados(),
+  fefo=destinoFefoDados(),bal=balancoMassaDados(),vies=viesDados(),
+  exc=excessoDados(),integ=integridadeDados();
+ var h=avisoV5Html()+seletorMesHtml("torreMesSel",mes);
+ h+='<div class="notice"><strong>Como ler a Torre:</strong> são leituras novas '
+  +'sobre os dados que você já lança e importa — nenhuma muda meta, fórmula '
+  +'validada ou o plano. Cada card declara a premissa; onde não há base, '
+  +'ele diz “sem base” em vez de inventar número.</div>';
+ h+='<div class="panel-stats">'
+  +kpiPlan("Divergências de fonte",String(rec.fora.length),
+   "dia+classe fora de ±1% em "+mesLabel(mes),
+   rec.fora.length?"var(--bad)":"var(--green)")
+  +kpiPlan("Cobertura diarizada",coe.cobertura==null?"sem base":fmtPct(coe.cobertura),
+   "diarização do mês ÷ planejado S&OP")
+  +kpiPlan("Backlog rolante",fmtKg(back.total),
+   back.linhas.length+" SKU(s) atrasado(s) no mês (demanda rola)",
+   back.total>0?"var(--amber)":"var(--green)")
+  +kpiPlan("Dias sobrecarregados (7d)",String(cap.sobre.length),
+   "carga diarizada acima da capacidade demonstrada",
+   cap.sobre.length?"var(--bad)":"var(--green)")
+  +"</div>";
+ /* 1 reconciliação */
+ h+=torreCard("1 · Reconciliação de fontes",
+  "Realizado importado − fonte oficial do Check (Cozidas/Granel na Embalagem, PAS no Pasteurizador), por dia+classe · tolerância ±1% · leitura comparativa, não escolhe vencedor",
+  !rec.temBase?torreVazio("Sem Realizado importado nem lançamentos na fonte oficial neste mês.")
+  :!rec.fora.length?torreVazio("Nenhuma divergência fora de ±1% em "+rec.linhas.length+" dia(s)+classe conferido(s). As duas fontes contam a mesma história.")
+  :tabelaPlan([{t:"Data"},{t:"Classe"},{t:"Importado",r:1},{t:"Fonte oficial",r:1},
+     {t:"Divergência",r:1},{t:"%",r:1}],
+    rec.fora.slice(0,8).map(function(l){
+     return'<tr><td class="num">'+fmtDate(l.data)+'</td><td>'+esc(l.classe)
+      +'</td><td class="r num">'+fmt(l.importado)+'</td><td class="r num">'
+      +fmt(l.fonte)+'</td><td class="r num"><strong>'
+      +(l.div>=0?"+":"")+fmt(l.div)+'</strong></td><td class="r num">'
+      +(l.divPct==null?"sem base":fmtPct(l.divPct))+"</td></tr>";}).join(""))
+   +(rec.fora.length>8?'<p class="small muted">Mostrando as 8 maiores de '+rec.fora.length+'.</p>':""),
+  "check","Check de Metas");
+ /* 2 coerência */
+ h+=torreCard("2 · Coerência S&OP → diarização",
+  "Cobertura diarizada = Σ diarização do mês ÷ planejado S&OP, por SKU · gap aqui é tradução do plano, não execução",
+  !coe.temBase?torreVazio("Sem S&OP nem diarização neste mês — importe as bases na Importação Master.")
+  :tabelaPlan([{t:"Cód."},{t:"Item"},{t:"Planejado S&OP",r:1},{t:"Diarizado",r:1},
+     {t:"Restante a diarizar",r:1},{t:"Cobertura",r:1}],
+    coe.linhas.slice(0,8).map(function(l){
+     return'<tr><td class="num">'+esc(l.codigo)+'</td><td>'+esc(l.info.nome)
+      +'</td><td class="r num">'+fmt(l.plan)+'</td><td class="r num">'
+      +fmt(l.diar)+'</td><td class="r num"><strong>'+fmt(l.restante)
+      +'</strong></td><td class="r num">'
+      +(l.cobertura==null?"sem base":fmtPct(l.cobertura))+"</td></tr>";}).join("")),
+  "sop","Aderência S&OP");
+ /* 3 backlog */
+ h+=torreCard("3 · Backlog rolante por SKU",
+  "Backlog = máx(0, backlog anterior + diarizado − realizado) dia a dia · premissa explícita: a demanda não atendida rola para o dia seguinte",
+  !back.temBase?torreVazio("Sem diarização/realizado neste mês.")
+  :!back.linhas.length?torreVazio("Nenhum SKU com backlog aberto no mês — o realizado acompanhou a diarização.")
+  :tabelaPlan([{t:"Cód."},{t:"Item"},{t:"Backlog (kg)",r:1},{t:"Desde"},{t:"Idade",r:1}],
+    back.linhas.slice(0,8).map(function(l){
+     return'<tr><td class="num">'+esc(l.codigo)+'</td><td>'+esc(l.info.nome)
+      +'</td><td class="r num"><strong>'+fmt(l.backlog)+'</strong></td><td>'
+      +(l.desde?fmtDate(l.desde):"—")+'</td><td class="r">'
+      +(l.idade>2?torreBadge(l.idade+" dias","warn"):l.idade+" dias")
+      +"</td></tr>";}).join("")),
+  "diaria","Aderência Diária");
+ /* 4 capacidade */
+ var capResumo=C3.map(function(c){var x=cap.caps[c];
+   return c+": "+(x.cap==null?"sem base":fmt(x.cap)+" kg/dia (mediana, n="+x.amostra+" dias)");})
+  .join(" · ");
+ h+=torreCard("4 · Capacidade finita dos próximos 7 dias",
+  "Utilização = carga diarizada do dia ÷ capacidade demonstrada da classe (mediana do realizado na fonte oficial, últimos 20 dias com lançamento) · demonstrado não é meta<br>"+esc(capResumo),
+  !cap.linhas.length?torreVazio("Sem diarização de "+fmtDate(cap.hoje)+" a "+fmtDate(cap.fim)+". Importe a diarização futura para ver se a semana cabe.")
+  :tabelaPlan([{t:"Data"},{t:"Classe"},{t:"Carga diarizada",r:1},
+     {t:"Capacidade demonstrada",r:1},{t:"Utilização",r:1},{t:"Sobrecarga",r:1}],
+    cap.linhas.slice(0,10).map(function(l){
+     var st=l.util==null?"neu":l.util>100?"bad":l.util>90?"warn":"ok";
+     return'<tr><td class="num">'+fmtDate(l.data)+'</td><td>'+esc(l.classe)
+      +'</td><td class="r num">'+fmt(l.carga)+'</td><td class="r num">'
+      +(l.cap==null?"sem base":fmt(l.cap))+'</td><td class="r">'
+      +(l.util==null?torreBadge("sem base","neu"):torreBadge(fmtPct(l.util),st))
+      +'</td><td class="r num">'+(l.sobrecarga>0?fmt(l.sobrecarga)+" kg":"—")
+      +"</td></tr>";}).join("")),
+  "sequencia","Sequenciamento");
+ /* 5 MRP bruto */
+ h+=torreCard("5 · Necessidade bruta de matéria-prima (MRP)",
+  "Σ diarização dos próximos 7 dias × % padrão da formulação"+(mrp.mesForm?" de "+mesLabel(mrp.mesForm):"")
+  +" · necessidade <strong>bruta</strong>: sem estoque de MP/lead time cadastrados, não é ordem de compra",
+  !mrp.cargaKg?torreVazio("Sem diarização de "+fmtDate(mrp.hoje)+" a "+fmtDate(mrp.fim)+" para explodir.")
+  :(!mrp.linhas.length?torreVazio("Há diarização ("+fmt(mrp.cargaKg)+" kg), mas nenhum SKU tem formulação padrão importada — a necessidade não pode ser explodida sem inventar fórmula.")
+   :tabelaPlan([{t:"Matéria-prima"},{t:"Necessidade 7d (kg)",r:1},{t:"% do total",r:1},{t:"SKUs",r:1}],
+     mrp.linhas.slice(0,10).map(function(l){
+      return'<tr><td class="main-v">'+esc(l.mp)+'</td><td class="r num"><strong>'
+       +fmt(l.kg)+'</strong></td><td class="r num">'
+       +(mrp.totalMp>0?fmtPct(l.kg/mrp.totalMp*100):"—")
+       +'</td><td class="r num">'+l.nSkus+"</td></tr>";}).join("")))
+   +(mrp.semFormKg>0?'<p class="small muted" style="margin-top:8px">'
+     +fmt(mrp.semFormKg)+" kg diarizados em "+mrp.nSemForm
+     +" SKU(s) sem formulação padrão ficaram fora da explosão.</p>":""),
+  "formulacao","Formulação");
+ /* 6 destino FEFO */
+ h+=torreCard("6 · Destino FEFO dos lotes",
+  "Lotes do Estoque na Unidade alocados à diarização futura do mesmo SKU, vence primeiro sai primeiro, só até a validade · sugestão de consumo, não altera o plano"
+  +(fefo.ref?" · foto de "+fmtDate(fefo.ref):""),
+  !fefo.temBase?torreVazio("Sem foto de Estoque na Unidade importada.")
+  :tabelaPlan([{t:"Local"},{t:"Cód."},{t:"Item"},{t:"Validade",r:1},
+     {t:"Peso",r:1},{t:"Com destino",r:1},{t:"Sem destino",r:1},{t:"Primeiro dia"}],
+    fefo.linhas.slice(0,10).map(function(l){
+     return"<tr><td>"+esc(l.local)+'</td><td class="num">'+esc(l.codigo)
+      +"</td><td>"+esc(l.info.nome)+'</td><td class="r num">'
+      +(l.validade?fmtDate(l.validade):"sem validade")
+      +'</td><td class="r num">'+fmt(l.peso)+'</td><td class="r num">'
+      +fmt(l.alocado)+'</td><td class="r num" style="font-weight:800;color:'
+      +(l.semDestino>0?"var(--bad)":"inherit")+'">'+fmt(l.semDestino)
+      +"</td><td>"+(l.primeiro?fmtDate(l.primeiro):"sem destino no programa")
+      +"</td></tr>";}).join("")),
+  "estoque_unidade","Estoque na Unidade");
+ /* 7 balanço de massa */
+ h+=torreCard("7 · Balanço de massa semanal",
+  "Resíduo = embutido − embalado − descartes − reprocesso gerado − estorno, por classe/semana ISO · diagnóstico: resíduo persistente pede investigação, não é conclusão de causa",
+  !bal.temBase?torreVazio("Sem embutimento/embalagem lançados para fechar o balanço.")
+  :tabelaPlan([{t:"Semana"},{t:"Classe"},{t:"Embutido",r:1},{t:"Embalado",r:1},
+     {t:"Perdas nomeadas",r:1},{t:"Resíduo",r:1},{t:"Resíduo %",r:1}],
+    bal.linhas.slice(0,12).map(function(l){
+     return'<tr><td class="num">'+esc(l.semana)+"</td><td>"+esc(l.classe)
+      +'</td><td class="r num">'+fmt(l.embutido)+'</td><td class="r num">'
+      +fmt(l.embalado)+'</td><td class="r num">'
+      +fmt(l.descartes+l.reprocesso+l.estorno)
+      +'</td><td class="r num"><strong>'+fmt(l.residuo)
+      +'</strong></td><td class="r num">'
+      +(l.residuoPct==null?"sem base":fmtPct(l.residuoPct))+"</td></tr>";}).join("")),
+  "rendimento","Rendimento");
+ /* 8 viés */
+ h+=torreCard("8 · Viés sistemático do plano",
+  "Viés = Σ(real − planejado) ÷ Σplanejado nos últimos "+vies.meses.length
+  +" mês(es) de S&OP, sinal preservado · sempre acima/abaixo é plano enviesado, não execução",
+  !vies.temBase?torreVazio("Sem base S&OP para medir viés.")
+  :tabelaPlan([{t:"Cód."},{t:"Item"},{t:"Viés",r:1},{t:"Meses",r:1},
+     {t:"Fora de ±10%",r:1},{t:"Leitura"}],
+    vies.linhas.slice(0,8).map(function(l){
+     return'<tr><td class="num">'+esc(l.codigo)+"</td><td>"+esc(l.info.nome)
+      +'</td><td class="r num"><strong>'+(l.vies>=0?"+":"")+fmtPct(l.vies)
+      +'</strong></td><td class="r num">'+l.nMeses+'</td><td class="r num">'
+      +l.foraTol+'</td><td>'+(l.persistente?
+        torreBadge(l.vies>0?"sempre acima do plano":"sempre abaixo do plano","warn")
+        :torreBadge("sem padrão","neu"))+"</td></tr>";}).join("")),
+  "sop","Aderência S&OP");
+ /* 9 excesso */
+ h+=torreCard("9 · Excesso drenável nos Estoques Brasil",
+  "Excesso = posição − ideal · dias para drenar = excesso ÷ ritmo de realizado (30d, amostra na fonte) · produção a evitar em 7d = máx(0, excesso − ritmo × 7)"
+  +(exc.ref?" · foto de "+fmtDate(exc.ref):""),
+  !exc.temBase?torreVazio("Sem foto de Estoques Brasil importada.")
+  :!exc.linhas.length?torreVazio("Nenhum SKU acima do ideal na foto — excesso zerado.")
+  :tabelaPlan([{t:"Cód."},{t:"Item"},{t:"Posição",r:1},{t:"Ideal",r:1},
+     {t:"Excesso",r:1},{t:"Dias p/ drenar",r:1},{t:"Evitar produzir (7d)",r:1}],
+    exc.linhas.slice(0,8).map(function(l){
+     return'<tr><td class="num">'+esc(l.codigo)+"</td><td>"+esc(l.info.nome)
+      +'</td><td class="r num">'+fmt(l.posicao)+'</td><td class="r num">'
+      +fmt(l.ideal)+'</td><td class="r num"><strong>'+fmt(l.excesso)
+      +'</strong></td><td class="r num">'
+      +(l.dias==null?"sem base":fmt(l.dias,1)+" d")
+      +'</td><td class="r num">'+(l.evitar7==null?"sem base":fmt(l.evitar7)+" kg")
+      +"</td></tr>";}).join("")),
+  "estoque_brasil","Estoques Brasil");
+ /* 10 integridade */
+ h+=torreCard("10 · Integridade de carga",
+  "Carga paginada completa (lançamentos, bases, SKUs, ocorrências e feedback) — nada truncado em silêncio · falha ao guardar neste aparelho agora avisa na tela",
+  tabelaPlan([{t:"Conjunto"},{t:"Registros carregados",r:1}],
+   [["Lançamentos (14 painéis)",integ.lancamentos],["SKUs",integ.skus],
+    ["Ocorrências",integ.ocorrencias],["Feedback de alertas",integ.feedback]]
+   .concat(integ.bases.map(function(b){
+     return["Base · "+b.chave,b.n];}))
+   .map(function(l){return'<tr><td class="main-v">'+esc(l[0])
+     +'</td><td class="r num">'+fmt(l[1])+"</td></tr>";}).join(""))
+  +'<p class="small muted" style="margin-top:8px">Fila offline neste aparelho: '
+  +integ.filaOffline+" lançamento(s) aguardando sincronização.</p>",
+  "saude","Saúde do Sistema");
+ return h;}
+
 function bindEscritorio(){
  var bs=$("#btnSyncFila");
  if(bs)bs.addEventListener("click",function(){
