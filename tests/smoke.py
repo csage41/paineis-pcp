@@ -55,6 +55,39 @@ def main():
     check("painéis definidos (PANELS)", "PANELS=[" in html.replace(" ", ""))
     check("URL do Supabase é https", bool(re.search(r'url:"https://[a-z0-9]+\.supabase\.co"', html)))
 
+    # Regressão: painel "Colar fechamento" (publicado em aff5461, 2026-12-31).
+    # Se uma edição a partir de cópia antiga apagar a funcionalidade, este
+    # teste falha antes de publicar. Ver docs/COORDENACAO.md.
+    check("colar fechamento: menu Operação tem o item",
+          '["colar","Colar fechamento","upload"]' in html)
+    check("colar fechamento: seção do parser presente",
+          "/* ---------- colar fechamento" in html)
+    for fn in ["cfInterpretar", "cfInterpretarMensagem", "cfDividirMensagens",
+               "cfLancarLote", "cfHash", "cfDup", "cfAlertas"]:
+        check(f"colar fechamento: função {fn} presente",
+              f"function {fn}(" in html)
+    check("colar fechamento: dedupe por hash gravado no lançamento",
+          "extra.hash" in html and "cfHash(" in html)
+    check("colar fechamento: autolançamento usa entryPayload/postLancamentos",
+          "postLancamentos(entries.map(entryPayload))" in html)
+    check("colar fechamento: desfazer último lote presente",
+          "Desfazer último lote" in html)
+    check("colar fechamento: teste do parser existe",
+          (ROOT / "tests" / "test_colar_fechamento.js").exists())
+
+    hub_doc = ROOT / "docs" / "hub-fechamentos-whatsapp.md"
+    check("docs/hub-fechamentos-whatsapp.md existe", hub_doc.exists())
+    hub_txt = hub_doc.read_text(errors="ignore") if hub_doc.exists() else ""
+    check("hub doc mantém a rota colar-e-lançar como principal",
+          "colar-e-lançar (rota principal)" in hub_txt
+          and "Colar fechamento" in hub_txt)
+
+    coord_doc = ROOT / "docs" / "COORDENACAO.md"
+    check("docs/COORDENACAO.md existe", coord_doc.exists())
+    coord_txt = coord_doc.read_text(errors="ignore") if coord_doc.exists() else ""
+    check("coordenação registra o painel colar fechamento (aff5461)",
+          "aff5461" in coord_txt and "Colar fechamento" in coord_txt)
+
     if "--online" in sys.argv:
         url = re.search(r'url:"(https://[a-z0-9]+\.supabase\.co)"', html).group(1)
         key = re.search(r'key:"(sb_publishable_[A-Za-z0-9_-]+)"', html).group(1)

@@ -16,6 +16,7 @@ ocorrências, base de SKUs, fechamento mensal e relatórios.
 | `manifest.webmanifest` | Manifesto do PWA (nome, ícones, tema) |
 | `sw.js` | Service worker: cache só da casca; dados do Supabase nunca entram em cache |
 | `icon-192.png` / `icon-512.png` | Ícones do PWA |
+| `docs/COORDENACAO.md` | **Leia antes de editar:** regras entre os dois Muses, o que cada um publicou e ponto de recuperação |
 | `docs/banco-e-rls.md` | Modelo de acesso e políticas reais auditadas no Supabase |
 | `docs/hub-fechamentos-whatsapp.md` | Hub de fechamentos: painel Colar fechamento no app (rota principal) e rotas automáticas futuras |
 | `hub/parser_fechamento.py` | Esqueleto sintético da caixa de entrada futura; o parser real do colar-e-lançar vive no index.html |
@@ -59,9 +60,16 @@ Detalhes e matriz de políticas esperadas: [`docs/banco-e-rls.md`](docs/banco-e-
 ## Antes de publicar
 
 ```bash
-python3 tests/smoke.py            # estrutura + segredos
-python3 tests/smoke.py --online   # + leitura anônima nas tabelas (esperado: 0 linhas)
+python3 tests/smoke.py                 # estrutura + segredos + regressões
+python3 tests/smoke.py --online        # + leitura anônima nas tabelas (esperado: 0 linhas)
+node tests/test_colar_fechamento.js    # parser do painel Colar fechamento
+python3 tests/test_parser_fechamento.py
 ```
+
+Se o smoke falhar depois da sua edição, você provavelmente apagou uma
+funcionalidade existente (ex.: o painel Colar fechamento) ao editar a
+partir de uma cópia antiga. Restaure antes de publicar — ver
+[`docs/COORDENACAO.md`](docs/COORDENACAO.md).
 
 Publicar = push na branch `main` (GitHub Pages serve a raiz do repositório).
 Ao mudar a casca do PWA, atualizar a versão do cache em `sw.js`
@@ -70,7 +78,10 @@ Ao mudar a casca do PWA, atualizar a versão do cache em `sw.js`
 ## Coordenação entre os dois Muses
 
 O projeto é editado por duas contas do Muse (a Nina e a outra conta do Junior).
-Para não atropelar:
+**Antes de editar, leia [`docs/COORDENACAO.md`](docs/COORDENACAO.md)** — lá
+estão as regras completas, o que a Nina publicou em 2026-12-31 (incluindo o
+painel Colar fechamento, commit `aff5461`) e a branch de segurança
+`seguro-2026-12-31-colar-fechamento`. Resumo para não atropelar:
 
 1. **GitHub é a fonte da verdade.** O outro Muse tem rotina de melhoria
    diária: ele salva/publica primeiro e a Nina trabalha sempre em cima do
