@@ -1669,6 +1669,8 @@ function enterLocal(){var d=localData();S.entries=d.entries||[];S.skus=d.skus||[
  S.screen="local";S.view="dashboard";S.error="";S.acesso="admin";S.papel="administrador";S.simPapel=S.simPapel||"";render();}
 function logout(){if(!isLocal()){supaFetch("/auth/v1/logout",{method:"POST"}).catch(function(){});
   lsSet(LS.sess,null);S.user=null;}
+ /* aparelho compartilhado: nada do usuário anterior fica para o próximo */
+ ["pcp_rel_snapshot","pcp_cf_rascunho","pcp_share"].forEach(function(k){lsSet(k,null);});
  S.entries=[];S.skus=[];S.ocorrencias=[];S.feedback=[];S.bases={sop:[],diarizado:[],realizado:[],estoque_brasil:[],estoque_unidade:[],formulacao:[],consumo_mp:[]};S.basesErro="";S.perfil=null;S.papel=null;
  S.donoId=null;S.acesso="";S.simPapel="";S.usuarios=[];S.convites=[];S.conviteGerado="";S.conviteInfo=null;
  renderLogin("","Você saiu. Até logo.");}
@@ -3032,14 +3034,23 @@ function saveEntry(another){if(!guardEscrita())return;var p=panelById(E.panelId)
    if(i>-1)S.entries[i]=Object.assign({},S.entries[i],saved);}
   else S.entries.unshift(saved);
   var msgSalvo=p.curto+" salvo · "+fmtDate(e.data)+(p.metaReal?" · aderência "+fmtPct(aderencia(e.meta,e.realizado)):"");
-  if(!another){var salvoId=saved&&saved.id;
-   toastAcoes(msgSalvo,[
+  if(!another){var salvoId=saved&&saved.id,eraEdicao=!!E.id,pendente=!!(saved&&saved._pendente);
+   var acoesToast=[
     {label:"Editar",fn:function(){var atual=S.entries.find(function(x){return x.id===salvoId;});
       if(atual)openEntry(atual.painel,atual);}},
     {label:"Próximo pendente",fn:function(){var feitos=feitosHoje();
       var prox=PANELS.filter(function(x){return!feitos[x.id];})[0];
-      if(prox)openEntry(prox.id);else toast("Todos os painéis lançados hoje. Fechamento completo!");}},
-    {label:"Desfazer",fn:function(){if(salvoId)deleteEntry(salvoId);}}]);}
+      if(prox)openEntry(prox.id);else toast("Todos os painéis lançados hoje. Fechamento completo!");}}];
+   /* Desfazer só em criação: em edição ele excluiria o registro editado.
+      Em pendente offline, desfazer tira da fila antes de sincronizar. */
+   if(!eraEdicao)acoesToast.push({label:"Desfazer",fn:function(){
+    if(!salvoId)return;
+    if(pendente){salvarFilaOffline(filaOffline().filter(function(x){
+      return x.client_uuid!==salvoId;}));
+     S.entries=S.entries.filter(function(x){return x.id!==salvoId;});
+     render();toast("Lançamento pendente removido da fila offline.");}
+    else deleteEntry(salvoId);}});
+   toastAcoes(msgSalvo,acoesToast);}
   else toast(msgSalvo);
   try{lsSet("pcp_rascunho_"+p.id,null);}catch(e){}
   if(another==="proximo"){var feitos=feitosHoje();
@@ -7973,6 +7984,7 @@ function excecoesIndexHtml(itens){
   +'<h3>Exceções primeiro</h3><div class="sub">Índice do que pede decisão; card sem base vira uma linha no filtro</div></div>'
   +'<button class="btn sm'+(S.filtroExcecoes?" primary":"")+'" data-filtro-excecoes>'
   +(S.filtroExcecoes?"Mostrar tudo":"Só exceções")+'</button></div>'
+  +(S.filtroExcecoes?'<div class="sub" style="padding:0 16px 8px">Filtro por sinais do card (badge de alerta, vencido, divergência, sobrecarga): card recolhido é "sem sinal detectado", confira em Mostrar tudo se desconfiar.</div>':"")
   +'<div class="card-b"><div class="chips-linha" style="margin:0">'
   +itens.map(function(i){return '<span class="chip mini" style="cursor:default">'
    +esc(i[0])+': <strong>'+esc(String(i[1]))+"</strong></span>";}).join("")
@@ -7983,7 +7995,7 @@ function torreCard(titulo,sub,corpo,view,rotulo){
  var excecao=/badge bad|badge warn|var\(--bad\)|vencid|sobrecarg|diverg|improv/i.test(String(corpo));
  if(S.filtroExcecoes&&!excecao)
   return '<div class="card card-linha"><span><strong>'+esc(titulo)+'</strong> '
-   +'<span class="small muted">'+(semBase?"sem base neste recorte":"sem exceção agora")
+   +'<span class="small muted">'+(semBase?"sem base neste recorte":"sem sinal de exceção detectado")
    +'</span></span>'+(view?'<button class="btn sm" data-nav="'+view+'">'
    +esc(rotulo||"Abrir")+"</button>":"")+"</div>";
  var subHtml=String(sub||"").length>110
@@ -8921,9 +8933,10 @@ document.addEventListener("keydown",function(ev){
    if(ev.key.toLowerCase()==="r"){ev.preventDefault();
     repetirUltimo(S.view==="painel"?S.panelId:null);}}}
  if(ev.key==="Escape")closeOverlays();});
+var VIEWS_VALIDAS=["dashboard","fluxo","colar","antecipacao","check","calendario","ocorrencias","simulador","relatorios","automacoes","saude","backlog","painel","torre","excelencia","inteligencia","skus","usuarios","sop","diaria","estoque_brasil","estoque_unidade","formulacao","rendimento","import_master","qualidade","fechamento","rel_exec","sequencia","config"];
 function aplicarRotaHash(){try{
  var m=String(location.hash||"").match(/^#\/([a-z_]+)(?:\/(\d+))?(?:\?mes=(\d{4}-\d{2}))?/);
- if(!m)return false;
+ if(!m||VIEWS_VALIDAS.indexOf(m[1])<0)return false;
  S.view=m[1];if(m[2])S.panelId=+m[2];
  if(m[3]){S.checkMes=m[3];S.calMes=m[3];S.torreMes=m[3];}
  return true;}catch(e){return false;}}
@@ -8932,9 +8945,10 @@ window.addEventListener("popstate",function(){var ov=$("#overlay");
  if(aplicarRotaHash()&&(S.screen==="cloud"||S.screen==="local"))render();});
 (function boot(){
  if(!aplicarRotaHash()){var ultima=lsGet("pcp_ultima_view");
-  if(ultima&&typeof ultima==="string")S.view=ultima;}
+  if(ultima&&VIEWS_VALIDAS.indexOf(ultima)>-1)S.view=ultima;}
  try{var qs=new URLSearchParams(location.search);var compartilhado=qs.get("text")||qs.get("title")||"";
   if(compartilhado&&compartilhado.trim()){lsSet("pcp_share",compartilhado);
+   S.view="colar"; /* compartilhar do WhatsApp pousa no Colar fechamento */
    history.replaceState(null,"",location.pathname);}}catch(e){}
  var theme=lsGet(LS.theme);
  if(theme)document.documentElement.dataset.theme=theme;
