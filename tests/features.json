@@ -57,6 +57,10 @@
   "assinaturasParada",
   "mudancaRegime",
   "interpretarPergunta",
-  "revisaoSemanalTexto"
+  "revisaoSemanalTexto",
+  "pcpLeiturasHtml",
+  "corCategoriaParada",
+  "excecoesIndexHtml",
+  "aplicarRotaHash"
  ]
 }
