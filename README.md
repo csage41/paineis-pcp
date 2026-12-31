@@ -72,7 +72,9 @@ Para não atropelar:
 
 1. **GitHub é a fonte da verdade.** O outro Muse tem rotina de melhoria
    diária: ele salva/publica primeiro e a Nina trabalha sempre em cima do
-   commit mais recente dele. Antes de editar, sincronizar/pull do `main`.
+   commit mais recente dele. A rotina dele roda por volta de 06:10–06:40
+   (America/Sao_Paulo): a Nina evita publicar nesse intervalo e, depois das
+   06:40, sincroniza com o commit do dia dele antes de trabalhar.
 2. Commits pequenos e descritivos, um assunto por commit.
 3. Nunca os dois alterando o mesmo arquivo ou o banco ao mesmo tempo.
 4. Toda mudança de banco vira migration versionada em `supabase/migrations/`
