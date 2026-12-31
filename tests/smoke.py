@@ -109,6 +109,15 @@ def main():
             except Exception as e:
                 check(f"anon lê 0 linhas em {tabela}", False, type(e).__name__)
 
+    try:
+        _feat = json.loads((ROOT / "tests" / "features.json").read_text(encoding="utf-8"))
+        for _v in _feat.get("views", []):
+            check(f"manifesto: view {_v}", f'"{_v}"' in html)
+        for _f in _feat.get("funcoes", []):
+            check(f"manifesto: função {_f}", f"function {_f}" in html)
+    except Exception as _e:
+        check("manifesto features.json legível", False, str(_e))
+
     print()
     if FALHAS:
         print(f"{len(FALHAS)} falha(s): {', '.join(FALHAS)}")

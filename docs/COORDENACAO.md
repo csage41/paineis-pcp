@@ -71,3 +71,14 @@ commit que apagou (`git revert <sha>`) ou restaure os arquivos a
 partir do commit bom (ex.: `aff5461` ou a branch de segurança) e
 publique a restauração como um commit novo, avisando o Junior.
 Nunca use force-push na `main`.
+
+## Registro 31/12 17:xx — sobrescrita e restauração (Nina)
+
+O commit `3012dac` (Excelência PCP) apagou o painel Colar fechamento e reverteu o
+convite para 6 caracteres/`Math.random`; o smoke acusou 12 falhas. A Nina restaurou
+o Colar por merge cirúrgico de `aff5461` sobre `3012dac` (sem revert, Excelência
+intacta), restaurou o convite forte e implementou o conjunto de baixo risco da sala
+de especialistas (100 melhorias classificadas; documento com o Junior). Gate de CI
+em `.github/workflows/gate.yml` + manifesto `tests/features.json` no smoke: push com
+teste vermelho não deve ser considerado publicado. Coordenação: quem editar sincroniza
+antes, roda os três testes e informa o SHA ao Junior.

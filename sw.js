@@ -3,7 +3,7 @@
    Supabase (outra origem) NUNCA entram em cache: lançamento offline vai
    para a fila do app e sincroniza ao reconectar. Se o registro falhar
    (ex.: Citrix), a ferramenta segue normal sem SW. */
-var CACHE = "paineis-pcp-v20261231";
+var CACHE = "paineis-pcp-v20261231-sala1";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest",
              "./icon-192.png", "./icon-512.png"];
 
@@ -33,8 +33,8 @@ self.addEventListener("fetch", function (ev) {
     /* rede primeiro (versão nova vence); offline cai para a casca em cache */
     ev.respondWith(
       fetch(ev.request).then(function (resp) {
-        var copia = resp.clone();
-        caches.open(CACHE).then(function (c) { c.put("./index.html", copia); });
+        if (resp.ok) { var copia = resp.clone();
+          caches.open(CACHE).then(function (c) { c.put("./index.html", copia); }); }
         return resp;
       }).catch(function () {
         return caches.match("./index.html");
@@ -45,8 +45,8 @@ self.addEventListener("fetch", function (ev) {
   ev.respondWith(
     caches.match(ev.request).then(function (hit) {
       return hit || fetch(ev.request).then(function (resp) {
-        var copia = resp.clone();
-        caches.open(CACHE).then(function (c) { c.put(ev.request, copia); });
+        if (resp.ok) { var copia = resp.clone();
+          caches.open(CACHE).then(function (c) { c.put(ev.request, copia); }); }
         return resp;
       });
     })
