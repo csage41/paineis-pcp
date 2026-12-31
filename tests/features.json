@@ -42,6 +42,10 @@
   "saveEntry",
   "gerarCodigoConvite",
   "agoraHtml",
-  "resumoDiaTexto"
+  "resumoDiaTexto",
+  "vereditoHtml",
+  "toastAcoes",
+  "sugerirClassificacaoParada",
+  "lancamentoContextual"
  ]
 }
