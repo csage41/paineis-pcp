@@ -4304,7 +4304,17 @@ function copilotoHtml(){var resp=S.copilotResp;
  +'style="width:100%;min-height:46px;padding:10px 13px 10px 40px;border:1.5px solid var(--line2);border-radius:10px;background:var(--surface)" '
  +'value="'+esc(S.copilotQ||"")+'" aria-label="Pergunta ao copiloto"></div>'
  +'<button class="btn primary" type="submit" style="min-height:46px">Perguntar</button></form>'
- +(resp?'<div class="copilot-ans" style="margin-top:12px"><h4>'+esc(resp.titulo)+"</h4><p>"+esc(resp.texto)+"</p></div>":"")
+ +(resp?(function(){var chips=interpretarPergunta(S.copilotQ||"");
+    var top=agoraTop3()[0];
+    return '<div class="copilot-ans" style="margin-top:12px">'
+     +(chips.length?'<div class="chips-linha" style="margin:0 0 10px"><span class="small muted" style="align-self:center;font-weight:700">Entendi:</span>'
+       +chips.map(function(c){return '<button type="button" class="chip mini" data-cop-chip="'+esc(c)+'">'+esc(c)+"</button>";}).join("")
+       +'<span class="small muted" style="align-self:center">toque num chip para ajustar a pergunta</span></div>':"")
+     +"<h4>"+esc(resp.titulo)+"</h4>"
+     +"<p><strong>Fato/evidência:</strong> "+esc(resp.texto)+"</p>"
+     +"<p><strong>Confiança:</strong> "+esc(confiancaComposta().faixa)
+     +" ("+esc(confiancaComposta().motivo)+") · regra local determinística, sem IA externa.</p>"
+     +"<p><strong>Próxima ação:</strong> "+(top?esc(top.titulo):"manter lançamentos completos e revisar na próxima reunião de desvios")+".</p></div>";})():"")
  +"</div></section>";}
 /* ---------- Central de Antecipação ---------- */
 function riscoCard(r){return '<article class="risk"><div class="risk-h"><h3>'+esc(r.titulo)+'</h3>'
@@ -4320,6 +4330,211 @@ function riscoCard(r){return '<article class="risk"><div class="risk-h"><h3>'+es
  +'<button class="btn sm" data-feedback="util|'+esc(r.chave)+'">Alerta útil'+(r.feedback.util?" ("+r.feedback.util+")":"")+"</button>"
  +'<button class="btn sm" data-feedback="falso_positivo|'+esc(r.chave)+'">Falso positivo'+(r.feedback.fp?" ("+r.feedback.fp+")":"")+"</button>"
  +"</div>":"")+"</article>";}
+
+/* ===== Sala 100 lote C: IA honesta determinística (só leitura) ===== */
+function explicadorDesvioHtml(){var dc=checkDados(mesAtualStr());
+ var rows=dc.classes.filter(function(c){return c.meta>0;});
+ if(!rows.length)return"";
+ return '<section class="card" style="margin-bottom:14px"><div class="card-h"><div>'
+  +'<h3>Explicador de desvio</h3><div class="sub">Cascata meta → paradas → qualidade → resíduo, por classe ('
+  +esc(mesLabel(dc.mes))+'). Resíduo explícito: o que a conta não explica não vira causa.</div></div></div>'
+  +'<div class="card-b" style="display:grid;gap:14px">'
+  +rows.map(function(c){
+   var diar=sum((bases().diarizado||[]).filter(function(x){
+     return x.data&&x.data.slice(0,7)===dc.mes&&skuInfo(x.codigo_item).classe===c.classe;}),
+     function(x){return Number(x.kg||0);});
+   var plano=diar>0?c.meta-diar:null;
+   var etapas=[["Meta lançada",c.meta,c.n+" lançamento(s) na fonte "+c.fonte],
+    ["Plano/mix (meta × diarizado)",plano,plano==null?"sem diarização importada da classe":"diferença de plano, não de operação"],
+    ["− Paradas não planejadas",-c.disponibilidade,c.paradas.filter(function(x){return x.natureza!=="Planejada";}).length+" parada(s)"],
+    ["− Paradas planejadas",-c.planejada,c.paradas.filter(function(x){return x.natureza==="Planejada";}).length+" parada(s)"],
+    ["− Qualidade (descartes+reprocesso+estorno)",-c.qualidade,"descartes "+fmt(c.descartes)+" · reprocesso gerado "+fmt(c.reprocessoGerado)+" · estorno "+fmt(c.estorno)],
+    ["− Resíduo não explicado",-(c.gap-c.disponibilidade-c.planejada-c.qualidade),"ritmo/mix/falta de apontamento — investigar, não presumir"],
+    ["Realizado",c.real,"aderência "+fmtPct(c.ader)]];
+   return '<div><strong>'+esc(c.classe)+'</strong> <span class="badge '+estadoAder(c.ader)+'">'
+    +fmtPct(c.ader)+'</span><div class="kv-rows">'
+    +etapas.map(function(e){return '<div><span>'+esc(e[0])
+      +' <span class="muted small">('+esc(e[2])+')</span></span><b>'
+      +(e[1]==null?"—":fmt(e[1])+" kg")+"</b></div>";}).join("")
+    +"</div></div>";}).join("")
+  +'<p class="small muted">Perda calculada por ritmo: '+fmt(dc.total.calculada)
+  +' kg · estimada: '+fmt(dc.total.estimada)+' kg. Concentração em Pareto não é causa provada.</p>'
+  +"</div></section>";}
+function assinaturasParada(){var hoje=todayStr(),ini=addDays(hoje,-27),m={},diasComParada={};
+ entriesAtivas().forEach(function(e){if(e.excluido_em||e.data<ini||e.data>hoje)return;
+  paradasDe(e).forEach(function(x){if(!x.categoria||!x.tipo)return;
+   diasComParada[e.data]=1;
+   var k=x.categoria+"|"+normTxt(x.tipo)+"|"+(e.classe||"")+"|"+(e.turno||"");
+   if(!m[k])m[k]={categoria:x.categoria,tipo:x.tipo,classe:e.classe||"—",
+    turno:e.turno||"—",dias:{},n:0,kg:0};
+   m[k].dias[e.data]=1;m[k].n++;m[k].kg+=x.perda_kg||0;});});
+ var totalDias=Math.max(1,Object.keys(diasComParada).length);
+ return Object.keys(m).map(function(k){var x=m[k];
+   x.nDias=Object.keys(x.dias).length;
+   x.taxa=x.nDias/28;x.base=totalDias/28;
+   x.lift=x.base>0?x.taxa/x.base:null;return x;})
+  .filter(function(x){return x.nDias>=3;})
+  .sort(function(a,b){return b.kg-a.kg;}).slice(0,5);}
+function mudancaRegime(){var hoje=todayStr(),ini=addDays(hoje,-27),alertas=[];
+ C3.forEach(function(classe){var porDia={};
+  entriesAtivas().forEach(function(e){if(e.excluido_em||e.data<ini||e.data>hoje)return;
+   if(fonteCheck(e)!==classe||!(e.meta>0))return;
+   porDia[e.data]=porDia[e.data]||{meta:0,real:0};
+   porDia[e.data].meta+=e.meta;porDia[e.data].real+=e.realizado||0;});
+  var dias=Object.keys(porDia).sort();
+  var serie=dias.map(function(d){return porDia[d].real/porDia[d].meta*100;});
+  if(serie.length<14)return;
+  var base=serie.slice(0,-3),med=medianaSala(base);
+  var mad=medianaSala(base.map(function(v){return Math.abs(v-med);}))||0;
+  var limiar=med-Math.max(5,2*mad*1.4826);
+  var ewma=serie[0];serie.forEach(function(v){ewma=0.3*v+0.7*ewma;});
+  var ultimos=serie.slice(-3);
+  var persistente=ultimos.filter(function(v){return v<limiar;}).length;
+  if(ewma<limiar&&persistente>=2)
+   alertas.push({classe:classe,mediana:med,limiar:limiar,ewma:ewma,
+    ultimos:ultimos,n:serie.length});});
+ return alertas;}
+function tempoAteLimiar(){var hoje=todayStr(),ini=addDays(hoje,-27),out=[];
+ var estoque=sum(entriesAtivas().filter(function(e){return e.painel===15&&!e.excluido_em;}),
+  function(e){return e.kg;});
+ var consumoPorDia={};
+ entriesAtivas().forEach(function(e){if(e.painel===13&&e.tipo==="Consumo"
+   &&e.data>=ini&&e.data<=hoje&&!e.excluido_em)
+  consumoPorDia[e.data]=(consumoPorDia[e.data]||0)+(e.kg||0);});
+ var ritmos=Object.keys(consumoPorDia).map(function(d){return consumoPorDia[d];})
+  .filter(function(v){return v>0;});
+ if(estoque>0&&ritmos.length>=5){var p25=percentilSala(ritmos,0.25),
+   p50=percentilSala(ritmos,0.5),p75=percentilSala(ritmos,0.75);
+  if(p25>0&&p75>0)out.push({titulo:"Zerar contagem de reprocesso",
+   texto:fmtKg(estoque)+" ÷ consumo diário (mediana "+fmt(p50)+" kg/dia, quartis "
+    +fmt(p25)+"–"+fmt(p75)+") = "+fmt(estoque/p75,0)+"–"+fmt(estoque/p25,0)
+    +" dias neste ritmo. Premissa: consumo dos últimos 28 dias se mantém; validade pode apertar antes."});}
+ var dc=checkDados(mesAtualStr());
+ dc.classes.forEach(function(c){if(c.ritmoNecessario!=null&&c.ritmoDemonstrado>0
+   &&c.diasRestantes>0){
+  var falta=Math.max(0,c.projMeta-c.real);
+  out.push({titulo:"Fechar a meta do mês · "+c.classe,
+   texto:"faltam "+fmt(falta)+" kg em "+c.diasRestantes+" dia(s): ritmo necessário "
+    +fmt(c.ritmoNecessario)+" kg/dia × demonstrado "+fmt(c.ritmoDemonstrado)
+    +" kg/dia ("+fmt(c.ritmoNecessario/c.ritmoDemonstrado*100,0)
+    +"% do demonstrado). Faixa, não promessa: mix e paradas mudam o fechamento."});}});
+ return out;}
+function proximaPergunta(){var lacunas=[],hoje=todayStr();
+ var feitos=feitosHoje(),faltam=PANELS.filter(function(p){return!feitos[p.id];});
+ if(faltam.length&&podeEscrever())lacunas.push({peso:90,
+  titulo:"Lançar "+faltam[0].curto+" de hoje",
+  porque:"sem ele, aderência e alertas de hoje ficam parciais ("+faltam.length+" painel(is) faltando)",
+  panelId:faltam[0].id});
+ var semMeta=entriesAtivas().filter(function(e){var p=panelById(e.painel);
+  return p&&p.metaReal&&e.realizado!=null&&!(e.meta>0)&&e.data>=addDays(hoje,-7);});
+ if(semMeta.length)lacunas.push({peso:80,
+  titulo:semMeta.length+" lançamento(s) sem meta nos últimos 7 dias",
+  porque:"realizado sem meta infla/esconde aderência; completar a meta destrava o número oficial",
+  view:"qualidade"});
+ var semArea=0;entriesAtivas().forEach(function(e){paradasDe(e).forEach(function(x){
+  if(!x.area)semArea++;});});
+ if(semArea)lacunas.push({peso:60,titulo:semArea+" parada(s) sem área responsável",
+  porque:"sem área, perda não vira compromisso com dono",view:"check"});
+ var vencSemResp=(S.ocorrencias||[]).filter(function(o){
+  return occVencida(o)&&!o.responsavel;});
+ if(vencSemResp.length)lacunas.push({peso:70,
+  titulo:vencSemResp.length+" ocorrência(s) vencida(s) sem responsável",
+  porque:"prazo sem dono não anda",view:"ocorrencias"});
+ var conf=confiancaComposta();
+ if(conf.faixa==="baixa")lacunas.push({peso:50,
+  titulo:"Confiança do dado baixa: "+conf.motivo,
+  porque:"recomendação forte com dado podre vira retrabalho",view:"saude"});
+ lacunas.sort(function(a,b){return b.peso-a.peso;});
+ var idx=S.perguntaIdx||0;
+ return lacunas.length?{atual:lacunas[idx%lacunas.length],total:lacunas.length}:null;}
+function revisaoSemanalTexto(){var hoje=todayStr();
+ function aderJanela(ini,fim){return aderDe(entriesAtivas().filter(function(e){
+  return (e.painel===3||e.painel===4)&&e.data>=ini&&e.data<=fim&&!e.excluido_em;})).ader;}
+ var a7=aderJanela(addDays(hoje,-6),hoje),aAnt=aderJanela(addDays(hoje,-13),addDays(hoje,-7));
+ var perdas7=perdasDe(entriesAtivas().filter(function(e){
+  return e.data>=addDays(hoje,-6)&&e.data<=hoje&&!e.excluido_em;}));
+ var ass=assinaturasParada()[0],reg=mudancaRegime()[0];
+ var ef=null;try{ef=eficaciaOcorrenciasDados();}catch(e){}
+ var linhas=["Revisão semanal PCP — "+fmtDate(hoje),
+  "Fatos: aderência embutimento+embalagem "+fmtPct(a7)+" (7d) × "+fmtPct(aAnt)
+   +" (7d anteriores); perdas de "+fmtKg(perdas7)+" na semana; confiança do dado "
+   +confiancaComposta().faixa+".",
+  "Padrão candidato: "+(ass?ass.categoria+" · "+ass.tipo+" em "+ass.classe+"/"+ass.turno
+   +" ("+ass.nDias+" dias, "+fmt(ass.kg)+" kg) — candidato, confirmar antes de virar causa."
+   :"nenhuma assinatura recorrente ≥3 dias."),
+  reg?"Regime: "+reg.classe+" abaixo do baseline (EWMA "+fmtPct(reg.ewma)
+   +" × limiar "+fmtPct(reg.limiar)+").":"Regime: sem mudança persistente detectada.",
+  "Eficácia: "+(ef?ef.resolvidas+" ocorrência(s) resolvida(s), "+ef.mediveis
+   +" com melhora medível (janela 7d).":"sem ocorrências para medir."),
+  "Experimento da semana: atacar o padrão candidato por 5 dias úteis e medir gap da classe e kg da assinatura; se não mover, trocar a hipótese."];
+ return linhas.join("\n");}
+function iaHonestaHtml(){var ass=assinaturasParada(),reg=mudancaRegime(),
+  tempos=tempoAteLimiar(),pq=proximaPergunta();
+ var h="";
+ if(pq)h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div>'
+  +'<h3>Próxima melhor pergunta</h3><div class="sub">Uma lacuna por vez, ordenada pelo que destrava ('
+  +pq.total+' lacuna(s) no total)</div></div></div><div class="card-b">'
+  +'<div class="alert"><div class="ai warn">'+ic("eye")+'</div><div><h4>'+esc(pq.atual.titulo)
+  +'</h4><p>'+esc(pq.atual.porque)+'.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+  +(pq.atual.panelId?'<button class="btn sm primary" data-panel="'+pq.atual.panelId+'">Abrir painel</button>'
+    :pq.atual.view?'<button class="btn sm primary" data-nav="'+pq.atual.view+'">Abrir</button>':"")
+  +'<button class="btn sm" id="btnPerguntaDispensar">Dispensar e ver a próxima</button>'
+  +"</div></div></div></div></section>";
+ h+=explicadorDesvioHtml();
+ h+='<div class="grid2col"><section class="card"><div class="card-h"><div>'
+  +'<h3>Assinaturas de parada recorrente</h3><div class="sub">Cluster categoria+tipo+classe+turno, ≥3 dias em 28d · nasce candidato</div></div></div><div class="card-b">'
+  +(ass.length?ass.map(function(x){return '<div class="alert"><div class="ai warn">'+ic("alert")
+    +'</div><div><h4>'+esc(x.categoria)+" · "+esc(x.tipo)+'</h4><p>'
+    +esc(x.classe)+" · "+esc(x.turno)+" · "+x.nDias+" dia(s), "+x.n+" parada(s), "
+    +fmt(x.kg)+" kg · lift "+(x.lift?fmt(x.lift,1)+"x vs taxa-base":"—")
+    +' · <span class="badge warn">candidato — confirmar</span></p></div></div>';}).join("")
+   :'<p class="small muted">Nenhuma assinatura com ≥3 dias nos últimos 28 dias.</p>')
+  +'</div></section><section class="card"><div class="card-h"><div>'
+  +'<h3>Mudança de regime</h3><div class="sub">EWMA × baseline mediana/MAD da classe (28d) · alerta só com desvio persistente</div></div></div><div class="card-b">'
+  +(reg.length?reg.map(function(r){return '<div class="alert"><div class="ai bad">'+ic("alert")
+    +'</div><div><h4>'+esc(r.classe)+' abaixo do regime</h4><p>EWMA '+fmtPct(r.ewma)
+    +" × limiar "+fmtPct(r.limiar)+" (mediana-base "+fmtPct(r.mediana)+", n="+r.n
+    +" dias). Últimos 3 dias: "+r.ultimos.map(function(v){return fmtPct(v);}).join(", ")
+    +". Antecipa, não prova causa.</p></div></div>";}).join("")
+   :'<p class="small muted">Sem mudança de regime persistente nas classes com ≥14 dias de série.</p>')
+  +"</div></section></div>";
+ h+='<div class="grid2col" style="margin-top:14px"><section class="card"><div class="card-h"><div>'
+  +'<h3>Tempo até o limiar</h3><div class="sub">Faixa por ritmo real, premissa na tela</div></div></div><div class="card-b">'
+  +(tempos.length?tempos.map(function(t){return '<div class="alert"><div class="ai info">'
+    +ic("eye")+'</div><div><h4>'+esc(t.titulo)+"</h4><p>"+esc(t.texto)+"</p></div></div>";}).join("")
+   :'<p class="small muted">Sem base suficiente (estoque/consumo ou ritmo do mês) para estimar prazo sem inventar.</p>')
+  +'</div></section><section class="card"><div class="card-h"><div>'
+  +'<h3>Eficácia das decisões</h3><div class="sub">Ocorrência resolvida × indicador 7d antes/depois · funcionou?</div></div></div><div class="card-b">';
+ try{var ef=eficaciaOcorrenciasDados();
+  h+=ef.temBase?('<p class="small muted" style="margin-bottom:8px">'+ef.resolvidas
+    +" resolvida(s) · "+ef.mediveis+" com melhora medível · "+ef.vencidas+" vencida(s).</p>"
+    +ef.linhas.slice(0,5).map(function(l){return '<div class="alert"><div class="ai '
+      +(l.medivel?"ok":"warn")+'">'+ic(l.medivel?"check":"eye")+'</div><div><h4>'
+      +esc(l.titulo)+"</h4><p>"+esc(l.leitura)
+      +(l.medivel?" — funcionou? Confirme na ocorrência.":" — sem métrica-alvo/janela, não dá para provar.")
+      +"</p></div></div>";}).join("")
+    +'<button class="btn sm" data-nav="ocorrencias" style="margin-top:8px">Abrir ocorrências</button>')
+   :'<p class="small muted">Sem ocorrências registradas para verificar eficácia.</p>';}
+ catch(e){h+='<p class="small muted">Eficácia indisponível agora.</p>';}
+ h+='</div></section></div>';
+ h+='<section class="card" style="margin-top:14px"><div class="card-h"><div>'
+  +'<h3>Revisão semanal narrativa + 1 experimento</h3><div class="sub">Síntese copiável da semana, sem número inventado</div></div>'
+  +'<button class="btn sm" id="btnRevisaoSemanal">'+ic("copy")+"Copiar revisão</button></div>"
+  +'<div class="card-b"><pre style="white-space:pre-wrap;font:inherit;font-size:13.5px;line-height:1.6">'
+  +esc(revisaoSemanalTexto())+"</pre></div></section>";
+ return h;}
+function interpretarPergunta(q){var t=normTxt(q),chips=[];
+ C3.forEach(function(c){if(t.indexOf(normTxt(c))>-1)chips.push("classe: "+c);});
+ TURNOS.forEach(function(x){if(t.indexOf(normTxt(x).replace("º",""))>-1
+   ||t.indexOf(normTxt(x))>-1)chips.push("turno: "+x);});
+ if(/turno b|segundo turno|2o turno/.test(t))chips.push("turno: 2º turno");
+ if(/turno a|primeiro turno|1o turno/.test(t))chips.push("turno: 1º turno");
+ PANELS.forEach(function(p){if(t.indexOf(normTxt(p.curto))>-1)chips.push("setor: "+p.curto);});
+ [["parada","paradas"],["perda","perdas"],["equipamento","equipamento"],
+  ["reprocesso","reprocesso"],["descarte","descartes"],["mes","mês"],
+  ["semana","semana"],["hoje","hoje"],["ontem","ontem"]].forEach(function(par){
+  if(t.indexOf(par[0])>-1)chips.push("tema: "+par[1]);});
+ var vistos={};return chips.filter(function(c){if(vistos[c])return false;vistos[c]=1;return true;});}
 function antecipacaoHtml(){var r=riscosAntecipacao(),radar=radarSilencioso();
  var h='<div class="notice warn" style="background:var(--blue-soft);color:var(--blue)"><strong>Como ler:</strong> '
  +'risco é sinal antecipado a partir de combinações de variáveis, não certeza. Nível vem da força/recorrência do sinal e do tamanho da amostra — sem probabilidade inventada.</div>';
@@ -4338,7 +4553,7 @@ function antecipacaoHtml(){var r=riscosAntecipacao(),radar=radarSilencioso();
  +r.monitorados.map(function(m){return '<div class="sector-row"><div class="sn" style="width:auto;flex:1">'+esc(m.nome)
    +'</div><span class="badge '+(m.ok?"ok":"warn")+'">'+(m.ok?"sem sinal":"sinal ativo")+'</span>'
    +'<div class="small muted" style="width:100%">'+esc(m.detalhe)+"</div></div>";}).join("")
- +"</div></section></div>";return h;}
+ +"</div></section></div>";return h+iaHonestaHtml();}
 /* ---------- Fluxo industrial (gêmeo digital lógico) ---------- */
 function fluxoHtml(){var g=gargaloFluxo();
  var etapas=FLUXO.map(function(id){var p=panelById(id),a=aderDe(rowsPeriodo(id));
@@ -5673,6 +5888,15 @@ function bindPlatform(){bindUsuarios();
  var cf=$("#copilotForm");if(cf)cf.addEventListener("submit",function(ev){ev.preventDefault();
   S.copilotQ=$("#copilotInput").value;S.copilotResp=copiloto(S.copilotQ);render();
   var el=$(".copilot-ans");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});});
+ var brs=$("#btnRevisaoSemanal");
+ if(brs)brs.addEventListener("click",function(){
+  copiarTexto(revisaoSemanalTexto(),"Revisão semanal copiada.");});
+ var bpd=$("#btnPerguntaDispensar");
+ if(bpd)bpd.addEventListener("click",function(){
+  S.perguntaIdx=(S.perguntaIdx||0)+1;render();});
+ $$("[data-cop-chip]").forEach(function(b){b.addEventListener("click",function(){
+  var inp=$("#copilotInput");
+  if(inp){inp.value=(inp.value+" "+b.dataset.copChip.split(": ").pop()).trim();inp.focus();}});});
  $$("[data-feedback]").forEach(function(b){b.addEventListener("click",function(){
   var p=b.dataset.feedback.split("|");salvarFeedback(p[1],p[0]);});});
  $$("[data-occ-from-risk]").forEach(function(b){b.addEventListener("click",function(){

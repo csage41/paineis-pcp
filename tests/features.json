@@ -51,6 +51,12 @@
   "emailLeveTexto",
   "comparativoTexto",
   "narrativaTexto",
-  "dossieTexto"
+  "dossieTexto",
+  "iaHonestaHtml",
+  "explicadorDesvioHtml",
+  "assinaturasParada",
+  "mudancaRegime",
+  "interpretarPergunta",
+  "revisaoSemanalTexto"
  ]
 }
