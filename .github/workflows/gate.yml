@@ -1,0 +1,18 @@
+name: gate-paineis-pcp
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Smoke e regressões
+        run: python3 tests/smoke.py
+      - name: Parser Colar fechamento
+        run: node tests/test_colar_fechamento.js
+      - name: Parser Python
+        run: python3 tests/test_parser_fechamento.py
