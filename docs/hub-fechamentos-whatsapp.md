@@ -1,13 +1,41 @@
-# Hub de fechamentos do WhatsApp — base captura-agnóstica
+# Hub de fechamentos do WhatsApp — colar-e-lançar (rota principal)
 
-Estado: **preparação, nada aplicado no banco, nada construído ou conectado
-ao WhatsApp.** A caixa de entrada, o parser, a validação e o dedupe descritos
-aqui valem para qualquer forma de captura. A forma de captura automática
-segue **pendente de decisão** (ver Rotas de captura).
+Estado em 2026-12-31: **painel "Colar fechamento" construído no app**
+(menu Operação, só administrador). O Junior cola uma ou várias mensagens do
+grupo, o parser reconhece a família do fechamento, confere somas e monta uma
+prévia editável com alertas; ele confirma e os lançamentos entram em
+`lancamentos` no mesmo formato do lançamento manual, com desfazer do lote
+(exclusão lógica). Nenhuma migration nova foi aplicada: dedupe é por chave
+(painel/data/turno/classe) contra os lançamentos existentes e hash do texto
+guardado em `extra.hash`.
 
-Faltam: nome exato do grupo, um exemplo real do formato de postagem dos
-supervisores, aceitação explícita do risco da rota automática restante e
-aprovação para aplicar a migration da caixa de entrada.
+Famílias reconhecidas (regras derivadas de exemplos reais fornecidos pelo
+dono em 2026-12-31; exemplos e dados reais NÃO ficam neste repositório
+público, testes usam fixtures sintéticas em
+`tests/test_colar_fechamento.js`):
+
+- Embalagem de linguiça (+ revisão por turno) → Embalagem/Cozidas, Revisão
+- Pasteurização + túnel de congelamento → Pasteurização/PAS, Congelamento
+- Cozimento → Elaboração/Cozidas (volumes em `extra.campos`)
+- Granel/PAS embutimento e embalagem → Embutimento e Embalagem por classe
+- Embutimento de linguiças/área crua → Embutimento/Cozidas, Cutter, Moedor
+- Granel e embalagem de salsicha → Embutimento/Granel, Embalagem/Granel
+
+Anomalias com impacto viram paradas estruturadas nos painéis de parada
+(Embalagem/Pasteurização) e observação nos demais; campos secundários
+(reprocesso, varredura, sobrepeso, quebra, sobras, batidas, por tipo) vão em
+`extra.campos`. Divergência de soma, meta ausente, % implausível, data futura
+e duplicidade viram alerta visível na prévia — nunca correção silenciosa.
+
+Limites honestos: fechamento fora dessas famílias continua manual; meta que
+não vem no texto entra vazia (aderência não calcula); túnel entra em caixas
+(cxs) no realizado, como postado; o parser Python em `hub/` continua sendo o
+esqueleto sintético da caixa de entrada futura e diverge do parser JS do app
+(que é a fonte da verdade do colar-e-lançar).
+
+A captura automática puxando do grupo segue como evolução futura pendente de
+decisão (ver Rotas de captura abaixo); a caixa de entrada proposta continua
+não aplicada.
 
 ## Problema e restrições
 
