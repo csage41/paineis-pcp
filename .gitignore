@@ -1,0 +1,15 @@
+# Nunca commitar: segredos, backups e exportações com dado real
+.env
+.env.*
+*backup*.json
+*export*.json
+*.csv
+*.xlsx
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+__pycache__/

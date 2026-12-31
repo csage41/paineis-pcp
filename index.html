@@ -1538,7 +1538,7 @@ function renderLogin(err,okMsg){S.screen="login";
  +'<div class="field"><label for="liPass">Senha</label>'
  +'<input id="liPass" type="password" required minlength="6" autocomplete="'+(tab==="entrar"?"current-password":"new-password")+'" placeholder="Mínimo de 6 caracteres"></div>'
  +'<div class="field"><label for="liConvite">Código de convite (opcional)</label>'
- +'<input id="liConvite" type="text" autocomplete="off" placeholder="Ex.: PCP-AB12CD" style="text-transform:uppercase">'
+ +'<input id="liConvite" type="text" autocomplete="off" placeholder="Ex.: PCP-AB12CD34EF" style="text-transform:uppercase">'
  +'<p class="hint">Só para quem foi convidado pelo administrador como consulta. Sem código, a conta fica aguardando vínculo e nenhum dado é exibido.</p></div>'
  +'<button class="btn primary" id="btnAuth" type="submit" style="width:100%;justify-content:center;min-height:50px;font-size:15px">'
  +(tab==="entrar"?"Entrar no programa":"Criar conta e entrar")+"</button></form>"
@@ -1700,7 +1700,7 @@ function semVinculoHtml(){var revogado=S.acesso==="revogado";
  +(S.conviteMsg?'<div class="notice warn">'+esc(S.conviteMsg)+"</div>":"")
  +'<div id="resgateMsg"></div>'
  +'<form id="resgateForm"><div class="field"><label for="rgCodigo">Código de convite</label>'
- +'<input id="rgCodigo" type="text" required autocomplete="off" placeholder="Ex.: PCP-AB12CD" style="text-transform:uppercase">'
+ +'<input id="rgCodigo" type="text" required autocomplete="off" placeholder="Ex.: PCP-AB12CD34EF" style="text-transform:uppercase">'
  +'<p class="hint">O código vale 7 dias e só pode ser usado uma vez. Ao resgatar, você entra como <strong>consulta</strong>: vê dashboards e relatórios, sem lançar, editar ou apagar nada.</p></div>'
  +'<button class="btn primary" type="submit" style="width:100%;justify-content:center;min-height:50px">Resgatar e entrar como consulta</button></form>'
  +'<div class="divider">ou</div>'
@@ -4285,7 +4285,10 @@ function centralInteligenciaHtml(){var rel=relatorioAuto();
  return h;}
 /* ---------- Usuários: admin convida, consulta só vê ---------- */
 function gerarCodigoConvite(){var abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",c="";
- for(var i=0;i<6;i++)c+=abc.charAt(Math.floor(Math.random()*abc.length));
+ var sorteio=new Uint32Array(10);
+ if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(sorteio);
+ else for(var j=0;j<10;j++)sorteio[j]=Math.floor(Math.random()*4294967296);
+ for(var i=0;i<10;i++)c+=abc.charAt(sorteio[i]%abc.length);
  return "PCP-"+c;}
 function copiarTexto(txt,msg){function feito(){toast(msg||("Código copiado: "+txt));}
  if(navigator.clipboard&&navigator.clipboard.writeText)
