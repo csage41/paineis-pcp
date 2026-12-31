@@ -902,7 +902,7 @@ var S={screen:"boot",view:"dashboard",panelId:3,entries:[],skus:[],
  cfg:{aderencia_min:90,reprocesso_max:5,descartes_max:2,validade_dias:7,ritmo_cozidas:0,ritmo_granel:0,ritmo_pas:0},checkMes:"",checkDrill:null,checkMetrica:"kg",
  user:null,supa:lsGet(LS.cfg)||{url:"https://ovrpugujxgeufgvifnpk.supabase.co",key:"sb_publishable_fDFdgJ6JB_FprPmJ9GclQQ_qh2yMnRN"},
  periodo:"mes",groupBy:"dia",loading:false,error:"",page:1,authTab:"entrar",
- filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:"",conviteInfo:null,occView:"quadro",calMes:"",calDia:"",calDir:0,occMoved:"",bases:{sop:[],diarizado:[],realizado:[],estoque_brasil:[],estoque_unidade:[],formulacao:[],consumo_mp:[]},basesErro:"",sopMes:"",diariaMes:"",estBrData:"",estUnSnap:"",formMes:"",formVisao:"mes",formRef:"",rendMes:"",qualFiltro:"",fechMes:"",fechamentos:[],fechErro:"",seqData:"",relExecMes:"",filaOfflineN:0};
+ filters:{busca:"",classe:"",turno:"",de:"",ate:""},dashTab:"executiva",ocorrencias:[],occErro:"",feedback:[],automacoes:null,autoErro:"",lastSync:null,pingMs:null,copilotQ:"",copilotResp:null,sim:{descartes:10,reprocesso:10,estorno:10,embalagem:5},relTipo:"executivo",relTexto:"email",relExcecao:"",relItens:{resultado:1,aderencia:1,desvios:1,perdas:1,anomalias:1,riscos:1,pendencias:1,recomendacoes:1},perfil:null,papel:null,donoId:null,acesso:"",v3Erro:"",simPapel:"",usuarios:[],convites:[],usuariosErro:"",usuariosMsg:"",conviteGerado:"",conviteMsg:"",conviteInfo:null,occView:"quadro",calMes:"",calDia:"",calDir:0,occMoved:"",bases:{sop:[],diarizado:[],realizado:[],estoque_brasil:[],estoque_unidade:[],formulacao:[],consumo_mp:[]},basesErro:"",sopMes:"",diariaMes:"",estBrData:"",estUnSnap:"",formMes:"",formVisao:"mes",formRef:"",rendMes:"",qualFiltro:"",fechMes:"",fechamentos:[],fechErro:"",seqData:"",relExecMes:"",filaOfflineN:0};
 function isLocal(){return S.screen==="local";}
 function localData(){var d=lsGet(LS.local);if(!d||!d.entries)d={entries:[],skus:[],cfg:S.cfg,ocorrencias:[],feedback:[],bases:null,fechamentos:[]};return d;}
 function saveLocal(){var ok=lsSet(LS.local,{entries:S.entries,skus:S.skus,cfg:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[],bases:S.bases||null,fechamentos:S.fechamentos||[]});if(!ok){try{toast("Armazenamento cheio neste aparelho: o modo local não guardou. Exporte um backup.");}catch(e){}}return ok;}
@@ -4824,6 +4824,255 @@ function relatorioPaperHtml(){var tipo=S.relTipo,itens=S.relItens,d=relatorioDad
  h+='<p style="margin-top:22px;font-size:12px;color:#7a8699">Gerado pela plataforma Painéis PCP a partir dos lançamentos reais. '
  +'Hipóteses são rotuladas como hipótese; nenhum número foi estimado sem base.</p></div>';
  return h;}
+
+/* ===== Sala 100 lote B: textos prontos de relatório (só leitura/copiar) ===== */
+function relDesviosOrdenados(d){return d.setores.map(function(x){
+ return{p:x.p,a:x.a,gap:x.a.meta-x.a.real};})
+ .filter(function(x){return x.gap>0;}).sort(function(a,b){return b.gap-a.gap;});}
+function emailLeveTexto(){var d=relatorioDados("diario"),hoje=todayStr();
+ var desvios=d.setores.filter(function(x){return x.a.ader<S.cfg.aderencia_min;});
+ var ader=(d.emb.meta+d.emp.meta)>0?(d.emb.real+d.emp.real)/(d.emb.meta+d.emp.meta)*100:null;
+ var assunto="[PCP] Aderência "+fmtDate(hoje).slice(0,5)+" — "+fmtPct(ader)
+  +" · "+desvios.length+" desvio(s)";
+ var top=agoraTop3()[0];
+ var corpo=["Assunto: "+assunto,"",
+  "Aderência embutimento+embalagem hoje: "+fmtPct(ader)+" ("+fmt(d.emb.real+d.emp.real)
+   +" de "+fmt(d.emb.meta+d.emp.meta)+").",
+  "Embutimento "+fmtPct(d.emb.ader)+" · Embalagem "+fmtPct(d.emp.ader)
+   +" · Carregamentos "+fmtPct(d.car.ader)+".",
+  "Perdas de hoje: "+fmtKg(d.per)+" (descartes "+fmtKg(d.des)
+   +", reprocesso gerado "+fmtKg(d.ger)+", estorno "+fmtKg(d.est)+").",
+  desvios.length?"Desvios abaixo de "+fmtPct(S.cfg.aderencia_min)+": "
+   +desvios.map(function(x){return x.p.curto+" "+fmtPct(x.a.ader);}).join(", ")+"."
+   :"Nenhum setor abaixo de "+fmtPct(S.cfg.aderencia_min)+" hoje.",
+  top?"Maior atenção: "+top.titulo+" — "+(top.evid||""):"Sem alerta crítico agora.",
+  "Confiança do dado: "+confiancaComposta().faixa+" ("+confiancaComposta().motivo+").",
+  "","Detalhe completo no relatório anexo/HTML, se necessário. Corpo leve de propósito: o essencial vai aqui, sem depender de anexo."];
+ return{assunto:assunto,texto:corpo.join("\n")};}
+function pautaTexto(){var d=relatorioDados(S.relTipo),dc=checkDados(mesAtualStr());
+ var linhas=["Pauta — reunião de desvios PCP (30 min, teto de 5 itens)",""];
+ var vencidas=(S.ocorrencias||[]).filter(occVencida);
+ if(vencidas.length){linhas.push("Abertura (5 min) — pendências vencidas:");
+  vencidas.slice(0,5).forEach(function(o){linhas.push("- "+(o.titulo||o.descricao||"ocorrência")
+   +" · prazo "+fmtDate(o.prazo)+(o.responsavel?" · "+o.responsavel:""));});
+  linhas.push("");}
+ var desvios=relDesviosOrdenados(d).slice(0,5);
+ if(!desvios.length)linhas.push("Sem desvio com gap positivo no período: reunião pode ser cancelada ou virar revisão de plano.");
+ desvios.forEach(function(x,i){
+  var pareto=dc.paretoArea[0];
+  linhas.push((i+1)+". "+x.p.curto+" — gap de "+fmt(x.gap)+" (aderência "+fmtPct(x.a.ader)
+   +", realizado "+fmt(x.a.real)+" de "+fmt(x.a.meta)+") · 5 min");
+  linhas.push("   Evidência: maior área de parada do mês: "
+   +(pareto?pareto.k+" ("+fmt(pareto.kg)+" kg, "+pareto.n+" parada(s))":"sem parada atribuída")
+   +". Dono sugerido (confirmar): "+(pareto?pareto.k:"a definir")+".");
+  linhas.push("   Decisão necessária: o que muda, quem faz e até quando? (registrar dono e prazo na hora)");});
+ linhas.push("","Regra: top por gap em kg, não por % — % pune setor pequeno. Dono é sugestão de área, confirmar na reunião.");
+ return linhas.join("\n");}
+function comparativoTexto(){var hoje=todayStr(),mes=hoje.slice(0,7),dia=+hoje.slice(8,10);
+ var mesAnt=mesDesloca(mes,-1);
+ function porClasse(m,ateDia){var out={};
+  C3.forEach(function(c){out[c]={meta:0,real:0};});
+  entriesAtivas().forEach(function(e){if(e.excluido_em||!e.data)return;
+   if(e.data.slice(0,7)!==m||+e.data.slice(8,10)>ateDia)return;
+   var c=fonteCheck(e);if(!c)return;
+   out[c].meta+=e.meta||0;out[c].real+=e.realizado||0;});
+  return out;}
+ var atual=porClasse(mes,dia),ant=porClasse(mesAnt,dia);
+ function total(o){var meta=0,real=0;C3.forEach(function(c){meta+=o[c].meta;real+=o[c].real;});
+  return{meta:meta,real:real,ader:meta>0?real/meta*100:null};}
+ var ta=total(atual),tb=total(ant);
+ var linhas=["Comparativo justo — "+mesLabel(mes)+" até o dia "+dia
+  +" × "+mesLabel(mesAnt)+" até o mesmo dia-do-mês","",
+  "Premissa declarada: mesmo dia-do-mês, sem ajuste de feriado/dia útil (calendário real não está no sistema). Fonte: Cozidas/Granel na Embalagem, PAS no Pasteurizador."];
+ if(!ta.meta||!tb.meta){linhas.push("","Sem base comparável: falta meta lançada em um dos períodos. Não comparar no chute.");
+  return linhas.join("\n");}
+ linhas.push("","Aderência total: "+fmtPct(tb.ader)+" → "+fmtPct(ta.ader)
+  +" ("+((ta.ader-tb.ader)>=0?"+":"")+fmt(ta.ader-tb.ader,1)+" pp) · meta "
+  +fmt(tb.meta)+" → "+fmt(ta.meta)+" · realizado "+fmt(tb.real)+" → "+fmt(ta.real)+".");
+ var mix=0,exec=0;
+ C3.forEach(function(c){var a=atual[c],b=ant[c];
+  var aderA=a.meta>0?a.real/a.meta*100:null,aderB=b.meta>0?b.real/b.meta*100:null;
+  linhas.push("- "+c+": "+fmtPct(aderB)+" → "+fmtPct(aderA)
+   +" (meta "+fmt(b.meta)+" → "+fmt(a.meta)+", realizado "+fmt(b.real)+" → "+fmt(a.real)+")");
+  if(aderA!=null&&aderB!=null){mix+=(a.meta/ta.meta-b.meta/tb.meta)*aderB;
+   exec+=(a.meta/ta.meta)*(aderA-aderB);}});
+ linhas.push("","Decomposição da variação (pp, parcelas somam o total): efeito mix "
+  +fmt(mix,1)+" pp · efeito execução "+fmt(exec,1)+" pp · soma "+fmt(mix+exec,1)+" pp.");
+ linhas.push("Leitura: mix = mudou a participação das classes na meta; execução = cada classe aderiu mais/menos. Não é prova de causa.");
+ return linhas.join("\n");}
+function narrativaTexto(){var mes=mesAtualStr(),dc=checkDados(mes),d=relatorioDados("mensal");
+ var pior=relDesviosOrdenados(d)[0];
+ var linhas=["Narrativa de causa — "+mesLabel(mes),"",
+  "FATO: aderência do Check "+fmtPct(dc.total.ader)+" (realizado "+fmt(dc.total.real)
+   +" de "+fmt(dc.total.meta)+", gap de "+fmt(dc.total.gap)+" kg).",
+  "DECOMPOSIÇÃO: disponibilidade (paradas não planejadas) "+fmt(dc.total.disponibilidade)
+   +" kg · paradas planejadas "+fmt(dc.total.planejada)+" kg · qualidade (descartes+reprocesso gerado+estorno) "
+   +fmt(dc.total.qualidade)+" kg · performance/resíduo "+fmt(dc.total.performance)
+   +" kg. Explicado pela decomposição: "+fmtPct(dc.total.explicadoDecomp)
+   +"; o resto é resíduo explícito, não causa inventada.",
+  "EVIDÊNCIA: maior categoria de parada: "
+   +(dc.paretoCategoria[0]?dc.paretoCategoria[0].k+" ("+fmt(dc.paretoCategoria[0].kg)+" kg, "
+     +dc.paretoCategoria[0].n+"x)":"sem parada atribuída")
+   +"; maior tipo: "+(dc.paretoTipo[0]?dc.paretoTipo[0].k+" ("+fmt(dc.paretoTipo[0].kg)+" kg)":"—")
+   +". Perda calculada por ritmo: "+fmt(dc.total.calculada)+" kg; estimada: "+fmt(dc.total.estimada)+" kg (origem declarada).",
+  "HIPÓTESE (rotulada, confirmar): "+(pior?"o gap concentra em "+pior.p.curto
+   +" ("+fmt(pior.gap)+" de gap) e pode envolver mix/plano além de execução — separar antes de cobrar a operação."
+   :"sem concentração dominante no período."),
+  "","MINHA LEITURA (validar antes de enviar): ",""];
+ return linhas.join("\n");}
+function relSnapshotAtual(){var d=relatorioDados(S.relTipo);
+ return{v:1,ts:new Date().toISOString(),tipo:S.relTipo,
+  emb:d.emb.ader,emp:d.emp.ader,per:d.per,score:d.score.total,
+  riscos:d.riscos.map(function(r){return r.chave;}),
+  occVencidas:(S.ocorrencias||[]).filter(occVencida).map(function(o){return o.id;})};}
+function deltaEnvioTexto(){var snap=lsGet("pcp_rel_snapshot"),atual=relSnapshotAtual();
+ if(!snap)return["O que mudou desde o último envio","",
+  "Primeiro envio neste aparelho: sem snapshot local para comparar, segue o resumo completo.",
+  "","Aderência embutimento "+fmtPct(atual.emb)+" · embalagem "+fmtPct(atual.emp)
+   +" · perdas "+fmtKg(atual.per)+" · score "+atual.score+"/100.",
+  "","Ao copiar, use “Copiar e marcar como enviado (neste aparelho)” para o próximo delta comparar com este retrato.",
+  "Limite honesto: snapshot é local (PC × celular divergem), não prova envio nem destinatário — registro de envio é o item 55, aguardando decisão."].join("\n");
+ var linhas=["O que mudou desde o último envio ("+fmtDataHoraLocal(snap.ts)+", neste aparelho)",""];
+ function delta(nome,a,b,suf,limiar){if(a==null||b==null)return;
+  if(Math.abs(a-b)>=limiar)linhas.push("- "+nome+": "+fmt(b,1)+suf+" → "+fmt(a,1)+suf
+   +" ("+((a-b)>=0?"+":"")+fmt(a-b,1)+suf+")");}
+ delta("Aderência embutimento",atual.emb,snap.emb,"%",1);
+ delta("Aderência embalagem",atual.emp,snap.emp,"%",1);
+ if(snap.per>0&&Math.abs(atual.per-snap.per)/snap.per>=0.05)
+  linhas.push("- Perdas: "+fmtKg(snap.per)+" → "+fmtKg(atual.per)+".");
+ delta("Score de confiabilidade",atual.score,snap.score," pts",3);
+ var novos=atual.riscos.filter(function(k){return snap.riscos.indexOf(k)<0;});
+ var resolvidos=snap.riscos.filter(function(k){return atual.riscos.indexOf(k)<0;});
+ if(novos.length)linhas.push("- Risco(s) novo(s): "+novos.length+" (ver Central de Antecipação).");
+ if(resolvidos.length)linhas.push("- Risco(s) que saíram: "+resolvidos.length+".");
+ if(atual.occVencidas.length!==snap.occVencidas.length)
+  linhas.push("- Ocorrências vencidas: "+snap.occVencidas.length+" → "+atual.occVencidas.length+".");
+ if(linhas.length===2)linhas.push("Nada moveu acima do limiar (aderência ≥1 pp, perdas ≥5%, score ≥3 pts): não reenviar o relatório inteiro.");
+ linhas.push("","Limite: comparação com snapshot local deste aparelho, não prova de entrega.");
+ return linhas.join("\n");}
+function excecaoOpcoes(){var d=relatorioDados(S.relTipo),ops=[];
+ relDesviosOrdenados(d).forEach(function(x){
+  if(x.a.ader<S.cfg.aderencia_min)ops.push({chave:"setor:"+x.p.curto,rotulo:x.p.curto});});
+ var resp={};(S.ocorrencias||[]).filter(occVencida).forEach(function(o){
+  if(o.responsavel)resp[o.responsavel]=1;});
+ Object.keys(resp).forEach(function(r){ops.push({chave:"resp:"+r,rotulo:r});});
+ return ops;}
+function excecaoTexto(chave){var d=relatorioDados(S.relTipo);
+ if(!chave)return"Sem exceção: nenhum setor abaixo de "+fmtPct(S.cfg.aderencia_min)
+  +" e nenhuma ocorrência vencida com responsável. Silêncio é a mensagem certa — nada a enviar, sem ranking.";
+ var linhas=[];
+ if(chave.indexOf("setor:")===0){var nome=chave.slice(6);
+  var x=relDesviosOrdenados(d).filter(function(y){return y.p.curto===nome;})[0];
+  if(!x)return"Sem exceção para "+nome+" no período: nada a enviar.";
+  linhas=["Exceção — "+nome,"",
+   "Aderência "+fmtPct(x.a.ader)+" (realizado "+fmt(x.a.real)+" de "+fmt(x.a.meta)
+    +", gap de "+fmt(x.gap)+"), abaixo do limite de "+fmtPct(S.cfg.aderencia_min)+".",
+   "Ação sugerida: confirmar causa principal (parada/mix/plano) e registrar dono e prazo.",
+   "Prazo sugerido: próxima reunião de desvios.",
+   "","Só a sua fatia, sem comparativo com outros setores."];}
+ else{var resp=chave.slice(5);
+  var occs=(S.ocorrencias||[]).filter(function(o){return occVencida(o)&&o.responsavel===resp;});
+  if(!occs.length)return"Sem exceção para "+resp+": nada a enviar.";
+  linhas=["Exceção — "+resp,""].concat(occs.map(function(o){
+   return"- "+(o.titulo||o.descricao||"ocorrência")+" · prazo "+fmtDate(o.prazo)+" (vencida)"
+    +(o.impacto_kg?" · impacto "+fmt(o.impacto_kg)+" kg":"");}));
+  linhas.push("","Ação sugerida: atualizar status/prazo ou encerrar com evidência. Só a sua fatia, sem ranking.");}
+ return linhas.join("\n");}
+function pedidoDecisaoTexto(){var d=relatorioDados(S.relTipo),r=d.riscos[0];
+ var vencida=(S.ocorrencias||[]).filter(occVencida)[0];
+ var linhas=["Pedido de decisão — PCP ("+fmtDate(todayStr())+")",""];
+ if(r){linhas.push("DECISÃO PEDIDA: "+r.titulo,
+  "EVIDÊNCIA: "+r.evid,
+  "IMPACTO (potencial, base declarada): "+(r.impacto!=null?fmt(r.impacto)+" kg":"não quantificado no sistema")
+   +" · confiança "+confianca(r.n||0)+". Sem dado de custo no sistema: impacto em kg/risco, nunca R$ inventado.",
+  "OPÇÃO A: "+r.recomendacao,
+  "OPÇÃO B: manter como está e aceitar o risco até a próxima revisão.",
+  "RECOMENDAÇÃO: opção A. Prazo sugerido: "+r.prazo+".");}
+ else if(vencida){linhas.push("DECISÃO PEDIDA: destravar ocorrência vencida — "+(vencida.titulo||vencida.descricao||""),
+  "EVIDÊNCIA: prazo "+fmtDate(vencida.prazo)+(vencida.responsavel?", responsável "+vencida.responsavel:"")+".",
+  "OPÇÃO A: novo prazo com dono confirmado. OPÇÃO B: encerrar com justificativa registrada.",
+  "RECOMENDAÇÃO: opção A, com data-limite nesta semana.");}
+ else linhas.push("Sem risco ativo nem ocorrência vencida: nenhum pedido de decisão agora. Não fabricar urgência.");
+ linhas.push("","DATA-LIMITE: ____/____ (preencher antes de enviar)");
+ return linhas.join("\n");}
+function dossieTexto(){var linhas=["Dossiê de resultados — PCP (gerado em "+fmtDate(todayStr())+")","",
+  "Regra: nenhum número sem fonte/período. Campos guiados ficam em branco para completar com fatos próprios."];
+ try{var ef=eficaciaOcorrenciasDados();
+  linhas.push("","EFICÁCIA DE DECISÕES (fonte: ocorrências resolvidas, janela 7d antes/depois — evidência fraca, citar n):",
+   "- Resolvidas: "+ef.resolvidas+" · com melhora medível: "+ef.mediveis
+    +" · abertas: "+ef.abertas+" · vencidas: "+ef.vencidas+".");
+  ef.linhas.filter(function(l){return l.medivel;}).slice(0,5).forEach(function(l){
+   linhas.push("- "+l.titulo+": "+l.leitura+".");});}catch(e){}
+ linhas.push("","SÉRIE MENSAL (fonte: lançamentos embutimento+embalagem):");
+ for(var i=5;i>=0;i--){var mes=mesDesloca(mesAtualStr(),-i);
+  var rows=entriesAtivas().filter(function(e){return !e.excluido_em
+   &&(e.painel===3||e.painel===4)&&e.data&&e.data.slice(0,7)===mes;});
+  var a=aderDe(rows),per=perdasDe(entriesAtivas().filter(function(e){
+   return !e.excluido_em&&e.data&&e.data.slice(0,7)===mes;}));
+  linhas.push("- "+mesLabel(mes)+": aderência "+fmtPct(a.ader)
+   +" ("+fmt(a.real)+" de "+fmt(a.meta)+") · perdas "+fmtKg(per)+".");}
+ linhas.push("","Fechamentos mensais registrados: "+((S.fechamentos||[]).length)
+  +" (fonte: snapshots de fechamento). Score de confiabilidade atual: "
+  +scoreConfiabilidade().total+"/100.",
+  "","TRÊS FATOS DO PCP (completar — problema resolvido, decisão que manteve a fábrica rodando, algo além do cargo):",
+  "1. ","2. ","3. ","",
+  "Limite honesto: acumulação persistente guiada exige gravar estado novo — fica para decisão futura; este dossiê é gerado do sistema na hora, sem cherry-picking escondido: a série mostra todos os meses, bons e ruins.");
+ return linhas.join("\n");}
+function pacoteCapaTexto(){var d=relatorioDados(S.relTipo),dc=checkDados(mesAtualStr());
+ var decisao=d.riscos[0];
+ return["Capa do pacote "+(S.relTipo==="mensal"?"mensal":S.relTipo==="semanal"?"semanal":"do período")
+  +" — PCP ("+fmtDate(todayStr())+")","",
+  "Resultado: embutimento "+fmtPct(d.emb.ader)+" · embalagem "+fmtPct(d.emp.ader)
+   +" · carregamentos "+fmtPct(d.car.ader)+" · perdas "+fmtKg(d.per)+".",
+  "Causa principal (Check do mês): "+(dc.paretoCategoria[0]
+   ?dc.paretoCategoria[0].k+" ("+fmt(dc.paretoCategoria[0].kg)+" kg de perda atribuída)"
+   :"sem parada atribuída no mês")+" · gap explicado "+fmtPct(dc.total.explicado)+".",
+  "Decisão pedida: "+(decisao?decisao.titulo+" — "+decisao.recomendacao+" ("+decisao.prazo+")"
+   :"nenhuma agora."),
+  "Premissas/frescor: números dos lançamentos reais; confiança "+confiancaComposta().faixa
+   +" ("+confiancaComposta().motivo+"). Anexo: relatório completo + executivo de planejamento no mesmo HTML."].join("\n");}
+function relTextoAtual(){var tipo=S.relTexto||"email";
+ if(tipo==="email")return emailLeveTexto();
+ if(tipo==="pauta")return{texto:pautaTexto()};
+ if(tipo==="comparativo")return{texto:comparativoTexto()};
+ if(tipo==="narrativa")return{texto:narrativaTexto()};
+ if(tipo==="delta")return{texto:deltaEnvioTexto()};
+ if(tipo==="excecao")return{texto:excecaoTexto(S.relExcecao||"")};
+ if(tipo==="pacote")return{texto:pacoteCapaTexto()};
+ if(tipo==="decisao")return{texto:pedidoDecisaoTexto()};
+ if(tipo==="dossie")return{texto:dossieTexto()};
+ return emailLeveTexto();}
+function textosProntosHtml(){var tipos=[["email","E-mail leve"],["pauta","Pauta de desvios"],
+  ["comparativo","Comparativo justo"],["narrativa","Narrativa de causa"],
+  ["delta","O que mudou"],["excecao","Exceção por responsável"],
+  ["pacote","Pacote 1 clique"],["decisao","Pedido de decisão"],["dossie","Dossiê p/ aumento"]];
+ var atual=relTextoAtual(),tipo=S.relTexto||"email";
+ var ops=tipo==="excecao"?excecaoOpcoes():[];
+ return '<section class="card" style="margin-bottom:14px"><div class="card-h"><div>'
+  +'<h3>Textos prontos</h3><div class="sub">Prévia editável antes de copiar — montar não é enviar; confira números e destinatário</div></div></div>'
+  +'<div class="card-b"><div class="chips-linha" style="margin:0 0 10px">'
+  +tipos.map(function(t){return '<button type="button" class="chip mini'+(tipo===t[0]?" on":"")
+    +'" data-rel-texto="'+t[0]+'">'+t[1]+"</button>";}).join("")+"</div>"
+  +(tipo==="excecao"?'<div class="chips-linha" style="margin:0 0 10px">'
+    +(ops.length?ops.map(function(o){return '<button type="button" class="chip mini'
+      +((S.relExcecao||"")===o.chave?" on":"")+'" data-rel-excecao="'+esc(o.chave)+'">'
+      +esc(o.rotulo)+"</button>";}).join("")
+     :'<span class="small muted">Nenhuma exceção agora.</span>')+"</div>":"")
+  +'<textarea id="relTextoArea" rows="12" aria-label="Texto pronto editável" '
+  +'style="width:100%;padding:12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--surface);font-size:13.5px;line-height:1.55">'
+  +esc(atual.texto)+"</textarea>"
+  +(tipo==="narrativa"?'<label style="display:flex;gap:9px;align-items:center;margin-top:10px;font-weight:650;font-size:13.5px;min-height:40px;cursor:pointer">'
+    +'<input type="checkbox" id="relNarrativaValidei" style="width:19px;height:19px;accent-color:var(--red)">'
+    +'Validei a narrativa (fato × hipótese) antes de copiar/enviar</label>':"")
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+  +'<button class="btn sm primary" id="btnRelTextoCopiar"'+(tipo==="narrativa"?" disabled":"")+'>'+ic("copy")+"Copiar texto</button>"
+  +(tipo==="email"?'<a class="btn sm" href="mailto:?subject='+encodeURIComponent(atual.assunto||"")
+    +"&body="+encodeURIComponent(atual.texto)+'">Abrir no e-mail</a>'
+    +'<span class="small muted" style="align-self:center">Anexo não vai por mailto: baixe CSV/HTML acima se precisar.</span>':"")
+  +(tipo==="delta"?'<button class="btn sm" id="btnRelSnapshot">Copiar e marcar como enviado (neste aparelho)</button>':"")
+  +(tipo==="pacote"?'<button class="btn sm" id="btnRelPacote">'+ic("download")+"Baixar pacote completo (HTML)</button>":'')
+  +(tipo==="dossie"?'<button class="btn sm" id="btnRelDossie">'+ic("download")+"Baixar dossiê (.txt)</button>":'')
+  +"</div></div></section>";}
 function relatoriosHtml(){var tipos=[["diario","Diário"],["semanal","Semanal"],["mensal","Mensal"],["executivo","Executivo"]];
  return '<div class="tabs" role="tablist">'+tipos.map(function(t){
    return '<button data-rel-tipo="'+t[0]+'" class="'+(S.relTipo===t[0]?"on":"")+'">'+t[1]+"</button>";}).join("")+"</div>"
@@ -4836,7 +5085,7 @@ function relatoriosHtml(){var tipos=[["diario","Diário"],["semanal","Semanal"],
  +'<button class="btn sm primary" id="btnRelPrint">'+ic("report")+"Imprimir / PDF</button></div></div>"
  +'<div class="card-b"><div class="checks">'+REL_ITENS.map(function(x){
    return '<label><input type="checkbox" data-rel-item="'+x[0]+'"'+(S.relItens[x[0]]?" checked":"")+">"+esc(x[1])+"</label>";}).join("")
- +"</div></div></section>"+relatorioPaperHtml();}
+ +"</div></div></section>"+textosProntosHtml()+relatorioPaperHtml();}
 
 /* ---------- Check de Metas ---------- */
 function metricaValor(x,m){return m==="horas"?(x.min||0)/60:m==="freq"?(x.n||0):(x.kg||0);}
@@ -5479,6 +5728,38 @@ function bindPlatform(){bindUsuarios();
   var n=document.querySelector('[data-sim="'+inp.dataset.sim+'"]');if(n)n.focus();});});
  $$("[data-rel-tipo]").forEach(function(b){b.addEventListener("click",function(){
   S.relTipo=b.dataset.relTipo;render();});});
+ $$("[data-rel-texto]").forEach(function(b){b.addEventListener("click",function(){
+  S.relTexto=b.dataset.relTexto;render();});});
+ $$("[data-rel-excecao]").forEach(function(b){b.addEventListener("click",function(){
+  S.relExcecao=b.dataset.relExcecao;render();});});
+ var rtc=$("#btnRelTextoCopiar");
+ if(rtc)rtc.addEventListener("click",function(){
+  var area=$("#relTextoArea");if(area)copiarTexto(area.value,"Texto copiado. Confira antes de enviar.");});
+ var rnv=$("#relNarrativaValidei");
+ if(rnv)rnv.addEventListener("change",function(){
+  var btn=$("#btnRelTextoCopiar");if(btn)btn.disabled=!rnv.checked;});
+ var rsn=$("#btnRelSnapshot");
+ if(rsn)rsn.addEventListener("click",function(){
+  var area=$("#relTextoArea");
+  if(area)copiarTexto(area.value,"Delta copiado e snapshot marcado neste aparelho.");
+  lsSet("pcp_rel_snapshot",relSnapshotAtual());render();});
+ var rpk=$("#btnRelPacote");
+ if(rpk)rpk.addEventListener("click",function(){
+  var mes=mesAtualStr();
+  var html="<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>Pacote PCP</title>"
+   +"<style>body{font-family:Segoe UI,Arial,sans-serif;margin:32px;color:#141a22}table{width:100%;border-collapse:collapse}"
+   +"th,td{padding:7px 9px;border-bottom:1px solid #e2e6ec;text-align:right}th:first-child,td:first-child{text-align:left}"
+   +"h3{border-bottom:2px solid #141a22;padding-bottom:5px}pre{white-space:pre-wrap;font:inherit}</style></head><body>"
+   +"<pre>"+esc(pacoteCapaTexto())+"</pre><hr>"+relatorioPaperHtml()+"<hr>"
+   +(typeof relExecPaperHtml==="function"?relExecPaperHtml(mes):"")
+   +"<p>Premissas: período declarado na capa; números dos lançamentos reais; hipóteses rotuladas.</p></body></html>";
+  download("pacote-pcp-"+S.relTipo+"-"+todayStr()+".html",html,"text/html;charset=utf-8");
+  toast("Pacote baixado em HTML (capa + relatório + executivo).");});
+ var rds=$("#btnRelDossie");
+ if(rds)rds.addEventListener("click",function(){
+  var area=$("#relTextoArea");
+  download("dossie-resultados-pcp-"+todayStr()+".txt",area?area.value:dossieTexto(),
+   "text/plain;charset=utf-8");toast("Dossiê baixado.");});
  $$("[data-rel-item]").forEach(function(c){c.addEventListener("change",function(){
   S.relItens[c.dataset.relItem]=c.checked;render();});});
  var rp=$("#btnRelPrint");if(rp)rp.addEventListener("click",function(){

@@ -46,6 +46,11 @@
   "vereditoHtml",
   "toastAcoes",
   "sugerirClassificacaoParada",
-  "lancamentoContextual"
+  "lancamentoContextual",
+  "textosProntosHtml",
+  "emailLeveTexto",
+  "comparativoTexto",
+  "narrativaTexto",
+  "dossieTexto"
  ]
 }
