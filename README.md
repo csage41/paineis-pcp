@@ -16,7 +16,9 @@ ocorrências, base de SKUs, fechamento mensal e relatórios.
 | `manifest.webmanifest` | Manifesto do PWA (nome, ícones, tema) |
 | `sw.js` | Service worker: cache só da casca; dados do Supabase nunca entram em cache |
 | `icon-192.png` / `icon-512.png` | Ícones do PWA |
-| `docs/banco-e-rls.md` | Modelo de acesso, tabelas e políticas esperadas no Supabase |
+| `docs/banco-e-rls.md` | Modelo de acesso e políticas reais auditadas no Supabase |
+| `supabase/migrations/` | Schema real versionado (baseline exportado em 2026-12-31) |
+| `supabase/propostas/` | Correções de banco propostas e ainda não aplicadas |
 | `supabase/consultas-auditoria.sql` | Consultas somente leitura para auditar RLS/políticas |
 | `tests/smoke.py` | Teste de fumaça: estrutura, segredos e (opcional) leitura anônima |
 
@@ -62,3 +64,17 @@ python3 tests/smoke.py --online   # + leitura anônima nas tabelas (esperado: 0 
 Publicar = push na branch `main` (GitHub Pages serve a raiz do repositório).
 Ao mudar a casca do PWA, atualizar a versão do cache em `sw.js`
 (`paineis-pcp-vAAAAMMDD`) para o aparelho pegar a versão nova.
+
+## Coordenação entre os dois Muses
+
+O projeto é editado por duas contas do Muse (a Nina e a outra conta do Junior).
+Para não atropelar:
+
+1. **GitHub é a fonte da verdade.** O outro Muse tem rotina de melhoria
+   diária: ele salva/publica primeiro e a Nina trabalha sempre em cima do
+   commit mais recente dele. Antes de editar, sincronizar/pull do `main`.
+2. Commits pequenos e descritivos, um assunto por commit.
+3. Nunca os dois alterando o mesmo arquivo ou o banco ao mesmo tempo.
+4. Toda mudança de banco vira migration versionada em `supabase/migrations/`
+   (proposta ainda não aplicada vai em `supabase/propostas/`, marcada).
+5. Quem publicar avisa o Junior com o SHA do commit.

@@ -1,9 +1,9 @@
 # Banco e RLS — Painéis PCP
 
-Documento de referência do que o `index.html` espera do Supabase.
-Levantado a partir do código em 2026-12-31. **Não é o schema real**: as políticas
-vivem só no painel do Supabase e ainda não estão versionadas. O passo seguinte é
-exportar o schema real (ver fim deste documento) e guardar em `supabase/migrations/`.
+Documento de referência do banco. A primeira parte foi levantada do código;
+a seção **Confirmado no banco** traz a auditoria real feita em 2026-12-31
+(somente leitura de metadados) e o schema exportado está em
+`supabase/migrations/20261231000000_baseline_schema_real.sql`.
 
 ## Acesso
 
@@ -63,11 +63,51 @@ Para cada tabela de dados (`lancamentos`, `skus`, `ocorrencias`, `configuracoes`
 a ele. `convites`: só o dono. `auditoria`/`alerta_feedback`: insert com
 `user_id = auth.uid()`, leitura só do dono.
 
-## Auditar e versionar (próximo passo)
+## Confirmado no banco (auditoria real, 2026-12-31)
 
-1. No SQL Editor do Supabase, rodar [`../supabase/consultas-auditoria.sql`](../supabase/consultas-auditoria.sql)
-   (somente leitura) e conferir: RLS ligado em todas as tabelas, políticas por
-   tabela/comando/papel, grants de `anon`, funções `security definer`.
-2. Exportar o schema real e salvar em `supabase/migrations/` neste repositório,
-   para o banco ser reconstruível a partir do Git.
+Método: MCP oficial do Supabase, escopo de projeto e `read_only=true`,
+somente metadados; nenhuma linha de dado foi lida. Não havia migrations
+registradas no projeto.
+
+- **17 tabelas** em `public`, todas com **RLS ligado** (sem `force`): as 10
+  usadas pelo front mais `base_sop`, `base_diarizado`, `base_realizado`,
+  `base_estoque_brasil`, `base_estoque_unidade`, `base_formulacao` e
+  `base_consumo_mp`.
+- Tabelas de dados (`lancamentos`, `skus`, `ocorrencias`, `configuracoes`,
+  `fechamentos_mensais` e as `base_*`): `SELECT` via `fn_pode_ler(user_id)`
+  (dono ou consulta ativa vinculada); `INSERT/UPDATE/DELETE` só
+  `auth.uid() = user_id`. Consulta não escreve. Confirmado.
+- `convites`: tudo só do dono (`auth.uid() = dono_id`). `perfis`: leitura da
+  própria linha ou pelo dono; `UPDATE` do dono sobre vinculados; sem política
+  de `INSERT/DELETE` (só via funções). `auditoria` e `alerta_feedback`: tudo
+  só do próprio usuário.
+- `fn_pode_ler(dono)`: `auth.uid() = dono` ou perfil ativo com
+  `dono_id = dono`. `fn_resgatar_convite`: exige login, convite não usado e
+  não expirado, marca uso único com `for update`. Sem limite de tentativas.
+- Triggers: auditoria em `lancamentos` e `updated_at` em `ocorrencias`.
+
+### Riscos encontrados (correção proposta, ainda não aplicada)
+
+Ver `supabase/propostas/20261231_endurecimento_rls_NAO_APLICADA.sql`:
+
+1. `automacao_execucoes`: `SELECT` para qualquer usuário logado
+   (`auth.uid() is not null`), sem filtro de dono. Como o cadastro é aberto,
+   qualquer conta nova lê o histórico de automações.
+2. `fn_vincular_por_email`: qualquer usuário logado vincula qualquer outro
+   usuário a si e sobrescreve o perfil existente dele (rouba vínculo de
+   consulta de outro dono). Não exige ser administrador.
+3. Funções `security definer` executáveis por `anon`:
+   `fn_consolidacao_diaria` (insere em `automacao_execucoes`),
+   `fn_auditar_lancamento`, `rls_auto_enable`, `fn_pode_ler`,
+   `fn_resgatar_convite` e `fn_vincular_por_email` (estas duas exigem login
+   no corpo). Revogar `execute` de `anon`/`public` onde não é chamado.
+4. Grants de tabela: `anon` e `authenticated` têm todos os privilégios;
+   a única barreira é o RLS. Revogar `anon` é endurecimento barato.
+5. `fn_touch_ocorrencia` sem `search_path` fixo (advisor de segurança).
+
+## Auditar de novo
+
+1. Rodar [`../supabase/consultas-auditoria.sql`](../supabase/consultas-auditoria.sql)
+   ou repetir a auditoria pelo MCP em modo somente leitura.
+2. Toda mudança de banco vira migration nova em `supabase/migrations/`.
 3. Rodar `python3 tests/smoke.py --online` e confirmar 0 linhas sem login.
