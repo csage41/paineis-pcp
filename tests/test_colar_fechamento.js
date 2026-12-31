@@ -187,4 +187,67 @@ ok(r.propostas.length === 0 && r.naoReconhecidas === 1, "não reconhecido");
 ok(cfNum("72.500") === 72500 && cfNum("0,39") === 0.39 && cfNum("4.9%") === 4.9
   && cfNum("85.735,6") === 85735.6 && cfNum("--") === null, "cfNum pt-BR");
 
+// --- correções da auditoria cruzada ---
+// duplicidade dentro do mesmo lote: subsequente desmarcada
+global.S.entries = [];
+const msgPast = "[21/12, 7:00 PM] Supervisor A: *21/12/2026*\n*Pasteurização*\nDia: 10.000 kg\n";
+r = cfInterpretar(msgPast + msgPast.replace("7:00", "7:01"));
+let pasts = r.propostas.filter(x => x.painel === 5);
+ok(pasts.length === 2 && pasts[0].sel === true && pasts[1].sel === false
+  && pasts[1].alertas.some(a => /duplicada neste lote/.test(a)),
+  "duplicado no lote desmarca a subsequente");
+// revalidação no lançamento pega remarcação manual
+pasts[1].sel = true;
+ok(cfRevalidarDuplicidades(pasts).length === 1
+  && cfRevalidarDuplicidades(pasts)[0] === pasts[1],
+  "revalidação barra duplicado remarcado");
+global.S.entries = [{painel: 5, data: "2026-12-21", turno: "1º turno", classe: "PAS"}];
+ok(cfRevalidarDuplicidades([pasts[0]]).length === 1,
+  "revalidação barra duplicado contra lançamento existente");
+global.S.entries = [];
+
+// hash por proposta: turno legítimo não cai junto com o duplicado
+r = cfInterpretar("*21/12/2026*\n*Pasteurização*\nDia: 10.000 kg\nNoite: 8.000 kg");
+let diaP = r.propostas.find(x => x.painel === 5 && x.turno === "1º turno");
+let noiteP = r.propostas.find(x => x.painel === 5 && x.turno === "3º turno");
+ok(diaP && noiteP && diaP.extra.hash !== noiteP.extra.hash,
+  "hash difere entre turnos da mesma mensagem");
+global.S.entries = [{painel: 5, data: "2026-12-21", turno: "1º turno",
+  classe: "PAS", extra: {hash: diaP.extra.hash}}];
+r = cfInterpretar("*21/12/2026*\n*Pasteurização*\nDia: 10.000 kg\nNoite: 8.000 kg");
+diaP = r.propostas.find(x => x.painel === 5 && x.turno === "1º turno");
+noiteP = r.propostas.find(x => x.painel === 5 && x.turno === "3º turno");
+ok(diaP.sel === false && noiteP.sel === true,
+  "só o turno já lançado desmarca; noite legítima fica");
+global.S.entries = [];
+
+// data de calendário inválida e valor negativo bloqueiam
+ok(cfData("31/02/2026", "2026-12-31") === null
+  && cfDataValida("2026-02-31") === false
+  && cfDataValida("2024-02-29") === true
+  && cfDataValida("2026-02-29") === false,
+  "data inválida não vira lançamento");
+r = cfInterpretar("Embalagem de linguiça 31/02/2026\nMeta 70.000\nTotal 60.000");
+p = acha(r.propostas, 4, "Cozidas");
+ok(p && p.data === null && cfProblemasLancamento(p).length > 0,
+  "31/02 na mensagem bloqueia o lançamento");
+ok(cfProblemasLancamento({painel: 4, data: "2026-02-31", realizado: 10})
+    .some(x => /data inválida/.test(x))
+  && cfProblemasLancamento({painel: 4, data: "2026-12-21", realizado: -5})
+    .some(x => /negativo/.test(x)),
+  "validação bloqueia data inválida e realizado negativo");
+
+// client_uuid estável e distinto por proposta
+ok(diaP.clientUuid && noiteP.clientUuid
+  && diaP.clientUuid !== noiteP.clientUuid,
+  "client_uuid próprio por proposta (retentativa reutiliza)");
+
+// desfazer parcial reporta só o confirmado
+let desf = cfDesfazerResultado([{id: "a"}, {id: "b"}, {id: "c"}],
+  [{id: "a", confirmado: true}, {id: "b", confirmado: false},
+   {id: "c", confirmado: true}]);
+ok(desf.desfeitos.length === 2 && desf.restantes.length === 1
+  && desf.restantes[0].id === "b",
+  "desfazer parcial separa confirmado de não confirmado");
+
 console.log("OK - " + n + " verificações do parser Colar fechamento");

@@ -2801,13 +2801,20 @@ var CF_NUM="-?\\d[\\d.]*,?\\d*%?";
 function cfBusca(texto,re){var m=String(texto||"").match(re);return m?cfNum(m[1]):null;}
 function cfHash(s){var h=5381,i;for(i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;
  return "cf"+h.toString(16);}
+function cfDataValida(d){
+ var m=String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return false;
+ var dt=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+ return dt.getUTCFullYear()===+m[1]&&dt.getUTCMonth()===+m[2]-1
+  &&dt.getUTCDate()===+m[3];}
 function cfData(texto,fallback){
  var m=String(texto||"").match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
  if(!m)return fallback||null;
  var ano=m[3]?+m[3]:(fallback?+fallback.slice(0,4):new Date().getFullYear());
  if(ano<100)ano+=2000;
  var d=ano+"-"+pad(+m[2])+"-"+pad(+m[1]);
- return /^\d{4}-\d{2}-\d{2}$/.test(d)&&+m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12?d:(fallback||null);}
+ /* data explícita inválida (31/02) não cai no fallback em silêncio:
+    volta null e a prévia/validação bloqueiam até corrigir */
+ return cfDataValida(d)?d:null;}
 function cfTurno(texto){
  var t=cfNorm(texto);
  if(/\b3\s*[°ºo]?\s*turno\b/.test(t)||/\bnoite\b/.test(t))return "3º turno";
@@ -2860,7 +2867,7 @@ function cfParadas(texto){
   if(/impacto|perda/i.test(ll)&&/\d/.test(ll))fecha();});
  fecha();return out;}
 function cfProposta(base){
- var p=Object.assign({id:uid(),sel:true,meta:null,realizado:null,kg:null,turno:null,
+ var p=Object.assign({id:uid(),clientUuid:uid(),sel:true,meta:null,realizado:null,kg:null,turno:null,
   classe:null,tipo:null,extra:{},observacao:null,paradas:[],alertas:[],
   confianca:"alta",status:"pendente"},base||{});
  p.extra=Object.assign({fonte:"colar_fechamento"},p.extra||{});
@@ -2897,19 +2904,56 @@ function cfDup(p,propostas){
  var ja=S.entries.some(function(x){return !x.excluido_em
   &&(chaveUnicidade(x,panelById(p.painel))===chave
    ||(hash&&x.extra&&x.extra.hash===hash));});
- var noLote=(propostas||[]).filter(function(x){return x!==p
-  &&chaveUnicidade(x,panelById(x.painel))===chave;}).length>0;
+ var lista=propostas||[];
+ var primeira=lista.findIndex(function(x){
+  return chaveUnicidade(x,panelById(x.painel))===chave;});
+ var idx=lista.indexOf(p);
+ var noLote=lista.some(function(x){return x!==p
+  &&chaveUnicidade(x,panelById(x.painel))===chave;});
+ var subsequente=idx>-1&&primeira>-1&&idx>primeira;
  if(ja)p.alertas.push("Já existe lançamento com a mesma chave (painel/data/turno/classe): provável duplicidade.");
- if(noLote)p.alertas.push("Outra proposta deste lote tem a mesma chave: confira se não colou duas vezes.");
- if(ja)p.sel=false;
+ if(subsequente)p.alertas.push("Proposta duplicada neste lote (mesma chave de uma anterior): desmarcada para não lançar duas vezes.");
+ else if(noLote)p.alertas.push("Outra proposta deste lote tem a mesma chave: confira se não colou duas vezes.");
+ if(ja||subsequente)p.sel=false;
  return p;}
+function cfProblemasLancamento(p){
+ var probs=[];
+ if(!p.data)probs.push("sem data");
+ else if(!cfDataValida(p.data))probs.push("data inválida ("+p.data+")");
+ ["meta","realizado","kg"].forEach(function(c){
+  if(p[c]!=null&&p[c]<0)probs.push(c+" negativo");});
+ if(panelById(p.painel).metaReal?p.realizado==null:p.kg==null)
+  probs.push("sem valor");
+ return probs;}
+function cfRevalidarDuplicidades(sel){
+ /* roda de novo na hora de lançar: a prévia é editável e os lançamentos
+    podem ter mudado entre interpretar e lançar */
+ var vistas={},dups=[];
+ (sel||[]).forEach(function(p){
+  var chave=chaveUnicidade(p,panelById(p.painel));
+  var hash=p.extra&&p.extra.hash;
+  var ja=S.entries.some(function(x){return !x.excluido_em
+   &&(chaveUnicidade(x,panelById(p.painel))===chave
+    ||(hash&&x.extra&&x.extra.hash===hash));});
+  if(ja||vistas[chave]||(hash&&vistas["hash:"+hash]))dups.push(p);
+  else{vistas[chave]=true;if(hash)vistas["hash:"+hash]=true;}});
+ return dups;}
+function cfDesfazerResultado(lote,resultados){
+ var confirmados={};
+ (resultados||[]).forEach(function(r){if(r&&r.confirmado)confirmados[r.id]=true;});
+ return{desfeitos:(lote||[]).filter(function(x){return confirmados[x.id];}),
+  restantes:(lote||[]).filter(function(x){return !confirmados[x.id];})};}
 function cfObsAnomalias(paradas){
  if(!paradas||!paradas.length)return null;
  return paradas.map(function(x){return x.motivo||x.tipo;}).join(" · ").slice(0,900);}
 function cfInterpretarMensagem(msg){
  var texto=msg.texto,tn=cfNorm(texto),data=cfData(texto,msg.dataCabecalho);
  var hash=cfHash(cfNorm(texto)),out=[];
- function add(p,ctx){p.data=p.data||data;p.extra.hash=hash;
+ function add(p,ctx){p.data=p.data||data;
+  /* hash por proposta, não por mensagem: turnos/classe diferentes da mesma
+     mensagem não podem derrubar um ao outro como duplicidade */
+  p.extra.hash=cfHash(hash+"|"+p.painel+"|"+(p.data||"")+"|"+(p.turno||"")
+   +"|"+(p.classe||"")+"|"+(p.familia||""));
   if(p.paradas&&p.paradas.length&&!p.observacao)p.observacao=cfObsAnomalias(p.paradas);
   out.push(cfAlertas(p,ctx));}
  var turno=cfTurno(texto);
@@ -2956,7 +3000,7 @@ function cfInterpretarMensagem(msg){
    turno:turno,paradas:cfParadas(texto),extra:{campos:campos}}),
    {somaPartes:(coz||0)+(proc||0)+(ciclo||0),somaTotal:tot});
   return out;}
- /* --- granel/PAS: embutimento e embalagem (Renan/Rosana/Alexandre) --- */
+ /* --- granel/PAS: embutimento e embalagem (famílias em blocos) --- */
  if(/granel|pas\b|embalagem de salsicha/.test(tn)&&!/embalagem de linguica/.test(tn)
   &&!/embutimento de linguicas|area crua/.test(tn)){
   var secoes=cfSecoes(texto,[
@@ -2991,7 +3035,7 @@ function cfInterpretarMensagem(msg){
   blocoEmbut(secoes.granel,"Granel");blocoEmbut(secoes.pas,"PAS");
   blocoEmb(secoes.embGranel,"Granel");blocoEmb(secoes.embPas,"PAS");
   if(!out.length){
-   /* Alexandre: granel solto e/ou embalagem de salsicha */
+   /* formato solto: granel e/ou embalagem de salsicha */
    if(/embalagem de salsicha/.test(tn)){
     var realS=cfBusca(texto,new RegExp("realizado\\s*:\\s*("+CF_NUM+")","i"));
     if(realS!=null)add(cfProposta({painel:4,classe:"Granel",turno:turno||"1º turno",
@@ -3205,10 +3249,19 @@ function cfBind(){
   if(!guardEscrita())return;cfLerPrevia();
   var sel=CF.propostas.filter(function(p){return p.sel&&p.status!=="lancado";});
   if(!sel.length)return;
-  var invalidas=sel.filter(function(p){return !p.data
-   ||(panelById(p.painel).metaReal?p.realizado==null:p.kg==null);});
+  var invalidas=sel.map(function(p){return{p:p,probs:cfProblemasLancamento(p)};})
+   .filter(function(x){return x.probs.length;});
   if(invalidas.length){$("#cfResultado").innerHTML='<div class="notice bad" role="alert">'
-   +invalidas.length+' lançamento(s) sem data ou sem valor. Corrija na prévia ou desmarque.</div>';return;}
+   +invalidas.length+' lançamento(s) bloqueado(s): '
+   +invalidas.map(function(x){return esc(x.p.familia||panelById(x.p.painel).nome)
+     +" ("+esc(x.probs.join(", "))+")";}).join("; ")
+   +'. Corrija na prévia ou desmarque.</div>';return;}
+  var dups=cfRevalidarDuplicidades(sel);
+  if(dups.length){dups.forEach(function(p){p.sel=false;});
+   CF.resultadoHtml='<div class="notice bad" role="alert">'+dups.length
+    +' proposta(s) duplicada(s) foram desmarcadas na revalidação do lançamento '
+    +'(mesma chave/hash de lançamento existente ou de outra proposta do lote). '
+    +'Confira a prévia e lance de novo.</div>';render();return;}
   confirmDialog("Lançar "+sel.length+" fechamento(s)?",
    sel.map(function(p){return (p.familia||panelById(p.painel).nome)+" · "+fmtDate(p.data)
     +(p.turno?" · "+p.turno:"");}).join("; ")
@@ -3219,19 +3272,37 @@ function cfBind(){
   if(!guardEscrita())return;var lote=(CF.ultimoLote||[]).slice();
   confirmDialog("Desfazer o último lote?","Os "+lote.length
    +" lançamento(s) saem das telas (exclusão lógica, histórico preservado).",function(){
-   var ids=lote.map(function(x){return x.id;});
-   var apply=function(){
+   var apply=function(desfeitos,restantes){
+    var ids=desfeitos.map(function(x){return x.id;});
     S.entries=S.entries.filter(function(e){return ids.indexOf(e.id)<0;});
     CF.propostas.forEach(function(p){if(ids.indexOf(p.lancamentoId)>-1){p.status="pendente";p.lancamentoId=null;}});
-    CF.ultimoLote=[];CF.resultadoHtml='<div class="notice">Lote desfeito.</div>';
+    CF.ultimoLote=restantes;
+    CF.resultadoHtml=restantes.length
+     ?'<div class="notice warn" role="alert">Desfazer parcial: '+desfeitos.length
+       +' de '+lote.length+' lançamento(s) desfeito(s); '+restantes.length
+       +' não foi(ram) confirmado(s) pelo banco e continua(m) lançado(s). '
+       +'Confira nos painéis antes de tentar de novo.</div>'
+     :'<div class="notice">Lote desfeito.</div>';
     if(isLocal())saveLocal();render();};
-   if(isLocal())apply();
-   else Promise.all(ids.map(function(id){
-     return rest("lancamentos","id=eq."+id,{method:"PATCH",
-      body:{excluido_em:new Date().toISOString()}});}))
-    .then(function(){audit("desfazer_lote_colar_fechamento",ids.length+" lancamentos");apply();})
-    .catch(function(e){toast("Não desfez: "+e.message);});});});}
+   if(isLocal())apply(lote,[]);
+   else Promise.all(lote.map(function(x){
+     return rest("lancamentos","id=eq."+x.id,{method:"PATCH",
+      headers:{Prefer:"return=representation"},
+      body:{excluido_em:new Date().toISOString()}})
+      .then(function(rows){return{id:x.id,
+       confirmado:Array.isArray(rows)&&rows.length>0};})
+      .catch(function(e){return{id:x.id,confirmado:false,erro:e.message};});}))
+    .then(function(resultados){
+     var r=cfDesfazerResultado(lote,resultados);
+     if(r.desfeitos.length)
+      audit("desfazer_lote_colar_fechamento",r.desfeitos.length+" de "+lote.length+" lancamentos");
+     apply(r.desfeitos,r.restantes);});});});}
 function cfLancarLote(sel){
+ var dups=cfRevalidarDuplicidades(sel);
+ if(dups.length){dups.forEach(function(p){p.sel=false;});
+  CF.resultadoHtml='<div class="notice bad" role="alert">'+dups.length
+   +' proposta(s) duplicada(s) foram desmarcadas na revalidação do lançamento. '
+   +'Confira a prévia e lance de novo.</div>';render();return;}
  var btn=$("#cfLancar");if(btn){btn.disabled=true;btn.textContent="Lançando…";}
  var entries=sel.map(function(p){
   var pars=p.paradas||[];
@@ -3246,7 +3317,10 @@ function cfLancarLote(sel){
    categoria_parada:maior?maior.categoria:null,
    tipo_parada:maior?(maior.tipo||null):null,
    perda_kg:pars.length?pars.reduce(function(a,x){return a+(x.perda_kg||0);},0):null,
-   client_uuid:uid(),justificativa:"Colar fechamento: "+(p.familia||"")};});
+   /* client_uuid estável por proposta: retentativa após erro de rede
+      reutiliza o mesmo identificador e o índice único barra duplicar */
+   client_uuid:p.clientUuid||(p.clientUuid=uid()),
+   justificativa:"Colar fechamento: "+(p.familia||"")};});
  var done=function(savedRows){
   savedRows.forEach(function(row,i){
    sel[i].status="lancado";sel[i].lancamentoId=row.id;S.entries.unshift(row);});
@@ -3258,8 +3332,10 @@ function cfLancarLote(sel){
   toast(savedRows.length+" fechamento(s) lançado(s).");render();};
  var fail=function(e){
   sel.forEach(function(p){p.status="erro";});
-  CF.resultadoHtml='<div class="notice bad" role="alert">Não lançou: '+esc(e.message)
-   +'. Nada foi gravado neste lote; confira a conexão e tente de novo.</div>';render();};
+  CF.resultadoHtml='<div class="notice bad" role="alert">Não confirmou o lançamento: '
+   +esc(e.message)+'. Pode ter gravado e a resposta se perdido; confira nos '
+   +'painéis antes de tentar de novo. A retentativa usa o mesmo identificador '
+   +'por proposta, então não duplica o que já entrou.</div>';render();};
  if(isLocal()){
   done(entries.map(function(e){return Object.assign(
    {id:uid(),created_at:new Date().toISOString()},e);}));return;}
