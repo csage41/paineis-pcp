@@ -82,6 +82,27 @@ def main():
           "colar-e-lançar (rota principal)" in hub_txt
           and "Colar fechamento" in hub_txt)
 
+    # Escritório PCP 2027-01-01: Central do Dia + Manual (10 melhorias).
+    check("central do dia: teste das funções puras existe",
+          (ROOT / "tests" / "test_central_dia.js").exists())
+    check("central do dia: nav Inteligência tem o item",
+          '["central_dia","Central do Dia PCP","pulse"]' in html)
+    check("manual: nav Sistema tem o item (visível p/ consulta)",
+          '["manual","Como usar (manual)","eye"]' in html)
+    check("central do dia: snapshot da diarização é botão do admin",
+          "Registrar snapshot da diarização" in html
+          and "pcp_diarizacao_snapshot" in html)
+    check("central do dia: proveniência registrada na Importação Master",
+          "cdRegistrarProvenienciaMaster(resultado)" in html)
+    check("central do dia: manifesto gerado na exportação Excel/CSV",
+          html.count("cdRegistrarManifesto({") >= 3
+          and "Manifesto da exportação" in html)
+    check("acessibilidade: focus trap genérico armado",
+          "cdArmarFocusTrap()" in html and "cdTrapKeydown" in html)
+    check("proposta snapshot diarização existe e é NÃO APLICADA",
+          (ROOT / "supabase" / "propostas"
+           / "20270101_snapshot_diarizacao_NAO_APLICADA.sql").exists())
+
     coord_doc = ROOT / "docs" / "COORDENACAO.md"
     check("docs/COORDENACAO.md existe", coord_doc.exists())
     coord_txt = coord_doc.read_text(errors="ignore") if coord_doc.exists() else ""

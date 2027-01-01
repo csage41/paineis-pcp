@@ -29,7 +29,9 @@
   "fechamento",
   "rel_exec",
   "sequencia",
-  "config"
+  "config",
+  "central_dia",
+  "manual"
  ],
  "funcoes": [
   "cfInterpretar",
@@ -61,6 +63,20 @@
   "pcpLeiturasHtml",
   "corCategoriaParada",
   "excecoesIndexHtml",
-  "aplicarRotaHash"
+  "aplicarRotaHash",
+  "centralDiaHtml",
+  "manualHtml",
+  "bindCentralDia",
+  "cdSimulacao",
+  "cdHeatmapDados",
+  "cdChurnDiarizacao",
+  "cdCoberturaPerdas",
+  "cdVidaUtilLote",
+  "cdAuditoriaLancamentos",
+  "cdHashConferencia",
+  "cdRegistrarProvenienciaMaster",
+  "cdRegistrarManifesto",
+  "cdRegistrarSnapshotDiarizacao",
+  "cdArmarFocusTrap"
  ]
 }
