@@ -91,7 +91,8 @@
   "palFiltrar",
   "palRealce",
   "alternarDensidade",
-  "proximaDensidade"
+  "proximaDensidade",
+  "ligarDelegacaoShell"
  ],
  "marcadores": [
   "Seus mais usados",
@@ -102,6 +103,8 @@
   "sem acento também acha",
   "Recentes",
   "Densidade: compacta",
-  "data-density"
+  "data-density",
+  "preconnect",
+  "aria-busy"
  ]
 }
