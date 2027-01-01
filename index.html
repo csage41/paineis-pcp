@@ -2161,6 +2161,52 @@ function sugerirClassificacaoParada(txt){var t=normTxt(txt);if(!t)return null;
  if(melhor)melhor.duracao_min=extrairDuracaoTexto(txt);
  return melhor;}
 
+/* Noite 31/12 (empresa Nina): 3 leituras PCP novas, só leitura.
+   1) Fora do plano x plano sem producao (dia x SKU, bases): separa
+      "fabrica nao fez" de "PCP nao planejou / fez outra coisa".
+   2) Horizonte diarizado: ate quando o plano existe + buracos em 14d.
+   3) Nivelamento da carga diarizada por classe (kg a mover). */
+function foraDoPlanoDados(){var hoje=todayStr(),ini=addDays(hoje,-27),ontem=addDays(hoje,-1);
+ var mapa={},diasReal={};
+ (bases().realizado||[]).forEach(function(x){if(x.data>=ini&&x.data<=ontem)diasReal[x.data]=1;});
+ (bases().diarizado||[]).forEach(function(x){if(x.data<ini||x.data>ontem||!diasReal[x.data])return;
+  var k=x.data+"|"+normCode(x.codigo_item);
+  (mapa[k]=mapa[k]||{diar:0,real:0}).diar+=Number(x.kg||0);});
+ (bases().realizado||[]).forEach(function(x){if(x.data<ini||x.data>ontem)return;
+  var k=x.data+"|"+normCode(x.codigo_item);
+  (mapa[k]=mapa[k]||{diar:0,real:0}).real+=Number(x.kg||0);});
+ var fora=0,semProd=0,totalReal=0,n=0;
+ Object.keys(mapa).forEach(function(k){var v=mapa[k];n++;totalReal+=v.real;
+  if(v.diar===0&&v.real>0)fora+=v.real;
+  if(v.diar>0&&v.real===0)semProd+=v.diar;});
+ return{fora:fora,semProd:semProd,totalReal:totalReal,n:n,dias:Object.keys(diasReal).length};}
+function horizonteDiarizadoDados(){var hoje=todayStr(),porDia={};
+ (bases().diarizado||[]).forEach(function(x){if(x.data>=hoje)
+  porDia[x.data]=(porDia[x.data]||0)+Number(x.kg||0);});
+ var datas=Object.keys(porDia).sort();
+ if(!datas.length)return{temBase:false};
+ var ultimo=datas[datas.length-1],buracos=[];
+ for(var i=0;i<14;i++){var d=addDays(hoje,i);if(d<=ultimo&&!porDia[d])buracos.push(d);}
+ var kg14=0,dias14=0;
+ for(var j=0;j<14;j++){var dj=addDays(hoje,j);
+  if(porDia[dj]){kg14+=porDia[dj];dias14++;}}
+ return{temBase:true,ultimo:ultimo,
+  visibilidade:Math.round((parseDate(ultimo)-parseDate(hoje))/864e5)+1,
+  buracos:buracos,kgDia14:dias14?kg14/dias14:null,dias14:dias14};}
+function nivelamentoCargaDados(){var hoje=todayStr(),fim=addDays(hoje,6),porClasse={};
+ (bases().diarizado||[]).forEach(function(x){if(x.data<hoje||x.data>fim)return;
+  var c=classeSkuTorre(x.codigo_item);
+  porClasse[c]=porClasse[c]||{};porClasse[c][x.data]=(porClasse[c][x.data]||0)+Number(x.kg||0);});
+ return Object.keys(porClasse).map(function(c){
+  var dias=Object.keys(porClasse[c]).sort(),vals=dias.map(function(d){return porClasse[c][d];});
+  if(vals.length<3)return null;
+  var media=vals.reduce(function(a,v){return a+v;},0)/vals.length;
+  var mover=vals.reduce(function(a,v){return a+Math.max(0,v-media);},0);
+  var pico=Math.max.apply(null,vals);
+  return{classe:c,dias:vals.length,media:media,pico:pico,mover:mover,
+   picoMedia:media>0?pico/media:null};}).filter(Boolean)
+  .sort(function(a,b){return b.mover-a.mover;});}
+
 function pcpLeiturasHtml(){var hoje=todayStr(),ini=addDays(hoje,-27),linhas=[];
  /* 72 OEE-like honesto por turno */
  TURNOS.forEach(function(turno){var meta=0,real=0,naoPlan=0,plan=0,qual=0,calc=0,est=0;
@@ -2255,6 +2301,29 @@ function pcpLeiturasHtml(){var hoje=todayStr(),ini=addDays(hoje,-27),linhas=[];
    (alertas.length?alertas.join(" · ")+" — divergência >2% (tolerância provisória): gap pode ser plano, não operação."
     :"metas entre etapas dentro de 2% (tolerância provisória) ou sem base nas três fontes.")
    +(repetidas?" Selo: "+repetidas+" meta(s) de hoje repetida(s) de ontem — conferir se o plano mudou.":"")]);}catch(e){}
+ /* noite: fora do plano, horizonte e nivelamento */
+ try{var fp=foraDoPlanoDados();
+  if(fp.n&&fp.dias>=3)linhas.push(["Fora do plano × plano sem produção (28d)",
+   "produção sem diarização "+fmtKg(fp.fora)
+   +(fp.totalReal>0?" ("+fmtPct(fp.fora/fp.totalReal*100)+" do realizado)":"")
+   +" · diarizado sem produção "+fmtKg(fp.semProd)
+   +" · dia×SKU fechado, só dias com realizado importado ("+fp.dias
+   +" dia(s)) — falta de importação não vira culpa da fábrica"]);}catch(e){}
+ try{var hz=horizonteDiarizadoDados();
+  if(hz.temBase)linhas.push(["Horizonte diarizado",
+   "plano existe até "+fmtDate(hz.ultimo)+" ("+hz.visibilidade
+   +" dia(s) de visibilidade)"
+   +(hz.buracos.length?" · sem diarização em "+hz.buracos.slice(0,4).map(fmtDate).join(", ")
+     +(hz.buracos.length>4?" e mais "+(hz.buracos.length-4):"")
+     +" nos próximos 14 dias (conferir: pode ser folga programada)":" · próximos 14 dias todos diarizados")
+   +(hz.kgDia14?" · carga média "+fmt(hz.kgDia14)+" kg/dia diarizado":"")]);
+  else linhas.push(["Horizonte diarizado","sem diarização futura importada: capacidade, MRP e FEFO ficam cegos — importar a diarização."]);}catch(e){}
+ try{var nv=nivelamentoCargaDados();
+  nv.slice(0,3).forEach(function(x){
+   if(x.mover>0)linhas.push(["Nivelamento · "+x.classe+" (7d)",
+    "média "+fmt(x.media)+" kg/dia · pico "+fmt(x.pico)+" kg ("+fmt(x.picoMedia,1)
+    +"× a média) · mover ≈"+fmtKg(x.mover)
+    +" dos dias acima da média nivela a classe (qual SKU mover: validade/setup mandam, ver Sequenciamento)"]);});}catch(e){}
  if(!linhas.length)return"";
  return '<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer;padding:14px 16px;font-weight:800">'
   +'Leituras PCP — fluxo e metas <span class="muted small">(OEE-like, backlog, propagação, acúmulo e reconciliação · só leitura)</span></summary>'
