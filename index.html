@@ -613,6 +613,27 @@ main.content.view-in{animation:fadeUp .18s var(--ease-out)}
 .kbd-hint{font-size:11.5px;color:var(--ink3);font-weight:650}
 @media print{@page{size:A4;margin:12mm}.rel-exec{font-size:11.5px}.rel-exec h3{margin:11px 0 4px}}
 @media(max-width:640px){.seq-row{grid-template-columns:30px 1fr}.seq-row .seq-kg{grid-column:2}}
+
+/* ===== Central do Dia + acessibilidade (2027-01-01) ===== */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn,.btn.sm,.chip,.seg button,.tabs button,.nav-item,.menu-pop button,
+.ask-row button,.side-search{min-height:44px}
+.icon-btn{width:44px;height:44px;min-width:44px;min-height:44px}
+input[type=range]{min-height:44px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.heat28{border-collapse:separate;border-spacing:3px;min-width:760px}
+.heat28 th,.heat28 td{text-align:center;padding:4px 2px}
+.heat28-d{font-size:10.5px;color:var(--ink3);font-weight:700;white-space:nowrap}
+.heat28-classe{text-align:left!important;min-width:110px;font-size:13.5px}
+.heat28-c{width:30px;height:34px;border-radius:8px;font-weight:800;font-size:15px;border:1.5px solid var(--line2)}
+.heat28-ok{background:var(--green-soft);color:var(--green)}
+.heat28-warn{background:var(--amber-soft);color:var(--amber)}
+.heat28-bad{background:var(--bad-soft);color:var(--bad)}
+.heat28-sem-base{background:var(--surface2);color:var(--ink3)}
+.manual-item{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.manual-item:last-child{border-bottom:0}
+.manual-lista{margin-left:18px;display:grid;gap:7px;font-size:14px;color:var(--ink2)}
 </style>
 
 </head>
@@ -1125,8 +1146,15 @@ function entriesCsv(rows){var head=["Painel","Data","Semana ISO","Mês","Ano","T
    .map(function(v){return'"'+String(v).replace(/"/g,'""')+'"';}).join(";");});
  return[head.join(";")].concat(lines).join("\r\n");}
 function exportCsv(rows,name){if(!rows.length){toast("Nada para exportar neste filtro.");return;}
- download(name||("paineis-pcp-"+todayStr()+".csv"),entriesCsv(rows));
- audit("exportar_csv",rows.length+" registros");toast(rows.length+" registro(s) exportado(s) em CSV.");}
+ var arquivo=name||("paineis-pcp-"+todayStr()+".csv"),csv=entriesCsv(rows);
+ download(arquivo,csv);
+ cdRegistrarManifesto({arquivo:arquivo,escopo:"CSV de lançamentos ("+arquivo+")",
+  geradoEm:new Date().toISOString(),autor:cdAutorAtual(),
+  contagens:{"Lançamentos":rows.length},hash:cdHashConferencia(csv),
+  baseHash:"conteúdo CSV exportado (sem BOM)"});
+ audit("exportar_csv",rows.length+" registros");
+ toastAcoes(rows.length+" registro(s) exportado(s) em CSV.",
+  [{label:"Baixar manifesto",fn:cdBaixarManifesto}]);}
 function exportBackup(){if(!guardEscrita())return;download("backup-paineis-pcp-"+todayStr()+".json",
  JSON.stringify({versao:1,exportado_em:new Date().toISOString(),origem:isLocal()?"local":"nuvem",
  lancamentos:S.entries,skus:S.skus,configuracoes:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[]},null,2),"application/json;charset=utf-8");
@@ -1336,10 +1364,17 @@ function exportExcelCheck(){var mes=S.checkMes||mesAtualStr();
  var r=mesRange(mes);
  var rows=S.entries.filter(function(e){return painelAtivo(e.painel)&&!e.excluido_em&&inRange(e,r);});
  var sheets=[sheetCheck(mes,S.entries),sheetParadas(rows)];
+ var bytesCheck=gerarXlsx(sheets);
  downloadBlob("check-de-metas-"+mes+".xlsx",
-  new Blob([gerarXlsx(sheets)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  new Blob([bytesCheck],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+ cdRegistrarManifesto({arquivo:"check-de-metas-"+mes+".xlsx",
+  escopo:"Excel do Check de Metas de "+mesLabel(mes)+" (Check + Paradas)",
+  geradoEm:new Date().toISOString(),autor:cdAutorAtual(),
+  contagens:{"Lançamentos no mês":rows.length,"Abas":sheets.length},
+  hash:cdHashBytes(bytesCheck),baseHash:"bytes do .xlsx gerado"});
  audit("exportar_check_excel",mes);
- toast("Excel do Check gerado: "+mesLabel(mes)+" (Check + Paradas).");}
+ toastAcoes("Excel do Check gerado: "+mesLabel(mes)+" (Check + Paradas).",
+  [{label:"Baixar manifesto",fn:cdBaixarManifesto}]);}
 
 function montarPlanilhasExcel(rows,occs,escopoLabel){
  rows=rows.filter(function(e){return painelAtivo(e.painel)&&!e.excluido_em;})
@@ -1484,8 +1519,15 @@ function exportExcel(escopo){
   downloadBlob("paineis-pcp-"+todayStr()+".xlsx",
    new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   var n=rows.filter(function(e){return painelAtivo(e.painel)&&!e.excluido_em;}).length;
+  cdRegistrarManifesto({arquivo:"paineis-pcp-"+todayStr()+".xlsx",
+   escopo:"Excel — "+label,geradoEm:new Date().toISOString(),
+   autor:cdAutorAtual(),
+   contagens:{"Lançamentos":n,"Abas":sheets.length,
+    "Ocorrências":(occs||[]).filter(function(o){return !o.excluido_em;}).length},
+   hash:cdHashBytes(bytes),baseHash:"bytes do .xlsx gerado"});
   audit("exportar_excel",n+" lançamentos · "+label);
-  toast("Excel gerado: "+n+" lançamento(s) em "+sheets.length+" abas ("+label.toLowerCase()+").");
+  toastAcoes("Excel gerado: "+n+" lançamento(s) em "+sheets.length+" abas ("+label.toLowerCase()+").",
+   [{label:"Baixar manifesto",fn:cdBaixarManifesto}]);
  }).catch(function(e){toast("Não gerou o Excel: "+e.message);});}
 /* ---------- gráficos SVG ---------- */
 function sparkline(vals,color,baseline){var v=vals.filter(function(x){return x!=null&&isFinite(x);});
@@ -1670,7 +1712,7 @@ function enterLocal(){var d=localData();S.entries=d.entries||[];S.skus=d.skus||[
 function logout(){if(!isLocal()){supaFetch("/auth/v1/logout",{method:"POST"}).catch(function(){});
   lsSet(LS.sess,null);S.user=null;}
  /* aparelho compartilhado: nada do usuário anterior fica para o próximo */
- ["pcp_rel_snapshot","pcp_cf_rascunho","pcp_share"].forEach(function(k){lsSet(k,null);});
+ ["pcp_rel_snapshot","pcp_cf_rascunho","pcp_share","pcp_diarizacao_snapshot","pcp_master_proveniencia","pcp_export_manifesto"].forEach(function(k){lsSet(k,null);});
  S.entries=[];S.skus=[];S.ocorrencias=[];S.feedback=[];S.bases={sop:[],diarizado:[],realizado:[],estoque_brasil:[],estoque_unidade:[],formulacao:[],consumo_mp:[]};S.basesErro="";S.perfil=null;S.papel=null;
  S.donoId=null;S.acesso="";S.simPapel="";S.usuarios=[];S.convites=[];S.conviteGerado="";S.conviteInfo=null;
  renderLogin("","Você saiu. Até logo.");}
@@ -1682,12 +1724,12 @@ var NAV_SECOES=[
    ["formulacao","Desvio de Formulação","sliders"],["rendimento","Rendimento","pulse"],
    ["sequencia","Sequenciamento Sugerido","list"],["rel_exec","Relatório Executivo","report"],
    ["fechamento","Fechamento Mensal","lock"],["import_master","Importação Master","upload"]]},
- {titulo:"Inteligência",itens:[["torre","Torre de Controle PCP","chart"],["excelencia","Excelência PCP","pulse"],["inteligencia","Central de Inteligência","brain"],
+ {titulo:"Inteligência",itens:[["central_dia","Central do Dia PCP","pulse"],["torre","Torre de Controle PCP","chart"],["excelencia","Excelência PCP","pulse"],["inteligencia","Central de Inteligência","brain"],
    ["antecipacao","Central de Antecipação","radar"]]},
  {titulo:"Gestão",itens:[["check","Check de Metas","check"],["qualidade","Qualidade de Dado","shield"],["calendario","Calendário de Lançamentos","calendar"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
  {titulo:"Sistema",itens:[["usuarios","Usuários","users"],["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
-   ["backlog","Backlog Inteligente","list"],["skus","Base de SKUs","tag"],["config","Configurações","settings"]]}];
+   ["backlog","Backlog Inteligente","list"],["skus","Base de SKUs","tag"],["manual","Como usar (manual)","eye"],["config","Configurações","settings"]]}];
 var GRUPOS=["Processo","Qualidade e perdas","Estoque e logística"];
 function feitosHoje(){var hoje=todayStr(),m={};
  S.entries.forEach(function(e){if(e.data===hoje&&painelAtivo(e.painel))m[e.painel]=1;});return m;}
@@ -1713,6 +1755,8 @@ function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação 
  excelencia:["Excelência PCP","ABC×XYZ, projeção de fechamento, gargalo por etapa, perdas, confiabilidade, reprocesso, eficácia, rastreabilidade, frescor e rotina do dia"],
  torre:["Torre de Controle PCP","Reconciliação, coerência do plano, backlog, capacidade, MRP, FEFO, balanço, viés e excesso — leituras com premissa declarada"],
  inteligencia:["Central de Inteligência Industrial","Relatório, 5 camadas e copiloto de PCP"],
+ central_dia:["Central do Dia PCP","Cenário sem gravar, estabilidade 28d, churn, cobertura de perdas, vida útil, auditoria e proveniência"],
+ manual:["Como usar","Guia rápido das áreas e dicionário de indicadores — para administrador e consulta"],
  antecipacao:["Central de Antecipação","Riscos antes de virarem problema"],
  check:["Check de Metas","Paradas por classe, categoria e tipo · Cozidas/Granel na Embalagem, PAS no Pasteurizador"],
  calendario:["Calendário de Lançamentos","Completude do mês: quantos dos 14 painéis têm lançamento por dia"],
@@ -1821,6 +1865,8 @@ function render(){closeOverlays();
  else if(S.view==="torre")body=torreHtml();
  else if(S.view==="excelencia")body=excelenciaHtml();
  else if(S.view==="inteligencia")body=centralInteligenciaHtml();
+ else if(S.view==="central_dia")body=centralDiaHtml();
+ else if(S.view==="manual")body=manualHtml();
  else if(S.view==="skus")body=skusHtml();
  else if(S.view==="usuarios")body=usuariosHtml();
  else if(S.view==="sop")body=sopHtml();
@@ -1856,7 +1902,7 @@ function render(){closeOverlays();
   if(location.hash!==hash)history.replaceState(null,"",hash);}catch(e){}
  $("#app").innerHTML='<div class="shell">'+sideHtml()
   +'<div class="main">'+topbarHtml()+'<main class="content'+(trocouView?" view-in":"")+'">'+aviso+body+"</main></div></div>"+bottomNavHtml();
- bindShell();bindView();bindPlatform();bindPlanejamento();bindEscritorio();bindExcelencia();
+ bindShell();bindView();bindPlatform();bindPlanejamento();bindEscritorio();bindExcelencia();bindCentralDia();cdRestaurarFocoPosRender();
  if(trocouView)animaKpis();
  var bm=$("#btnMenu");if(bm&&window.innerWidth<=900)bm.style.display="grid";}
 function bindShell(){
@@ -1889,12 +1935,21 @@ function bindShell(){
 }
 function gotoPanel(id){S.view="painel";S.panelId=id;S.page=1;
  S.filters={busca:"",classe:"",turno:"",de:"",ate:""};render();window.scrollTo(0,0);}
-function openSide(){var s=$("#side");if(s)s.classList.add("open");$("#scrim").classList.add("open");
- $("#scrim").onclick=closeOverlays;}
+function openSide(){var s=$("#side");
+ if(document.activeElement&&document.activeElement!==document.body){
+  CD_FOCO.anterior=document.activeElement;
+  CD_FOCO.info=cdInfoFoco(document.activeElement);}
+ if(s)s.classList.add("open");$("#scrim").classList.add("open");
+ $("#scrim").onclick=closeOverlays;
+ var primeiro=s?cdFocaveis(s)[0]:null;
+ if(primeiro)primeiro.focus();}
 function toggleTheme(){var cur=document.documentElement.dataset.theme==="dark"?"light":"dark";
  document.documentElement.dataset.theme=cur;lsSet(LS.theme,cur);render();}
-function closeOverlays(){$("#overlay").innerHTML="";var sc=$("#scrim");sc.classList.remove("open");sc.onclick=null;
- var s=$("#side");if(s)s.classList.remove("open");}
+function closeOverlays(){var ov=$("#overlay"),s=$("#side");
+ var estavaAberto=!!((ov&&ov.innerHTML)||(s&&s.classList.contains("open")));
+ if(ov)ov.innerHTML="";var sc=$("#scrim");sc.classList.remove("open");sc.onclick=null;
+ if(s)s.classList.remove("open");
+ cdDevolverFoco(estavaAberto);}
 function salaControleHtml(){if(!temLancamentos())return dashboardHtml();
  var corpo=S.dashTab==="gerencial"?gerencialHtml():S.dashTab==="analitica"?analiticaHtml()
   :S.dashTab==="diretoria"?diretoriaHtml():scoreHtml()+dashboardHtml();
@@ -1919,13 +1974,15 @@ function deltaPct(atual,anterior){if(atual==null||anterior==null||anterior===0)r
  return (atual-anterior)/Math.abs(anterior)*100;}
 
 /* ===== Sala de especialistas 31/12: leituras honestas e atalhos (só leitura) ===== */
-var APP_VERSAO="2026-12-31 sala-sem-risco";
-function frescorChipHtml(){if(isLocal())return '<span class="badge" title="Modo local">local · '+APP_VERSAO+'</span>';
+var APP_VERSAO="2027-01-01 central-do-dia";
+function frescorChipHtml(){var prov=typeof cdProvenienciaAtual==="function"?cdProvenienciaAtual():null;
+ var provTxt=prov?" · última Importação Master neste aparelho: "+fmtDataHoraLocal(prov.registrado_em)+" ("+prov.total+" reg., "+prov.hash+")":"";
+ if(isLocal())return '<span class="badge" title="Modo local'+esc(provTxt)+'">local · '+APP_VERSAO+'</span>';
  if(!S.lastSync)return '<span class="badge warn">sem sync nesta sessão</span>';
  var min=Math.round((Date.now()-S.lastSync)/60000);
  var txt=min<1?"sync agora":"sync há "+min+" min";
  var velho=min>30||S.filaOfflineN>0;
- return '<span class="badge'+(velho?" warn":"")+'" title="Versão '+APP_VERSAO+(S.filaOfflineN?" · "+S.filaOfflineN+" na fila offline":"")+'">'+txt+(S.filaOfflineN?" · fila "+S.filaOfflineN:"")+'</span>';}
+ return '<span class="badge'+(velho?" warn":"")+'" title="Versão '+APP_VERSAO+(S.filaOfflineN?" · "+S.filaOfflineN+" na fila offline":"")+esc(provTxt)+'">'+txt+(S.filaOfflineN?" · fila "+S.filaOfflineN:"")+'</span>';}
 function badgeExcecaoNav(view){try{
  if(view==="ocorrencias"){var hoje=todayStr();var v=(S.ocorrencias||[]).filter(function(o){return o.prazo&&o.prazo<hoje&&o.status!=="resolvida"&&o.status!=="encerrada";}).length;
   return v?' <span class="badge bad" title="Ocorrências vencidas">'+v+'</span>':"";}
@@ -3137,9 +3194,17 @@ function cfDataValida(d){
 function cfData(texto,fallback){
  var m=String(texto||"").match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
  if(!m)return fallback||null;
- var ano=m[3]?+m[3]:(fallback?+fallback.slice(0,4):new Date().getFullYear());
+ /* ano omitido vem do fallback (cabecalho) ou de todayStr() — nunca do
+    relogio cru do sistema, que em janeiro jogava dezembro p/ o ano novo */
+ var ref=fallback||todayStr();
+ var ano=m[3]?+m[3]:+ref.slice(0,4);
  if(ano<100)ano+=2000;
  var d=ano+"-"+pad(+m[2])+"-"+pad(+m[1]);
+ /* sem ano e muito a frente da referencia (ex.: 20/12 colado em janeiro):
+    e o dezembro passado, nao o futuro */
+ if(!m[3]&&cfDataValida(d)&&d>ref){
+  var difDias=(Date.parse(d+"T12:00:00")-Date.parse(ref+"T12:00:00"))/864e5;
+  if(difDias>180)d=(ano-1)+"-"+pad(+m[2])+"-"+pad(+m[1]);}
  /* data explícita inválida (31/02) não cai no fallback em silêncio:
     volta null e a prévia/validação bloqueiam até corrigir */
  return cfDataValida(d)?d:null;}
@@ -3464,7 +3529,7 @@ function cfDividirMensagens(texto){
  if(!hits.length)return[{texto:texto.trim(),autor:null,dataCabecalho:null}];
  return hits.map(function(h,i){
   return{texto:texto.slice(h.fim,i+1<hits.length?hits[i+1].ini:texto.length).trim(),
-   autor:h.autor,dataCabecalho:cfData(h.data,null)};})
+   autor:h.autor,dataCabecalho:cfData(h.data,todayStr())};})
   .filter(function(x){return x.texto;});}
 function cfInterpretar(texto){
  var msgs=cfDividirMensagens(texto),propostas=[],naoReconhecidas=0;
@@ -3859,6 +3924,8 @@ function openPalette(){
   {label:"Torre de Controle PCP (reconciliação, backlog, capacidade, MRP)",hint:"inteligência",icon:"chart",fn:function(){S.view="torre";render();}},
   {label:"Excelência PCP (ABC×XYZ, gargalo, projeção, rotina do dia)",hint:"inteligência",icon:"pulse",fn:function(){S.view="excelencia";render();}},
   {label:"Inteligência e alertas",hint:"visão",icon:"brain",fn:function(){S.view="inteligencia";render();}},
+  {label:"Central do Dia PCP (cenário, heatmap, churn, auditoria)",hint:"inteligência",icon:"pulse",fn:function(){S.view="central_dia";render();}},
+  {label:"Como usar (manual e dicionário de indicadores)",hint:"sistema",icon:"eye",fn:function(){S.view="manual";render();}},
   {label:"Base de SKUs",hint:"visão",icon:"tag",fn:function(){S.view="skus";render();}},
   {label:"Configurações",hint:"visão",icon:"settings",fn:function(){S.view="config";render();}},
   {label:"Sala de Controle",hint:"operação",icon:"dash",fn:function(){S.view="dashboard";render();}},
@@ -6236,8 +6303,9 @@ function aggAder(rows,planFn,realFn){var plan=0,real=0,abs=0;
 function fmtBRL(v){if(v==null||!isFinite(v))return"—";
  return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
 function estadoAderAbs(a){if(a==null)return"neu";if(a>=95)return"ok";if(a>=90)return"warn";return"bad";}
-function badgeAder(a){if(a==null)return'<span class="badge neu">sem base</span>';
- return'<span class="badge '+estadoAderAbs(a)+'">'+fmtPct(a)+"</span>";}
+function badgeAder(a){if(a==null)return'<span class="badge neu">· sem base</span>';
+ var st=estadoAderAbs(a),sim=st==="ok"?"✓ ":st==="warn"?"! ":"× ";
+ return'<span class="badge '+st+'">'+sim+fmtPct(a)+"</span>";}
 function mesesDasBases(chaves){var m={};
  chaves.forEach(function(k){(bases()[k]||[]).forEach(function(r){
   var mes=r.mes||(r.data?String(r.data).slice(0,7):null)||
@@ -6483,7 +6551,7 @@ function estoqueBrasilHtml(){var d=estoqueBrasilDados(S.estBrData);S.estBrData=d
     {t:"Posição",r:1},{t:"Ideal",r:1},{t:"Ruptura/folga",r:1},{t:"Cobertura",r:1},
     {t:"Dias até romper",r:1},{t:"Ritmo (fonte · amostra)",r:1},{t:"Data estimada",r:1},{t:"Situação"}],
    d.rows.map(function(r){var st=r.ruptura<0?"bad":(r.cobertura!=null&&r.cobertura<90?"warn":"ok");
-    var rot=r.ruptura<0?"ruptura":st==="warn"?"atenção":"coberto";
+    var rot=r.ruptura<0?"× ruptura":st==="warn"?"! atenção":"✓ coberto";
     return'<tr><td class="num">'+esc(r.codigo)+"</td><td>"+esc(r.info.nome)+"</td><td>"
      +esc(r.info.familia)+'</td><td class="r num">'+fmt(r.produzido)
      +'</td><td class="r num">'+fmt(r.transito)+'</td><td class="r num"><strong>'+fmt(r.posicao)
@@ -6560,9 +6628,9 @@ function estoqueUnidadeHtml(){var d=estoqueUnidadeDados(S.estUnSnap);S.estUnSnap
    "SKU sem realizado importado nos últimos 30 dias")
   +"</div>";
  h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>FEFO — vence primeiro, sai primeiro</h3>'
-  +'<div class="sub">Kg em risco = peso − ritmo de realizado × dias até vencer (amostra declarada)</div></div></div><div class="card-b">'
+  +'<div class="sub">Kg em risco = peso − ritmo de realizado × dias até vencer (amostra declarada) · vida útil consumida = (hoje − produção) ÷ (validade − produção), com símbolo ✓ ! × ·</div></div></div><div class="card-b">'
   +tabelaPlan([{t:"Local"},{t:"Cód."},{t:"Item"},{t:"Produção",r:1},{t:"Validade",r:1},
-    {t:"Dias",r:1},{t:"Peso (kg)",r:1},{t:"Ritmo (kg/dia)",r:1},{t:"Kg em risco",r:1},{t:"Observação"}],
+    {t:"Dias",r:1},{t:"Vida útil consumida",r:1},{t:"Peso (kg)",r:1},{t:"Ritmo (kg/dia)",r:1},{t:"Kg em risco",r:1},{t:"Observação"}],
    d.rows.map(function(r){var st=r.dias==null?"neu":r.dias<0?"bad":
      (r.risco!=null&&r.risco>0?"warn":r.dias<=S.cfg.validade_dias?"warn":"ok");
     return"<tr><td>"+esc(r.local)+'</td><td class="num">'+esc(r.codigo)+"</td><td>"
@@ -6570,7 +6638,15 @@ function estoqueUnidadeHtml(){var d=estoqueUnidadeDados(S.estUnSnap);S.estUnSnap
      +'</td><td class="r num">'+(r.validade?fmtDate(r.validade):"—")
      +'</td><td class="r"><span class="badge '+st+'">'
      +(r.dias==null?"sem validade":r.dias<0?"vencido há "+(-r.dias)+"d":r.dias+"d")
-     +'</span></td><td class="r num">'+fmt(r.peso)+'</td><td class="r num">'
+     +'</span></td><td class="r">'+(function(){var v=cdVidaUtilLote(
+       {producao:r.producao,validade:r.validade,peso:r.peso},todayStr());
+       if(v.pct==null||v.problemas.length)
+        return '<span class="badge neu" title="'+esc(v.problemas.join("; "))
+         +'">'+v.simbolo+" "+esc(v.problemas[0]||"sem base")+"</span>";
+       var stV=v.faixa==="ok"?"ok":v.faixa==="atencao"?"warn":"bad";
+       return '<span class="badge '+stV+'">'+v.simbolo+" "+fmtPct(v.pct)
+        +"</span>";})()
+     +'</td><td class="r num">'+fmt(r.peso)+'</td><td class="r num">'
      +(r.ritmo?fmt(r.ritmo.kgDia)+' <span class="muted">(n='+r.ritmo.amostra+"d)</span>":"sem ritmo")
      +'</td><td class="r num" style="font-weight:800;color:'
      +(r.risco>0?"var(--bad)":"inherit")+'">'
@@ -7136,6 +7212,9 @@ function doImportMaster(){if(!guardEscrita()||!MASTER_PREV)return;
  var total=Object.keys(resultado).reduce(function(a,k){
   return a+resultado[k].validos.length;},0);
  var concluir=function(){
+  cdRegistrarProvenienciaMaster(resultado);
+  if(resultado.diarizado&&resultado.diarizado.validos.length)
+   cdRegistrarSnapshotDiarizacao("importacao_master",true);
   audit("importacao_master",total+" registros · "+
    Object.keys(resultado).map(function(k){
     return k+":"+resultado[k].validos.length;}).join(", "));
@@ -7179,7 +7258,8 @@ function masterHtml(){
   +"</select></div>"
   +'<textarea class="paste" id="masterPaste" placeholder="Cole aqui com a primeira linha de cabeçalho igual à do modelo (Ctrl+V)."></textarea>'
   +"</div></section>"
-  +'<div id="masterPreview">'+previewMasterHtml()+"</div>";}
+  +'<div id="masterPreview">'+previewMasterHtml()+"</div>"
+  +cdProvenienciaCardHtml();}
 function lerArquivoMaster(f){
  if(!f)return;
  f.arrayBuffer().then(function(buf){return lerXlsx(buf);})
@@ -8919,6 +8999,871 @@ function bindEscritorio(){
  if(sq)sq.addEventListener("change",function(){
   S.seqData=sq.value;render();});
 }
+
+/* ===== Escritório PCP 2027-01-01: Central do Dia + Manual =====
+   10 melhorias aprovadas pelo CEO + correção caça-erros do Colar (cfData).
+   Sem mudar metas, fórmulas validadas nem permissões; Desvio de
+   Formulação intocado. Consulta não escreve: snapshot/proveniência/
+   manifesto são registros locais deste aparelho, só o admin registra
+   snapshot e importa; simulação não grava nada. */
+
+/* ---------- central do dia: funções puras (testáveis) ---------- */
+function cdHashConferencia(texto){
+ /* FNV-1a 32 bits sobre os bytes UTF-8 do texto. É hash de CONFERÊNCIA
+    (detectar troca/corrupção acidental), não criptográfico nem assinatura. */
+ var s=String(texto==null?"":texto),h=0x811c9dc5,i,c;
+ function byte(b){h^=b;h=Math.imul(h,0x01000193)>>>0;}
+ for(i=0;i<s.length;i++){c=s.charCodeAt(i);
+  if(c<0x80)byte(c);
+  else if(c<0x800){byte(0xc0|(c>>6));byte(0x80|(c&0x3f));}
+  else if(c>=0xd800&&c<=0xdbff&&i+1<s.length){
+   var c2=s.charCodeAt(i+1);
+   if(c2>=0xdc00&&c2<=0xdfff){var cp=0x10000+((c-0xd800)<<10)+(c2-0xdc00);i++;
+    byte(0xf0|(cp>>18));byte(0x80|((cp>>12)&0x3f));
+    byte(0x80|((cp>>6)&0x3f));byte(0x80|(cp&0x3f));}
+   else{byte(0xe0|(c>>12));byte(0x80|((c>>6)&0x3f));byte(0x80|(c&0x3f));}}
+  else{byte(0xe0|(c>>12));byte(0x80|((c>>6)&0x3f));byte(0x80|(c&0x3f));}}
+ return "fnv1a32:"+("0000000"+h.toString(16)).slice(-8);}
+function cdHashBytes(bytes){
+ /* Mesmo FNV-1a 32, sobre bytes (ex.: o .xlsx gerado). Conferência apenas. */
+ var h=0x811c9dc5,i;
+ for(i=0;i<(bytes?bytes.length:0);i++){h^=bytes[i]&0xff;h=Math.imul(h,0x01000193)>>>0;}
+ return "fnv1a32:"+("0000000"+h.toString(16)).slice(-8);}
+function cdCanonico(v){
+ /* JSON canônico: chaves ordenadas, para o hash não depender da ordem
+    em que os objetos foram montados. */
+ if(v==null||typeof v!=="object")return JSON.stringify(v==null?null:v);
+ if(Array.isArray(v))return "["+v.map(cdCanonico).join(",")+"]";
+ return "{"+Object.keys(v).sort().map(function(k){
+  return JSON.stringify(k)+":"+cdCanonico(v[k]);}).join(",")+"}";}
+function cdSimulacao(p){
+ /* Cenário "e se?" sobre a fonte oficial do Check. Não grava: só projeta.
+    p: {real, metaAteHoje, metaProj, ritmoBaseKgDia, diasRestantes,
+        extraKgDia, ritmoPct, minutosEvitadosDia, ritmoKgHora}
+    ganho/dia = extra + ritmoBase×ritmoPct% + (minutos/60)×ritmoKgHora. */
+ p=p||{};
+ var dias=Math.max(0,Number(p.diasRestantes)||0);
+ var ritmoBase=p.ritmoBaseKgDia==null?null:Number(p.ritmoBaseKgDia);
+ var real=Number(p.real)||0;
+ var ganhoExtra=Number(p.extraKgDia)||0;
+ var ganhoRitmo=ritmoBase==null?null:ritmoBase*(Number(p.ritmoPct)||0)/100;
+ var ganhoParada=((Number(p.minutosEvitadosDia)||0)/60)*(Number(p.ritmoKgHora)||0);
+ var ganhoDia=ganhoRitmo==null?null:ganhoExtra+ganhoRitmo+ganhoParada;
+ var projBase=ritmoBase==null?null:real+ritmoBase*dias;
+ var proj=ganhoDia==null?null:real+(ritmoBase+ganhoDia)*dias;
+ var metaProj=p.metaProj==null?null:Number(p.metaProj);
+ return{semBase:ritmoBase==null,diasRestantes:dias,ritmoBaseKgDia:ritmoBase,
+  ganhoExtraDia:ganhoExtra,ganhoRitmoDia:ganhoRitmo,ganhoParadaDia:ganhoParada,
+  ganhoDia:ganhoDia,ganhoTotal:ganhoDia==null?null:ganhoDia*dias,
+  projecaoBase:projBase,projecao:proj,
+  aderAtual:p.metaAteHoje>0?real/Number(p.metaAteHoje)*100:null,
+  aderProjBase:projBase!=null&&metaProj>0?projBase/metaProj*100:null,
+  aderProj:proj!=null&&metaProj>0?proj/metaProj*100:null,
+  gapProj:proj!=null&&metaProj!=null?metaProj-proj:null,
+  ritmoSimuladoDia:ganhoDia==null?null:ritmoBase+ganhoDia};}
+function cdSimboloAderencia(ader,limiar){
+ /* Semáforo nunca só por cor: símbolo + estado nomeado. */
+ var lim=limiar==null?90:Number(limiar);
+ if(ader==null||!isFinite(ader))return{simbolo:"·",estado:"sem-base",rotulo:"sem base"};
+ if(ader>=lim)return{simbolo:"✓",estado:"ok",rotulo:"dentro do limite"};
+ if(ader>=lim-10)return{simbolo:"!",estado:"warn",rotulo:"atenção"};
+ return{simbolo:"×",estado:"bad",rotulo:"abaixo do limite"};}
+function cdFonteOficial(e){
+ if(!e||e.excluido_em)return null;
+ if(e.painel===4&&(e.classe==="Cozidas"||e.classe==="Granel"))return e.classe;
+ if(e.painel===5&&e.classe==="PAS")return "PAS";
+ return null;}
+function cdHeatmapDados(entries,dias,limiar){
+ /* Aderência diária por classe na fonte oficial (Embalagem p/ Cozidas e
+    Granel, Pasteurizador p/ PAS). Dia sem lançamento ou sem meta = "·"
+    (sem base), nunca 0%. */
+ var classes=["Cozidas","Granel","PAS"];
+ return classes.map(function(classe){
+  var celulas=(dias||[]).map(function(data){
+   var rows=(entries||[]).filter(function(e){
+    return cdFonteOficial(e)===classe&&e.data===data;});
+   var meta=rows.reduce(function(a,e){return a+(Number(e.meta)||0);},0);
+   var real=rows.reduce(function(a,e){return a+(Number(e.realizado)||0);},0);
+   var tem=rows.length>0;
+   var ader=tem&&meta>0?real/meta*100:null;
+   var s=cdSimboloAderencia(ader,limiar);
+   return{data:data,tem:tem,meta:tem?meta:null,real:tem?real:null,
+    ader:ader,simbolo:s.simbolo,estado:s.estado,rotulo:s.rotulo};});
+  return{classe:classe,celulas:celulas,
+   diasOk:celulas.filter(function(c){return c.estado==="ok";}).length,
+   diasAtencao:celulas.filter(function(c){return c.estado==="warn";}).length,
+   diasCritico:celulas.filter(function(c){return c.estado==="bad";}).length,
+   diasSemBase:celulas.filter(function(c){return c.estado==="sem-base";}).length};});}
+function cdMapaDiarizacao(itens){
+ var m={};
+ (itens||[]).forEach(function(r){
+  if(!r||!r.data||r.codigo_item==null)return;
+  var k=r.data+"|"+String(r.codigo_item);
+  if(!m[k])m[k]={data:r.data,codigo_item:String(r.codigo_item),kg:0};
+  m[k].kg+=Number(r.kg)||0;});
+ return m;}
+function cdChurnDiarizacao(anterior,atual){
+ /* churn% = Σ|Δkg| ÷ Σkg do snapshot anterior (chaves data|código).
+    Novo/removido conta o kg inteiro no |Δ|; sem anterior, churn é null. */
+ var a=cdMapaDiarizacao(anterior),b=cdMapaDiarizacao(atual);
+ var chaves={},k;
+ Object.keys(a).forEach(function(x){chaves[x]=1;});
+ Object.keys(b).forEach(function(x){chaves[x]=1;});
+ var somaA=0,somaB=0,somaAbs=0,mudancas=[],skus={},diasM={};
+ Object.keys(a).forEach(function(x){somaA+=a[x].kg;});
+ Object.keys(b).forEach(function(x){somaB+=b[x].kg;});
+ Object.keys(chaves).forEach(function(x){
+  var va=a[x]?a[x].kg:null,vb=b[x]?b[x].kg:null;
+  var delta=(vb||0)-(va||0);
+  if(delta===0)return;
+  somaAbs+=Math.abs(delta);
+  var ref=b[x]||a[x];skus[ref.codigo_item]=1;diasM[ref.data]=1;
+  mudancas.push({data:ref.data,codigo_item:ref.codigo_item,
+   anterior:va,atual:vb,delta:delta,
+   tipo:va==null?"novo":vb==null?"removido":"alterado"});});
+ mudancas.sort(function(x,y){return Math.abs(y.delta)-Math.abs(x.delta);});
+ return{somaAnterior:somaA,somaAtual:somaB,deltaKg:somaB-somaA,
+  somaAbsDelta:somaAbs,churnPct:somaA>0?somaAbs/somaA*100:null,
+  chavesAlteradas:mudancas.length,
+  novos:mudancas.filter(function(m){return m.tipo==="novo";}).length,
+  removidos:mudancas.filter(function(m){return m.tipo==="removido";}).length,
+  alterados:mudancas.filter(function(m){return m.tipo==="alterado";}).length,
+  skusAlterados:Object.keys(skus).length,
+  diasAlterados:Object.keys(diasM).length,mudancas:mudancas};}
+function cdCoberturaPerdas(entries,hoje){
+ /* Últimos 7 dias COM produção na fonte oficial (realizado > 0). Para cada
+    classe × painel de perda, dia com produção e sem lançamento de perda é
+    "não declarado" — nunca zero. Lançamento com kg 0 conta como declarado
+    (zero declarado é diferente de silêncio). Estorno não tem classe PAS
+    (o painel usa Cozidas/Granel/Salsicha): marcado não aplicável. */
+ var prod={},datasSet={};
+ (entries||[]).forEach(function(e){
+  var c=cdFonteOficial(e);
+  if(c&&Number(e.realizado)>0&&(!hoje||e.data<=hoje)){
+   prod[c+"|"+e.data]=1;datasSet[e.data]=1;}});
+ var datas=Object.keys(datasSet).sort().slice(-7);
+ var paineis=[{chave:"descartes",rotulo:"Descartes",painel:14},
+  {chave:"reprocesso_gerado",rotulo:"Reprocesso gerado",painel:13},
+  {chave:"estorno",rotulo:"Estorno",painel:16}];
+ function declarado(painel,classe,data){
+  return (entries||[]).some(function(e){
+   return !e.excluido_em&&e.painel===painel&&e.classe===classe&&e.data===data
+    &&(painel!==13||e.tipo==="Geração");});}
+ var linhas=[],totDen=0,totDec=0;
+ ["Cozidas","Granel","PAS"].forEach(function(classe){
+  var diasProd=datas.filter(function(d){return prod[classe+"|"+d];});
+  paineis.forEach(function(p){
+   var aplicavel=!(p.painel===16&&classe==="PAS");
+   var naoDecl=aplicavel?diasProd.filter(function(d){
+    return !declarado(p.painel,classe,d);}):[];
+   var dec=aplicavel?diasProd.length-naoDecl.length:0;
+   if(aplicavel){totDen+=diasProd.length;totDec+=dec;}
+   linhas.push({classe:classe,chave:p.chave,rotulo:p.rotulo,painel:p.painel,
+    aplicavel:aplicavel,diasComProducao:diasProd.length,declarados:dec,
+    naoDeclarados:naoDecl,
+    coberturaPct:aplicavel&&diasProd.length?dec/diasProd.length*100:null});});});
+ return{datas:datas,linhas:linhas,
+  coberturaGeralPct:totDen?totDec/totDen*100:null,
+  totalDiasClassePainel:totDen,totalDeclarados:totDec};}
+function cdDiasEntre(a,b){
+ function ms(s){var m=String(s||"").slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null;}
+ var x=ms(a),y=ms(b);
+ return x==null||y==null?null:Math.round((y-x)/864e5);}
+function cdVidaUtilLote(lote,hoje){
+ /* % de vida útil consumida = (hoje − produção) ÷ (validade − produção).
+    Sem produção/validade ou datas incoerentes: nomeia o problema, sem %. */
+ lote=lote||{};
+ var problemas=[];
+ if(!lote.producao)problemas.push("sem data de produção");
+ if(!lote.validade)problemas.push("sem data de validade");
+ var total=cdDiasEntre(lote.producao,lote.validade);
+ var gasto=cdDiasEntre(lote.producao,hoje);
+ var restantes=cdDiasEntre(hoje,lote.validade);
+ if(total!=null&&total<=0)problemas.push("validade não é posterior à produção");
+ if(gasto!=null&&gasto<0)problemas.push("produção no futuro");
+ var pct=total>0&&gasto!=null?gasto/total*100:null;
+ var faixa="sem-datas",simbolo="·";
+ if(pct!=null&&!problemas.length){
+  if(restantes<0){faixa="vencido";simbolo="×";}
+  else if(pct>=90){faixa="critica";simbolo="×";}
+  else if(pct>=75){faixa="atencao";simbolo="!";}
+  else{faixa="ok";simbolo="✓";}}
+ else if(problemas.length&&lote.producao&&lote.validade){faixa="incoerente";simbolo="!";}
+ return{pct:pct,diasTotal:total,diasGastos:gasto,diasRestantes:restantes,
+  faixa:faixa,simbolo:simbolo,problemas:problemas,
+  peso:lote.peso==null?null:Number(lote.peso)};}
+function cdAuditoriaLancamentos(entries,fechamentos,opts){
+ /* Flags: criado tardio (created_at > data + N dias), editado tardio
+    (updated_at − created_at > H horas) e pós-fechamento (criado/editado
+    depois do fechamento vigente do mês da data). Autor só se o campo
+    existir no lançamento — nunca inventado. */
+ opts=opts||{};
+ var diasTardio=opts.diasCriacaoTardia==null?2:Number(opts.diasCriacaoTardia);
+ var horasEdicao=opts.horasEdicaoTardia==null?48:Number(opts.horasEdicaoTardia);
+ var fechPorMes={};
+ (fechamentos||[]).slice().sort(function(a,b){
+  return String(a.created_at||"").localeCompare(String(b.created_at||""));})
+  .forEach(function(f){if(f&&f.mes)fechPorMes[f.mes]=f;});
+ var itens=[],semCampos=0;
+ (entries||[]).forEach(function(e){
+  if(!e||e.excluido_em)return;
+  var criado=e.created_at||null,atualizado=e.updated_at||null;
+  if(!criado&&!atualizado){semCampos++;return;}
+  var flags=[];
+  if(criado&&e.data){
+   var d=cdDiasEntre(e.data,String(criado).slice(0,10));
+   if(d!=null&&d>diasTardio)flags.push("criado_tardio");}
+  if(criado&&atualizado){
+   var h=(Date.parse(atualizado)-Date.parse(criado))/36e5;
+   if(isFinite(h)&&h>horasEdicao)flags.push("editado_tardio");}
+  var mes=e.data?String(e.data).slice(0,7):null;
+  var fech=mes?fechPorMes[mes]:null;
+  var ultimoToque=[criado,atualizado].filter(Boolean).sort().slice(-1)[0]||null;
+  if(fech&&fech.status==="fechado"&&fech.created_at&&ultimoToque
+     &&Date.parse(ultimoToque)>Date.parse(fech.created_at))
+   flags.push("pos_fechamento");
+  if(!flags.length)return;
+  itens.push({id:e.id||null,painel:e.painel,data:e.data||null,
+   classe:e.classe||null,flags:flags,criadoEm:criado,atualizadoEm:atualizado,
+   ultimoToque:ultimoToque,
+   autor:e.autor_email||e.created_by_email||e.updated_by_email||null,
+   fechamentoEm:fech&&fech.status==="fechado"?fech.created_at:null});});
+ itens.sort(function(a,b){
+  return String(b.ultimoToque||"").localeCompare(String(a.ultimoToque||""));});
+ return{itens:itens,semCampos:semCampos,
+  criadosTardios:itens.filter(function(i){
+   return i.flags.indexOf("criado_tardio")>-1;}).length,
+  editadosTardios:itens.filter(function(i){
+   return i.flags.indexOf("editado_tardio")>-1;}).length,
+  posFechamento:itens.filter(function(i){
+   return i.flags.indexOf("pos_fechamento")>-1;}).length};}
+function cdManifestoTexto(m){
+ m=m||{};
+ var linhas=["Manifesto de exportação — Painéis PCP",
+  "Gerado em: "+(m.geradoEm||"—"),
+  "Arquivo: "+(m.arquivo||"—"),
+  "Escopo: "+(m.escopo||"—"),
+  "Autor/modo: "+(m.autor||"—")];
+ var cont=m.contagens||{};
+ Object.keys(cont).forEach(function(k){linhas.push(k+": "+cont[k]);});
+ linhas.push("Hash de conferência: "+(m.hash||"—"));
+ linhas.push("Base do hash: "+(m.baseHash||"conteúdo exportado"));
+ linhas.push("Algoritmo: FNV-1a 32 bits (conferência contra troca/corrupção "
+  +"acidental; não é assinatura criptográfica).");
+ return linhas.join("\n");}
+/* ---------- central do dia: tela ---------- */
+var LS_CD_SNAPSHOT="pcp_diarizacao_snapshot";
+var LS_CD_PROVENIENCIA="pcp_master_proveniencia";
+var LS_CD_MANIFESTO="pcp_export_manifesto";
+function cdAutorAtual(){return isLocal()?"modo local"
+ :(S.user&&S.user.email?S.user.email:"sem sessão");}
+function cdCard(titulo,sub,corpo,extra){
+ return '<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>'
+  +esc(titulo)+'</h3><div class="sub">'+sub+'</div></div>'+(extra||"")
+  +'</div><div class="card-b">'+corpo+"</div></section>";}
+function cdSimEstado(){
+ if(!S.cdSim)S.cdSim={classe:"Cozidas",extra:0,ritmoPct:0,minutos:0};
+ return S.cdSim;}
+function cdSimDados(){
+ var mes=mesAtualStr(),check=checkDados(mes),sim=cdSimEstado();
+ var c=check.classes.filter(function(x){return x.classe===sim.classe;})[0]
+  ||check.classes[0];
+ var ritmoBase=c.ritmoDemonstrado;
+ var fonteRitmo="ritmo demonstrado (média dos últimos dias lançados na fonte oficial)";
+ if(ritmoBase==null&&c.projReal!=null&&check.range){
+  var decorridos=+todayStr().slice(8,10);
+  ritmoBase=decorridos>0?c.real/decorridos:null;
+  fonteRitmo="média do mês até hoje (sem dias suficientes p/ demonstrado)";}
+ return{mes:mes,check:check,classe:c,ritmoBase:ritmoBase,fonteRitmo:fonteRitmo};}
+function cdSimResultadoHtml(){
+ var d=cdSimDados(),c=d.classe;
+ var extra=parseNum(($("#cdSimExtra")||{}).value)||0;
+ var ritmoPct=parseNum(($("#cdSimRitmoPct")||{}).value)||0;
+ var minutos=parseNum(($("#cdSimMinutos")||{}).value)||0;
+ var ritmoKgHora=parseNum(($("#cdSimRitmoKgHora")||{}).value)||0;
+ var r=cdSimulacao({real:c.real,metaAteHoje:c.meta,metaProj:c.projMeta,
+  ritmoBaseKgDia:d.ritmoBase,diasRestantes:c.diasRestantes,
+  extraKgDia:extra,ritmoPct:ritmoPct,minutosEvitadosDia:minutos,
+  ritmoKgHora:ritmoKgHora});
+ if(r.semBase)return '<p class="small muted">Sem base para projetar '
+  +esc(c.classe)+': nenhum realizado na fonte oficial ('
+  +esc(c.fonte)+') neste mês. Lance/importe primeiro — cenário sem '
+  +'ritmo demonstrado seria chute.</p>';
+ return '<div class="kv-rows">'
+  +"<div><span>Realizado até hoje ("+esc(c.fonte)+")</span><b class=\"num\">"
+  +fmt(c.real)+" kg · aderência "+fmtPct(r.aderAtual)+"</b></div>"
+  +"<div><span>Projeção sem cenário ("+fmt(d.ritmoBase)+" kg/dia × "
+  +r.diasRestantes+" dia(s) restante(s))</span><b class=\"num\">"
+  +fmt(r.projecaoBase)+" kg · "+fmtPct(r.aderProjBase)+"</b></div>"
+  +"<div><span>Ganho do cenário</span><b class=\"num\">+"
+  +fmt(r.ganhoDia)+" kg/dia (extra "+fmt(r.ganhoExtraDia)
+  +" + ritmo "+fmt(r.ganhoRitmoDia)+" + parada evitada "
+  +fmt(r.ganhoParadaDia)+") = +"+fmt(r.ganhoTotal)+" kg no mês</b></div>"
+  +"<div><span>Projeção com cenário</span><b class=\"num\">"
+  +fmt(r.projecao)+" kg · aderência projetada "+fmtPct(r.aderProj)
+  +"</b></div>"
+  +"<div><span>Gap projetado contra a meta projetada do mês</span>"
+  +'<b class="num">'+(r.gapProj>0?fmt(r.gapProj)+" kg faltando"
+   :fmt(-r.gapProj)+" kg acima")+"</b></div>"
+  +"<div><span>Ritmo simulado × necessário</span><b class=\"num\">"
+  +fmt(r.ritmoSimuladoDia)+" kg/dia × "
+  +(c.ritmoNecessario==null?"—":fmt(c.ritmoNecessario)+" kg/dia")
+  +"</b></div></div>"
+  +'<p class="small muted" style="margin-top:8px">Premissas: meta do mês '
+  +'projetada pela meta média diária até hoje (a meta cheia do mês não '
+  +'está diarizada aqui); '+esc(d.fonteRitmo)+'; ganho de parada usa o '
+  +'ritmo kg/h informado/configurado da classe. Estimativa linear, sem '
+  +'efeito cascata nem mudança de mix.</p>';}
+function cdSimuladorHtml(){
+ var sim=cdSimEstado(),ritmoCfg=ritmoClasse(sim.classe);
+ var campo=function(id,rotulo,valor,ajuda){
+  return '<div class="field" style="flex:1;min-width:min(180px,100%)">'
+   +'<label for="'+id+'">'+rotulo+'</label>'
+   +'<input id="'+id+'" type="number" inputmode="decimal" step="any" value="'
+   +valor+'" aria-describedby="'+id+'Ajuda">'
+   +'<p class="hint" id="'+id+'Ajuda">'+ajuda+"</p></div>";};
+ var corpo='<div style="display:flex;gap:12px;flex-wrap:wrap">'
+  +'<div class="field" style="flex:1;min-width:min(180px,100%)">'
+  +'<label for="cdSimClasse">Classe (fonte oficial do Check)</label>'
+  +'<select id="cdSimClasse" aria-label="Classe do cenário">'
+  +C3.map(function(cl){return '<option value="'+cl+'"'
+   +(cl===sim.classe?" selected":"")+">"+cl
+   +(cl==="PAS"?" (Pasteurizador)":" (Embalagem)")+"</option>";}).join("")
+  +"</select></div>"
+  +campo("cdSimExtra","Kg adicional por dia",sim.extra,
+    "Produção extra diária nos dias restantes.")
+  +campo("cdSimRitmoPct","Variação do ritmo (%)",sim.ritmoPct,
+    "Sobre o ritmo demonstrado da classe.")
+  +campo("cdSimMinutos","Minutos de parada evitados/dia",sim.minutos,
+    "Tempo recuperado por dia.")
+  +campo("cdSimRitmoKgHora","Ritmo da classe (kg/h)",ritmoCfg||0,
+    ritmoCfg?"Pré-preenchido das Configurações; ajuste só nesta simulação."
+     :"Sem ritmo configurado: informe para converter minutos em kg.")
+  +'</div><div id="cdSimResultado" aria-live="polite">'
+  +cdSimResultadoHtml()+"</div>";
+ return cdCard("1 · Simulador de cenários “e se?”",
+  "Projeção de fechamento e aderência recalculadas dos dados reais",
+  corpo,'<span class="badge info" aria-label="Simulação não grava dados">'
+  +"não grava</span>");}
+function cdHeatmapHtml(){
+ var hoje=todayStr(),dias=[],i;
+ for(i=27;i>=0;i--)dias.push(addDays(hoje,-i));
+ var dados=cdHeatmapDados(S.entries,dias,S.cfg.aderencia_min);
+ var head="<tr><th scope=\"col\">Classe</th>"+dias.map(function(d){
+  return '<th scope="col" class="heat28-d"><span aria-hidden="true">'
+   +d.slice(8,10)+"/"+d.slice(5,7)+'</span><span class="sr-only">'
+   +fmtDate(d)+"</span></th>";}).join("")+"</tr>";
+ var rows=dados.map(function(linha){
+  return '<tr><th scope="row" class="heat28-classe">'+esc(linha.classe)
+   +'<div class="small muted">✓ '+linha.diasOk+" · ! "+linha.diasAtencao
+   +" · × "+linha.diasCritico+" · · "+linha.diasSemBase+"</div></th>"
+   +linha.celulas.map(function(c){
+     var rot=linha.classe+" em "+fmtDate(c.data)+": "
+      +(c.ader==null?"sem base (sem lançamento ou sem meta na fonte oficial)"
+       :"aderência "+fmtPct(c.ader)+" ("+fmt(c.real)+" de "+fmt(c.meta)
+        +" kg) — "+c.rotulo);
+     return '<td class="heat28-c heat28-'+c.estado+'" title="'+esc(rot)
+      +'" aria-label="'+esc(rot)+'"><span aria-hidden="true">'
+      +c.simbolo+"</span></td>";}).join("")+"</tr>";}).join("");
+ var corpo='<div class="tbl-wrap"><table class="heat28" '
+  +'aria-label="Heatmap de estabilidade: aderência diária por classe nos últimos 28 dias">'
+  +"<thead>"+head+"</thead><tbody>"+rows+"</tbody></table></div>"
+  +'<p class="small muted" style="margin-top:8px">Legenda: '
+  +"<strong>✓</strong> aderência ≥ "+fmtPct(S.cfg.aderencia_min)
+  +" · <strong>!</strong> até 10 pts abaixo do limite · "
+  +"<strong>×</strong> abaixo disso · <strong>·</strong> sem base "
+  +"(sem lançamento/meta na fonte oficial — nunca é 0%). "
+  +"Passe o mouse/toque e segure ou use leitor de tela para o % do dia. "
+  +"Estabilidade = sequência de ✓ sem × intercalado.</p>";
+ return cdCard("2 · Heatmap de estabilidade classe × dia (28 dias)",
+  "Aderência diária na fonte oficial, com símbolo além da cor",corpo);}
+function cdSnapshotAtual(){
+ var s=lsGet(LS_CD_SNAPSHOT);
+ return s&&typeof s==="object"?s:null;}
+function cdRegistrarSnapshotDiarizacao(origem,silencioso){
+ if(!podeEscrever())return false;
+ var mapaSnap=cdMapaDiarizacao(bases().diarizado||[]);
+ var itens=Object.keys(mapaSnap).map(function(k){return mapaSnap[k];});
+ var anterior=cdSnapshotAtual();
+ var novo={ultimo:{registrado_em:new Date().toISOString(),
+   autor:cdAutorAtual(),origem:origem||"manual",itens:itens},
+  penultimo:anterior?anterior.ultimo:null};
+ var ok=lsSet(LS_CD_SNAPSHOT,novo);
+ if(!ok&&!silencioso)toast("Armazenamento cheio neste aparelho: "
+  +"o snapshot da diarização não guardou.");
+ return ok;}
+function cdChurnResumoHtml(titulo,churn,rotuloBase){
+ if(!churn)return "";
+ return '<p class="small" style="margin-top:8px"><strong>'+esc(titulo)
+  +":</strong> churn <strong class=\"num\">"
+  +(churn.churnPct==null?"sem base (anterior zerado)":fmtPct(churn.churnPct))
+  +"</strong> · Σ|Δ| "+fmt(churn.somaAbsDelta)+" kg sobre "
+  +fmt(churn.somaAnterior)+" kg "+esc(rotuloBase)+" · "
+  +churn.chavesAlteradas+" chave(s) (data×SKU): "+churn.novos+" nova(s), "
+  +churn.removidos+" removida(s), "+churn.alterados+" alterada(s) · "
+  +churn.skusAlterados+" SKU(s) em "+churn.diasAlterados+" dia(s) · "
+  +"Δ líquido "+(churn.deltaKg>=0?"+":"")+fmt(churn.deltaKg)+" kg.</p>"
+  +(churn.mudancas.length?tabelaPlan(
+    [{t:"Data"},{t:"Cód."},{t:"Tipo"},{t:"Antes (kg)",r:1},
+     {t:"Depois (kg)",r:1},{t:"Δ (kg)",r:1}],
+    churn.mudancas.slice(0,10).map(function(m){
+     return '<tr><td class="num">'+fmtDate(m.data)
+      +'</td><td class="num">'+esc(m.codigo_item)+"</td><td>"
+      +esc(m.tipo)+'</td><td class="r num">'
+      +(m.anterior==null?"—":fmt(m.anterior))
+      +'</td><td class="r num">'+(m.atual==null?"—":fmt(m.atual))
+      +'</td><td class="r num"><strong>'+(m.delta>=0?"+":"")
+      +fmt(m.delta)+"</strong></td></tr>";}).join(""))
+   +'<p class="small muted">Maiores mudanças primeiro'
+   +(churn.mudancas.length>10?" (10 de "+churn.mudancas.length+")":"")
+   +".</p>":"");}
+function cdChurnHtml(){
+ var snap=cdSnapshotAtual();
+ var corpo="";
+ if(!snap||!snap.ultimo){
+  corpo='<p class="small muted">Nenhum snapshot registrado neste aparelho '
+   +"ainda. O primeiro registro vira a base; do segundo em diante, o "
+   +"churn mostra quanto o plano mexeu entre registros.</p>";}
+ else{
+  corpo='<p class="small muted">Último snapshot: '
+   +esc(fmtDataHoraLocal(snap.ultimo.registrado_em))+" por "
+   +esc(snap.ultimo.autor||"—")+" ("+esc(snap.ultimo.origem||"manual")
+   +") · "+(snap.ultimo.itens||[]).length+" chave(s) data×SKU.</p>";
+  if(snap.penultimo)
+   corpo+=cdChurnResumoHtml("Entre os dois últimos snapshots",
+    cdChurnDiarizacao(snap.penultimo.itens,snap.ultimo.itens),
+    "do snapshot anterior");
+  var drift=cdChurnDiarizacao(snap.ultimo.itens,bases().diarizado||[]);
+  corpo+=drift.chavesAlteradas
+   ?cdChurnResumoHtml("Diarização atual × último snapshot (automático)",
+     drift,"do snapshot")
+   :'<p class="small muted" style="margin-top:8px">✓ Diarização atual '
+     +"igual ao último snapshot.</p>";}
+ corpo+='<p class="small muted" style="margin-top:8px">Snapshot guardado '
+  +"só neste aparelho (localStorage), sem dado novo no banco. Persistir no "
+  +"banco exige migração aditiva futura (proposta registrada, não aplicada). "
+  +"Ao importar a diarização pela Importação Master, um snapshot novo é "
+  +"registrado automaticamente.</p>"
+  +(podeEscrever()
+   ?'<button class="btn sm primary" id="btnCdSnapshot" '
+    +'aria-label="Registrar snapshot da diarização atual neste aparelho">'
+    +"Registrar snapshot da diarização</button>"
+   :'<p class="small muted">Consulta: registrar snapshot é do administrador.</p>');
+ return cdCard("3 · Churn da diarização",
+  "Quanto o plano diário mexeu: Σ|Δ| ÷ Σ anterior, por data×SKU",corpo);}
+function cdCoberturaHtml(){
+ var d=cdCoberturaPerdas(S.entries,todayStr());
+ var corpo;
+ if(!d.datas.length){
+  corpo='<p class="small muted">Sem produção na fonte oficial ainda: '
+   +"cobertura de declaração não tem denominador (sem base).</p>";}
+ else{
+  corpo='<p class="small muted">Últimos '+d.datas.length
+   +" dia(s) com produção: "+d.datas.map(fmtDate).join(", ")
+   +". Cobertura geral: <strong class=\"num\">"
+   +fmtPct(d.coberturaGeralPct)+"</strong> ("+d.totalDeclarados+" de "
+   +d.totalDiasClassePainel+" classe×dia×painel).</p>"
+   +tabelaPlan([{t:"Classe"},{t:"Painel de perda"},{t:"Dias c/ produção",r:1},
+     {t:"Declarados",r:1},{t:"Cobertura",r:1},{t:"Não declarados"}],
+    d.linhas.map(function(l){
+     if(!l.aplicavel)return "<tr><td>"+esc(l.classe)+"</td><td>"
+      +esc(l.rotulo)+'</td><td colspan="4" class="muted">não aplicável: '
+      +"o painel Estorno usa Cozidas/Granel/Salsicha, sem classe PAS</td></tr>";
+     var s=l.coberturaPct==null?cdSimboloAderencia(null)
+      :l.coberturaPct>=100?{simbolo:"✓",estado:"ok"}
+      :l.coberturaPct>=70?{simbolo:"!",estado:"warn"}
+      :{simbolo:"×",estado:"bad"};
+     return "<tr><td>"+esc(l.classe)+"</td><td>"+esc(l.rotulo)
+      +'</td><td class="r num">'+l.diasComProducao
+      +'</td><td class="r num">'+l.declarados
+      +'</td><td class="r"><span class="badge '+s.estado+'">'
+      +s.simbolo+" "+fmtPct(l.coberturaPct)+"</span></td><td>"
+      +(l.naoDeclarados.length
+       ?'<span class="badge warn">! não declarado</span> '
+        +l.naoDeclarados.map(fmtDate).join(", ")
+       :"—")+"</td></tr>";}).join(""))
+   +'<p class="small muted" style="margin-top:8px">“Não declarado” é '
+   +"silêncio, não zero: zero declarado (lançamento com 0 kg) conta como "
+   +"declarado. Sem declaração, perda some do Check e da qualidade.</p>";}
+ return cdCard("6 · Cobertura de declaração de perdas",
+  "Descartes, reprocesso gerado e estorno nos dias com produção",corpo);}
+function cdVidaUtilHtml(){
+ var d=estoqueUnidadeDados(S.estUnSnap),hoje=todayStr();
+ var lotes=d.rows.map(function(r){
+  return{r:r,v:cdVidaUtilLote({producao:r.producao,validade:r.validade,
+   peso:r.peso},hoje)};});
+ var corpo;
+ if(!lotes.length){
+  corpo='<p class="small muted">Sem foto de Estoque na Unidade importada: '
+   +"vida útil por lote fica sem base.</p>";}
+ else{
+  var crit=lotes.filter(function(x){
+   return x.v.faixa==="critica"||x.v.faixa==="vencido";});
+  var semDatas=lotes.filter(function(x){return x.v.problemas.length;});
+  var kgCrit=crit.reduce(function(a,x){return a+(x.r.peso||0);},0);
+  corpo='<div class="kv-rows">'
+   +"<div><span>Lotes na foto "+esc(fmtDate(d.ref))+"</span><b class=\"num\">"
+   +lotes.length+" lote(s) · "+fmt(d.total)+" kg</b></div>"
+   +"<div><span>× Vida útil ≥90% consumida ou vencida</span>"
+   +'<b class="num">'+crit.length+" lote(s) · "+fmt(kgCrit)+" kg</b></div>"
+   +"<div><span>! Atenção (75–90%)</span><b class=\"num\">"
+   +lotes.filter(function(x){return x.v.faixa==="atencao";}).length
+   +" lote(s)</b></div>"
+   +"<div><span>· Sem produção/validade ou incoerente</span>"
+   +'<b class="num">'+semDatas.length+" lote(s)</b></div></div>"
+   +(crit.length?tabelaPlan([{t:"Local"},{t:"Cód."},{t:"Produção",r:1},
+      {t:"Validade",r:1},{t:"Vida consumida",r:1},{t:"Peso (kg)",r:1}],
+     crit.slice(0,10).map(function(x){
+      return "<tr><td>"+esc(x.r.local)+'</td><td class="num">'
+       +esc(x.r.codigo)+'</td><td class="r num">'+fmtDate(x.r.producao)
+       +'</td><td class="r num">'+fmtDate(x.r.validade)
+       +'</td><td class="r"><span class="badge bad">'+x.v.simbolo+" "
+       +fmtPct(x.v.pct)+'</span></td><td class="r num">'+fmt(x.r.peso)
+       +"</td></tr>";}).join("")):"")
+   +(semDatas.length?'<p class="small" style="margin-top:8px">'
+     +"<strong>Lotes sem coerência produção→validade</strong> (nomeados, "
+     +"sem % inventado): "+semDatas.slice(0,10).map(function(x){
+      return esc(x.r.codigo)+" · "+esc(x.r.local)+" ("
+       +esc(x.v.problemas.join("; "))+")";}).join(" · ")
+     +(semDatas.length>10?" · e mais "+(semDatas.length-10):"")+".</p>":"")
+   +'<p class="small muted" style="margin-top:8px">% = (hoje − produção) '
+   +"÷ (validade − produção). Kg em risco FEFO continua no Estoque na "
+   +"Unidade; aqui a leitura é tempo de prateleira já gasto.</p>"
+   +'<button class="btn sm" data-nav="estoque_unidade">'
+   +"Abrir Estoque na Unidade (FEFO)</button>";}
+ return cdCard("7 · Vida útil consumida por lote",
+  "Tempo de prateleira gasto por lote da foto mais recente",corpo);}
+function cdAuditoriaHtml(){
+ var d=cdAuditoriaLancamentos(S.entries,S.fechamentos||[]);
+ var rot={criado_tardio:"criado tardio",editado_tardio:"editado tardio",
+  pos_fechamento:"pós-fechamento"};
+ var corpo='<div class="kv-rows">'
+  +"<div><span>! Criados tardiamente (&gt;2 dias após a data)</span>"
+  +'<b class="num">'+d.criadosTardios+"</b></div>"
+  +"<div><span>! Editados tardiamente (updated_at − created_at &gt;48h)</span>"
+  +'<b class="num">'+d.editadosTardios+"</b></div>"
+  +"<div><span>× Tocados após o fechamento do mês</span>"
+  +'<b class="num">'+d.posFechamento+"</b></div></div>"
+  +(d.itens.length?tabelaPlan([{t:"Painel"},{t:"Data",r:1},{t:"Classe"},
+     {t:"Flags"},{t:"Criado em",r:1},{t:"Atualizado em",r:1},{t:"Autor"}],
+    d.itens.slice(0,25).map(function(i){
+     var p=panelById(i.painel);
+     return "<tr><td>"+esc(p?p.curto:"painel "+i.painel)
+      +'</td><td class="r num">'+(i.data?fmtDate(i.data):"—")
+      +"</td><td>"+esc(i.classe||"—")+"</td><td>"
+      +i.flags.map(function(f){
+        return '<span class="badge '+(f==="pos_fechamento"?"bad":"warn")
+         +'">'+(f==="pos_fechamento"?"× ":"! ")+esc(rot[f])+"</span>";})
+       .join(" ")
+      +'</td><td class="r num">'+esc(fmtDataHoraLocal(i.criadoEm))
+      +'</td><td class="r num">'+esc(fmtDataHoraLocal(i.atualizadoEm))
+      +"</td><td>"+esc(i.autor||"autor não registrado no lançamento")
+      +"</td></tr>";}).join(""))
+   +'<p class="small muted">Mais recentes primeiro'
+   +(d.itens.length>25?" (25 de "+d.itens.length+")":"")+".</p>"
+   :'<p class="small muted" style="margin-top:8px">✓ Nenhum lançamento '
+     +"com flag de tardio/pós-fechamento nos dados carregados.</p>")
+  +'<p class="small muted" style="margin-top:8px">Limitação declarada: a '
+  +"tabela de lançamentos tem created_at/updated_at, mas não tem coluna de "
+  +"autor por lançamento — por isso “autor não registrado”, sem inventar "
+  +"quem foi. Pós-fechamento só aparece se houver fechamento registrado "
+  +"do mês. "+(d.semCampos?d.semCampos
+   +" lançamento(s) sem created_at/updated_at ficaram fora da varredura.":"")
+  +"</p>";
+ return cdCard("9 · Auditoria visível",
+  "Lançamentos tardios e pós-fechamento, com quem/quando quando houver",
+  corpo);}
+function cdProvenienciaAtual(){
+ var p=lsGet(LS_CD_PROVENIENCIA);
+ return p&&typeof p==="object"?p:null;}
+function cdRegistrarProvenienciaMaster(resultado){
+ try{
+  var contagens={},conteudo={};
+  Object.keys(resultado||{}).forEach(function(k){
+   var def=typeof abaMaster==="function"?abaMaster(k):null;
+   contagens[def?def.aba:k]=(resultado[k].validos||[]).length;
+   conteudo[k]=resultado[k].validos||[];});
+  var prov={registrado_em:new Date().toISOString(),autor:cdAutorAtual(),
+   modo:isLocal()?"local":"nuvem",contagens:contagens,
+   total:Object.keys(contagens).reduce(function(a,k){
+    return a+contagens[k];},0),
+   hash:cdHashConferencia(cdCanonico(conteudo))};
+  lsSet(LS_CD_PROVENIENCIA,prov);
+  return prov;
+ }catch(e){return null;}}
+function cdProvenienciaTextoHtml(){
+ var p=cdProvenienciaAtual();
+ if(!p)return '<p class="small muted">Nenhuma Importação Master '
+  +"registrada neste aparelho ainda. Ao importar, ficam registrados aqui "
+  +"data/hora, autor, contagens por aba e hash de conferência do conteúdo "
+  +"válido importado (só o hash, sem guardar o conteúdo).</p>";
+ return '<div class="kv-rows">'
+  +"<div><span>Última Importação Master neste aparelho</span><b>"
+  +esc(fmtDataHoraLocal(p.registrado_em))+" · "+esc(p.autor||"—")
+  +" ("+esc(p.modo||"—")+")</b></div>"
+  +"<div><span>Registros válidos importados</span><b class=\"num\">"
+  +fmt(p.total)+"</b></div>"
+  +Object.keys(p.contagens||{}).map(function(k){
+    return "<div><span>"+esc(k)+'</span><b class="num">'
+     +fmt(p.contagens[k])+"</b></div>";}).join("")
+  +"<div><span>Hash de conferência do conteúdo</span><b class=\"num\">"
+  +esc(p.hash)+"</b></div></div>"
+  +'<p class="small muted" style="margin-top:8px">FNV-1a 32 sobre o JSON '
+  +"canônico dos registros válidos: serve para conferir se duas importações "
+  +"tinham o mesmo conteúdo, não é assinatura. Registro local deste "
+  +"aparelho — outro aparelho/consulta não vê esta proveniência.</p>";}
+function cdProvenienciaCardHtml(){
+ return cdCard("Proveniência da Importação Master",
+  "Quem importou, quando, quantos por aba e hash do conteúdo",
+  cdProvenienciaTextoHtml());}
+function cdRegistrarManifesto(m){
+ var texto=cdManifestoTexto(m);
+ try{lsSet(LS_CD_MANIFESTO,{texto:texto,arquivo:m.arquivo,
+  gerado_em:m.geradoEm});}catch(e){}
+ S.cdManifesto=texto;
+ return texto;}
+function cdManifestoAtualTexto(){
+ if(S.cdManifesto)return S.cdManifesto;
+ var salvo=lsGet(LS_CD_MANIFESTO);
+ if(salvo&&salvo.texto)return salvo.texto;
+ var rows=entriesAtivas().filter(function(e){return !e.excluido_em;});
+ var csv=entriesCsv(rows);
+ return cdRegistrarManifesto({arquivo:"(sem exportação nesta sessão)",
+  escopo:"lançamentos carregados agora, calculado na Central do Dia",
+  geradoEm:new Date().toISOString(),autor:cdAutorAtual(),
+  contagens:{"Lançamentos":rows.length},
+  hash:cdHashConferencia(csv),
+  baseHash:"conteúdo CSV dos lançamentos carregados (sem BOM)"});}
+function cdBaixarManifesto(){
+ download("manifesto-exportacao-"+todayStr()+".txt",
+  cdManifestoAtualTexto(),"text/plain;charset=utf-8");
+ toast("Manifesto da exportação baixado (.txt).");}
+function cdProvenienciaManifestoHtml(){
+ var salvo=lsGet(LS_CD_MANIFESTO);
+ var corpo=cdProvenienciaTextoHtml()
+  +'<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">'
+  +'<p class="small muted">'
+  +(salvo?"Último manifesto gerado: "+esc(fmtDataHoraLocal(salvo.gerado_em))
+    +" · "+esc(salvo.arquivo||"—")+". "
+   :"Nenhuma exportação com manifesto nesta sessão/aparelho ainda. ")
+  +"Toda exportação Excel/CSV gera o manifesto (escopo, contagens, data, "
+  +"hash FNV-1a do conteúdo exportado) e oferece o download no aviso; "
+  +"aqui dá para baixar/copiar o último — ou calcular sobre os dados "
+  +"carregados agora, com o escopo declarado no texto.</p>"
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+  +'<button class="btn sm primary" id="btnCdManifesto" '
+  +'aria-label="Baixar manifesto da exportação em arquivo de texto">'
+  +"Manifesto da exportação (.txt)</button>"
+  +'<button class="btn sm" id="btnCdManifestoCopiar" '
+  +'aria-label="Copiar manifesto da exportação">Copiar manifesto</button>'
+  +"</div>";
+ return cdCard("8 + 10 · Proveniência e manifesto de exportação",
+  "Importação Master rastreável e exportação conferível por hash",corpo);}
+function centralDiaHtml(){
+ var cob=cdCoberturaPerdas(S.entries,todayStr());
+ var aud=cdAuditoriaLancamentos(S.entries,S.fechamentos||[]);
+ var snap=cdSnapshotAtual();
+ var churnTxt="sem snapshot";
+ if(snap&&snap.ultimo){
+  var drift=cdChurnDiarizacao(snap.ultimo.itens,bases().diarizado||[]);
+  churnTxt=drift.churnPct==null?"sem base":fmtPct(drift.churnPct);}
+ var h='<div class="panel-stats">'
+  +kpiPlan("Cobertura de perdas",fmtPct(cob.coberturaGeralPct),
+   "declarado nos dias com produção (item 6)")
+  +kpiPlan("Churn desde o snapshot",churnTxt,
+   "diarização atual × último snapshot local (item 3)")
+  +kpiPlan("Flags de auditoria",String(aud.itens.length),
+   aud.posFechamento+" pós-fechamento (item 9)",
+   aud.posFechamento?"var(--bad)":aud.itens.length?"var(--amber)":"var(--green)")
+  +kpiPlan("Como usar","Manual","dicionário e guia da consulta (item 4)")
+  +"</div>";
+ h+=cdSimuladorHtml()+cdHeatmapHtml()
+  +'<div class="grid2col"><div>'+cdChurnHtml()+"</div><div>"
+  +cdCoberturaHtml()+"</div></div>"
+  +'<div class="grid2col"><div>'+cdVidaUtilHtml()+"</div><div>"
+  +cdAuditoriaHtml()+"</div></div>"
+  +cdProvenienciaManifestoHtml();
+ return h;}
+function manualHtml(){
+ function area(titulo,itens){
+  return '<section class="card" style="margin-bottom:14px"><div class="card-h">'
+   +"<div><h3>"+esc(titulo)+"</h3></div></div><div class=\"card-b\">"
+   +itens.map(function(i){
+     return '<div class="manual-item"><div><strong>'+esc(i[0])
+      +'</strong><div class="small muted">'+i[1]+"</div></div>"
+      +(i[2]?'<button class="btn sm" data-nav="'+i[2]
+        +'" aria-label="Abrir '+esc(i[0])+'">Abrir</button>':"")
+      +"</div>";}).join("")+"</div></section>";}
+ var h='<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent">'
+  +"<strong>Como usar — guia rápido.</strong> "
+  +(somenteLeitura()
+   ?"Você está como <strong>consulta</strong>: vê tudo, não altera nada. "
+    +"Lançar, importar, editar e apagar são do administrador e nem aparecem "
+    +"para você."
+   :"Você é o <strong>administrador</strong>: lança, importa e corrige; "
+    +"quem consulta só acompanha.")
+  +" Atalho: <strong>Ctrl+K</strong> busca qualquer tela; "
+  +"<strong>Esc</strong> fecha janelas; Tab navega com foco visível e "
+  +"preso dentro de janelas abertas.</div>";
+ h+=area("Operação — o dia a dia",[
+  ["Sala de Controle","Saúde da operação num olhar: aderências, perdas, alertas e o que pede decisão agora.","dashboard"],
+  ["Fluxo Industrial","A linha como fluxo: onde acumula, onde falta, gargalo entre etapas.","fluxo"],
+  ["Colar fechamento","Admin cola o fechamento do grupo, confere a prévia editável e lança. Consulta não vê esta tela.",ehAdmin()?"colar":null],
+  ["Painéis (14)","Lançamento por área (Embutimento, Embalagem, Pasteurização, perdas etc.). Parada se registra no próprio painel, com categoria/tipo/duração.",null]]);
+ h+=area("Planejamento — plano × real",[
+  ["Aderência S&OP","Planejado × real do mês por SKU/família. Aderência = 1 − Σ|desvio| ÷ Σplanejado, ponderada por kg (nunca média simples de %).","sop"],
+  ["Aderência Diária","Diarizado × realizado dia a dia, sem cancelamento de desvio entre dias, com ritmo e projeção rotulada.","diaria"],
+  ["Estoques Brasil","Posição = produzido + trânsito; ruptura = posição − ideal (negativo = falta), com dias até romper pela ritmo de 30 dias.","estoque_brasil"],
+  ["Estoque na Unidade","Foto por lote com FEFO (vence primeiro, sai primeiro), kg em risco e % de vida útil consumida.","estoque_unidade"],
+  ["Desvio de Formulação","Consumo real × fórmula padrão em kg e R$, separando efeito uso de efeito preço. Mix ≠ ineficiência.","formulacao"],
+  ["Rendimento","Embalado ÷ embutido acumulado; dia acima de 100% costuma ser defasagem entre etapas.","rendimento"],
+  ["Importação Master","Admin importa um .xlsx com todas as bases; reimportar atualiza pela chave natural, sem duplicar.",ehAdmin()?"import_master":null]]);
+ h+=area("Inteligência — leitura e decisão",[
+  ["Central do Dia PCP","Cenário “e se?” sem gravar, heatmap classe×dia, churn da diarização, cobertura de perdas, vida útil, auditoria, proveniência e manifesto.","central_dia"],
+  ["Torre de Controle PCP","Reconciliação entre fontes, capacidade, MRP bruto, FEFO, balanço de massa e viés do plano — premissa declarada em cada leitura.","torre"],
+  ["Excelência PCP","ABC×XYZ, projeção de fechamento, gargalo por etapa, perdas e rotina do dia.","excelencia"],
+  ["Central de Antecipação","Riscos antes de virarem problema: ruptura, validade, queda de ritmo.","antecipacao"]]);
+ h+=area("Gestão e Sistema",[
+  ["Check de Metas","Gap meta×realizado decomposto em disponibilidade (paradas), qualidade (perdas) e performance (ritmo), na fonte oficial.","check"],
+  ["Qualidade de Dado","Fila única de inconsistências: duplicidade, código fora da base, atípico, validade vencida.","qualidade"],
+  ["Fechamento Mensal","Snapshot congelado do mês com data e autor; reabrir exige motivo e não apaga histórico.","fechamento"],
+  ["Usuários","Admin convida consulta por código; consulta nunca escreve, na tela e no banco (RLS).",ehAdmin()?"usuarios":null],
+  ["Configurações","Limites de alerta, ritmos kg/h por classe, exportação e backup.", "config"]]);
+ h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div>'
+  +"<h3>Dicionário de indicadores</h3>"
+  +'<div class="sub">As definições que valem em todas as telas</div></div></div>'
+  +'<div class="card-b">'
+  +tabelaPlan([{t:"Termo"},{t:"O que significa"}],
+   [["Fonte oficial do Check","Cozidas e Granel contam na saída da Embalagem; PAS conta no Pasteurizador. Lançamento fora da fonte fica para a operação, fora do Check — sem dupla contagem."],
+    ["Aderência S&OP/diária (ponderada)","1 − Σ|real − planejado| ÷ Σplanejado. Desvio nos dois sentidos conta: produzir acima do plano também é desvio (estoque, validade, mix)."],
+    ["Aderência do Check","Realizado ÷ meta na fonte oficial. É outra leitura, não confundir com a ponderada do S&OP."],
+    ["Sem base","Planejado/meta zero ou ausência de lançamento: o indicador não calcula. Nunca aparece como 0% nem 100%."],
+    ["Não declarado","Dia com produção e sem lançamento de perda: silêncio, não zero. Zero declarado é lançamento com 0 kg."],
+    ["Ruptura","Posição (produzido + trânsito) − estoque ideal. Negativo = falta contra o ideal."],
+    ["FEFO","First Expired, First Out: o lote que vence primeiro sai primeiro. Kg em risco = peso que o ritmo de consumo não alcança antes de vencer."],
+    ["Vida útil consumida","(hoje − produção) ÷ (validade − produção). ≥90% é crítica mesmo sem vencer."],
+    ["Perdas","Descartes + reprocesso gerado + estorno. Reprocesso consumido não é perda nova."],
+    ["Churn da diarização","Σ|Δkg| entre snapshots ÷ Σkg do snapshot anterior: quanto o plano mexeu, independente do Δ líquido."],
+    ["Hash de conferência","FNV-1a 32 do conteúdo (importado/exportado): detecta troca acidental, não é assinatura criptográfica."],
+    ["Projeção","Extrapolação do ritmo demonstrado com premissa exibida. Não é promessa nem meta."]]
+   .map(function(r){return "<tr><td><strong>"+esc(r[0])
+    +"</strong></td><td>"+esc(r[1])+"</td></tr>";}).join(""))
+  +"</div></section>";
+ h+='<section class="card"><div class="card-h"><div>'
+  +"<h3>Regras que protegem o dado</h3></div></div><div class=\"card-b\">"
+  +'<ul class="manual-lista">'
+  +"<li>Consulta é somente leitura na tela e no banco; só o administrador escreve.</li>"
+  +"<li>Nada é lançado sem confirmação: prévia do Colar e da Importação Master são editáveis/conferíveis antes de gravar.</li>"
+  +"<li>Simulação e sequenciamento sugerido não gravam nem alteram o plano.</li>"
+  +"<li>Snapshot da diarização, proveniência e manifesto são registros locais deste aparelho (declarado em cada tela).</li>"
+  +"<li>Semáforo sempre com símbolo (✓ ! × ·), nunca só cor; alvos de toque ≥44px e foco visível.</li>"
+  +"</ul></div></section>";
+ return h;}
+function bindCentralDia(){
+ var sel=$("#cdSimClasse");
+ function atualizarSim(){
+  var box=$("#cdSimResultado");
+  if(box)box.innerHTML=cdSimResultadoHtml();}
+ if(sel)sel.addEventListener("change",function(){
+  var sim=cdSimEstado();sim.classe=sel.value;
+  var rk=$("#cdSimRitmoKgHora");
+  if(rk)rk.value=ritmoClasse(sim.classe)||0;
+  atualizarSim();});
+ [["cdSimExtra","extra"],["cdSimRitmoPct","ritmoPct"],
+  ["cdSimMinutos","minutos"]].forEach(function(par){
+  var el=$("#"+par[0]);
+  if(el)el.addEventListener("input",function(){
+   cdSimEstado()[par[1]]=parseNum(el.value)||0;atualizarSim();});});
+ var rk2=$("#cdSimRitmoKgHora");
+ if(rk2)rk2.addEventListener("input",atualizarSim);
+ var bs=$("#btnCdSnapshot");
+ if(bs)bs.addEventListener("click",function(){
+  if(!guardEscrita())return;
+  if(cdRegistrarSnapshotDiarizacao("manual"))
+   toast("Snapshot da diarização registrado neste aparelho.");
+  render();});
+ var bm=$("#btnCdManifesto");
+ if(bm)bm.addEventListener("click",cdBaixarManifesto);
+ var bc=$("#btnCdManifestoCopiar");
+ if(bc)bc.addEventListener("click",function(){
+  copiarTexto(cdManifestoAtualTexto(),"Manifesto copiado.");});}
+/* ---------- acessibilidade: foco preso e devolvido ---------- */
+var CD_FOCO={anterior:null,info:null,ultimoFora:null,armado:false,
+ pendenteRender:false};
+function cdInfoFoco(el){
+ return el?{id:el.id||"",
+  nav:el.dataset?el.dataset.nav||"":"",
+  panel:el.dataset?el.dataset.panel||"":""}:null;}
+function cdFocaveis(container){
+ return $$('a[href],button:not([disabled]),input:not([disabled]),'
+  +'select:not([disabled]),textarea:not([disabled]),'
+  +'[tabindex]:not([tabindex="-1"])',container)
+  .filter(function(el){return el.getClientRects().length>0;});}
+function cdContainerModal(){
+ var ov=$("#overlay");
+ var dlg=ov?ov.querySelector(
+  '[role="dialog"],[role="alertdialog"],.drawer,.modal,.palette'):null;
+ if(dlg)return dlg;
+ var side=$("#side");
+ return side&&side.classList.contains("open")?side:null;}
+function cdTrapKeydown(ev){
+ if(ev.key!=="Tab")return;
+ var container=cdContainerModal();
+ if(!container)return;
+ var f=cdFocaveis(container);
+ if(!f.length){ev.preventDefault();return;}
+ var primeiro=f[0],ultimo=f[f.length-1],a=document.activeElement;
+ if(ev.shiftKey&&(a===primeiro||!container.contains(a))){
+  ev.preventDefault();ultimo.focus();}
+ else if(!ev.shiftKey&&(a===ultimo||!container.contains(a))){
+  ev.preventDefault();primeiro.focus();}}
+function cdDevolverFoco(estavaAberto){
+ if(!estavaAberto)return;
+ CD_FOCO.pendenteRender=true;
+ var a=CD_FOCO.anterior;
+ if(a&&document.contains(a)&&a.focus)a.focus();}
+function cdRestaurarFocoPosRender(){
+ if(!CD_FOCO.pendenteRender)return;
+ CD_FOCO.pendenteRender=false;
+ if(document.activeElement&&document.activeElement!==document.body)return;
+ if(cdContainerModal())return;
+ var info=CD_FOCO.info,alvo=null;
+ if(info&&info.id)alvo=document.getElementById(info.id);
+ if(!alvo&&info&&info.nav)
+  alvo=document.querySelector('[data-nav="'+info.nav+'"]');
+ if(!alvo&&info&&info.panel)
+  alvo=document.querySelector('[data-panel="'+info.panel+'"]');
+ if(alvo&&alvo.focus)alvo.focus();}
+function cdArmarFocusTrap(){
+ if(CD_FOCO.armado||typeof MutationObserver==="undefined")return;
+ var ov=$("#overlay");
+ if(!ov)return;
+ CD_FOCO.armado=true;
+ document.addEventListener("keydown",cdTrapKeydown,true);
+ document.addEventListener("focusin",function(ev){
+  var t=ev.target;
+  if(t&&t!==document.body&&!ov.contains(t)){
+   CD_FOCO.ultimoFora=t;}});
+ new MutationObserver(function(){
+  var dlg=ov.querySelector(
+   '[role="dialog"],[role="alertdialog"],.drawer,.modal,.palette');
+  if(!dlg)return;
+  if(CD_FOCO.ultimoFora&&!ov.contains(CD_FOCO.ultimoFora)){
+   CD_FOCO.anterior=CD_FOCO.ultimoFora;
+   CD_FOCO.info=cdInfoFoco(CD_FOCO.ultimoFora);}
+  if(ov.contains(document.activeElement))return;
+  var alvo=dlg.querySelector("[data-autofocus]")
+   ||(dlg.getAttribute("role")==="alertdialog"
+      ?dlg.querySelector("[data-close]"):null)
+   ||dlg.querySelector("input:not([disabled]),select:not([disabled]),"
+      +"textarea:not([disabled])")
+   ||cdFocaveis(dlg)[0];
+  if(alvo&&alvo.focus)alvo.focus();
+ }).observe(ov,{childList:true});}
+cdArmarFocusTrap();
+
+
 registrarPWA();
 
 /* ---------- atalhos + boot ---------- */
@@ -8933,7 +9878,7 @@ document.addEventListener("keydown",function(ev){
    if(ev.key.toLowerCase()==="r"){ev.preventDefault();
     repetirUltimo(S.view==="painel"?S.panelId:null);}}}
  if(ev.key==="Escape")closeOverlays();});
-var VIEWS_VALIDAS=["dashboard","fluxo","colar","antecipacao","check","calendario","ocorrencias","simulador","relatorios","automacoes","saude","backlog","painel","torre","excelencia","inteligencia","skus","usuarios","sop","diaria","estoque_brasil","estoque_unidade","formulacao","rendimento","import_master","qualidade","fechamento","rel_exec","sequencia","config"];
+var VIEWS_VALIDAS=["dashboard","fluxo","colar","antecipacao","check","calendario","ocorrencias","simulador","relatorios","automacoes","saude","backlog","painel","torre","excelencia","inteligencia","skus","usuarios","sop","diaria","estoque_brasil","estoque_unidade","formulacao","rendimento","import_master","qualidade","fechamento","rel_exec","sequencia","central_dia","manual","config"];
 function aplicarRotaHash(){try{
  var m=String(location.hash||"").match(/^#\/([a-z_]+)(?:\/(\d+))?(?:\?mes=(\d{4}-\d{2}))?/);
  if(!m||VIEWS_VALIDAS.indexOf(m[1])<0)return false;
