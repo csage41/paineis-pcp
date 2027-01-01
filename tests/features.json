@@ -89,7 +89,9 @@
   "proximoPassoDados",
   "estadoVazio",
   "palFiltrar",
-  "palRealce"
+  "palRealce",
+  "alternarDensidade",
+  "proximaDensidade"
  ],
  "marcadores": [
   "Seus mais usados",
@@ -98,6 +100,8 @@
   "formulário preservado",
   "Próximo passo",
   "sem acento também acha",
-  "Recentes"
+  "Recentes",
+  "Densidade: compacta",
+  "data-density"
  ]
 }
