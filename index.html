@@ -1867,7 +1867,15 @@ function enterLocal(){var d=localData();S.entries=d.entries||[];S.skus=d.skus||[
 function logout(){if(!isLocal()){supaFetch("/auth/v1/logout",{method:"POST"}).catch(function(){});
   lsSet(LS.sess,null);S.user=null;}
  /* aparelho compartilhado: nada do usuário anterior fica para o próximo */
- ["pcp_rel_snapshot","pcp_cf_rascunho","pcp_share","pcp_diarizacao_snapshot","pcp_master_proveniencia","pcp_export_manifesto"].forEach(function(k){lsSet(k,null);});
+ ["pcp_rel_snapshot","pcp_cf_rascunho","pcp_share","pcp_diarizacao_snapshot",
+  "pcp_master_proveniencia","pcp_export_manifesto","pcp_cf_ultimo_lote",
+  "pcp_uso_views","pcp_pal_recentes","pcp_ultima_view","pcp_convite",
+  "pcp_qual_aceitos","pcp_envios_locais"].forEach(function(k){lsSet(k,null);});
+ try{Object.keys(localStorage).filter(function(k){
+   return k.indexOf("pcp_rascunho_")===0;})
+  .forEach(function(k){lsSet(k,null);});}catch(e){}
+ /* tema e densidade são preferência do aparelho, não dado: ficam.
+    Fila offline fica, mas com dono: não sincroniza em outra conta. */
  S.entries=[];S.skus=[];S.ocorrencias=[];S.feedback=[];S.bases={sop:[],diarizado:[],realizado:[],estoque_brasil:[],estoque_unidade:[],formulacao:[],consumo_mp:[]};S.basesErro="";S.perfil=null;S.papel=null;
  S.donoId=null;S.acesso="";S.simPapel="";S.usuarios=[];S.convites=[];S.conviteGerado="";S.conviteInfo=null;
  renderLogin("","Você saiu. Até logo.");}
@@ -3501,7 +3509,7 @@ function saveEntry(another){if(!guardEscrita())return;var p=panelById(E.panelId)
  else postLancamentos([entryPayload(e)])
   .then(function(rows){audit("criar_lancamento",p.nome+" "+e.data);done(rows[0]);})
   .catch(function(err){
-   if(/failed to fetch|network|load failed/i.test(err.message||"")){
+   if(ehErroRede(err)){
     enfileirarOffline(e,p);done(Object.assign({id:e.client_uuid,_pendente:true},e));
     toast("Conexão caiu: lançamento guardado na fila offline.");}
    else fail(err);});}
@@ -3919,6 +3927,16 @@ function colarHtml(){
   +'<button class="btn primary" id="cfInterpretar" style="min-height:48px;flex:1;justify-content:center">Interpretar</button>'
   +'<button class="btn" id="cfLimpar" style="min-height:48px">Limpar</button></div>'
   +'<div id="cfMsg" style="margin-top:10px"></div></div></div>';
+ var loteRows=cfLotePersistidoRows();
+ if(loteRows.length&&!(CF&&CF.ultimoLote&&CF.ultimoLote.length))
+  h+='<div class="card" style="margin-top:14px"><div class="card-b">'
+   +'<h3 style="margin:0 0 4px">Último lote do Colar fechamento</h3>'
+   +'<p class="muted" style="margin:0 0 12px">'+loteRows.length
+   +' lançamento(s) do último lote ainda podem ser desfeitos neste aparelho '
+   +'(exclusão lógica, histórico preservado; válido por 7 dias).</p>'
+   +'<button class="btn" id="cfDesfazer" style="min-height:52px">'
+   +'Desfazer último lote ('+loteRows.length+')</button>'
+   +'<div id="cfResultado" style="margin-top:10px"></div></div></div>';
  if(CF&&CF.propostas&&CF.propostas.length){
   var sel=CF.propostas.filter(function(p){return p.sel&&p.status!=="lancado";});
   h+='<div class="card" style="margin-top:14px"><div class="card-b">'
@@ -3997,6 +4015,11 @@ function cfLerPrevia(){
  $$("[data-cf-sel]").forEach(function(el){
   var p=CF.propostas.find(function(x){return x.id===el.dataset.cfSel;});
   if(p)p.sel=el.checked;});}
+function cfLotePersistidoRows(){
+ var ids=lotePersistidoFiltrar(lsGet("pcp_cf_ultimo_lote"),Date.now(),
+  S.user?S.user.id:null);
+ if(!ids.length)return[];
+ return S.entries.filter(function(e){return ids.indexOf(e.id)>-1;});}
 function cfBind(){
  var bi=$("#cfInterpretar");if(!bi)return;
  bi.addEventListener("click",function(){
@@ -4045,6 +4068,10 @@ function cfBind(){
     +(p.turno?" · "+p.turno:"");}).join("; ")
    +". Eles entram no mesmo formato do lançamento manual e dá para desfazer o lote.",
    function(){cfLancarLote(sel);});});
+ if(!CF||!CF.ultimoLote||!CF.ultimoLote.length){
+  var rowsLote=cfLotePersistidoRows();
+  if(rowsLote.length)CF={texto:"",propostas:[],naoReconhecidas:0,
+   interpretado:false,ultimoLote:rowsLote,resultadoHtml:""};}
  var bd=$("#cfDesfazer");
  if(bd)bd.addEventListener("click",function(){
   if(!guardEscrita())return;var lote=(CF.ultimoLote||[]).slice();
@@ -4055,6 +4082,10 @@ function cfBind(){
     S.entries=S.entries.filter(function(e){return ids.indexOf(e.id)<0;});
     CF.propostas.forEach(function(p){if(ids.indexOf(p.lancamentoId)>-1){p.status="pendente";p.lancamentoId=null;}});
     CF.ultimoLote=restantes;
+    if(restantes.length)lsSet("pcp_cf_ultimo_lote",
+     {ids:restantes.map(function(r){return r.id;}),
+      criado_em:new Date().toISOString(),dono_id:S.user?S.user.id:null});
+    else lsSet("pcp_cf_ultimo_lote",null);
     CF.resultadoHtml=restantes.length
      ?'<div class="notice warn" role="alert">Desfazer parcial: '+desfeitos.length
        +' de '+lote.length+' lançamento(s) desfeito(s); '+restantes.length
@@ -4103,6 +4134,8 @@ function cfLancarLote(sel){
   savedRows.forEach(function(row,i){
    sel[i].status="lancado";sel[i].lancamentoId=row.id;S.entries.unshift(row);});
   CF.ultimoLote=savedRows;
+  lsSet("pcp_cf_ultimo_lote",{ids:savedRows.map(function(r){return r.id;}),
+   criado_em:new Date().toISOString(),dono_id:S.user?S.user.id:null});
   CF.resultadoHtml='<div class="notice" style="background:var(--green-soft,#e7f6ec)">'
    +savedRows.length+' lançamento(s) gravado(s). Confira nos painéis; se algo saiu errado, desfaça o lote.</div>';
   if(isLocal())saveLocal();
@@ -4200,7 +4233,32 @@ function impClassificarDuplicadas(rows,existentes,painel){
   else if(exist[k])r.duplicada="existente";
   vistas[k]=1;});
  return rows;}
-/* ---------- noite 2027-01-01: fim das puras (lote A) ---------- */
+
+function filaRemoverPorUuid(fila,uuid){
+ return (fila||[]).filter(function(x){return x.client_uuid!==uuid;});}
+function filaRegistrarFalha(fila,uuid,erroMsg,agoraIso,travado){
+ return (fila||[]).map(function(x){
+  if(x.client_uuid!==uuid)return x;
+  var c=Object.assign({},x);
+  c.tentativas=(c.tentativas||0)+1;c.ultimo_erro=String(erroMsg||"erro");
+  c.ultima_tentativa=agoraIso;if(travado)c.travado=true;return c;});}
+function filaErroPermanente(err){
+ /* 4xx de validação/permissão de linha: reenviar igual nunca entra.
+    401/403 (sessão), 408/429 (tempo/limite) e 5xx/rede são transitórios. */
+ var st=err&&err.status;
+ return !!st&&st>=400&&st<500&&[401,403,408,429].indexOf(st)<0;}
+function filaDoDono(fila,donoId){
+ var meus=[],outros=[];
+ (fila||[]).forEach(function(x){
+  if(!x.dono_id||x.dono_id===donoId)meus.push(x);else outros.push(x);});
+ return{meus:meus,outros:outros};}
+function lotePersistidoFiltrar(reg,agoraMs,donoAtual){
+ if(!reg||!Array.isArray(reg.ids)||!reg.ids.length)return[];
+ if(reg.dono_id&&donoAtual&&reg.dono_id!==donoAtual)return[];
+ var criado=Date.parse(reg.criado_em||"");
+ if(!isFinite(criado)||agoraMs-criado>7*864e5)return[];
+ return reg.ids.filter(function(id){return id!=null&&id!=="";});}
+/* ---------- noite 2027-01-01: fim das puras (lote B) ---------- */
 
 /* ---------- importação fácil ---------- */
 var IMP=null;
@@ -7955,34 +8013,55 @@ function enfileirarOffline(e,p){
  var f=filaOffline();
  if(!f.some(function(x){return x.client_uuid===e.client_uuid;}))
   f.push({client_uuid:e.client_uuid,painel:p.id,data:e.data,
+   dono_id:S.user?S.user.id:null,tentativas:0,
    payload:entryPayload(e),enfileirado_em:new Date().toISOString()});
  salvarFilaOffline(f);}
 function filaOfflineHtml(){
  var f=filaOffline();S.filaOfflineN=f.length;
  if(!f.length||!podeEscrever())return"";
+ var travados=f.filter(function(x){return x.travado;});
+ var outros=S.user?filaDoDono(f,S.user.id).outros.length:0;
  return '<div class="notice warn offline-bar"><span><strong>'+f.length
   +' lançamento(s) na fila offline</strong> — guardados neste aparelho, '
-  +'sincronizam sozinhos ao reconectar (sem duplicar: client_uuid).</span>'
-  +'<button class="btn sm primary" id="btnSyncFila">Sincronizar agora</button></div>';}
+  +'sincronizam sozinhos ao reconectar (sem duplicar: client_uuid).'
+  +(travados.length?' <strong>'+travados.length+' travado(s)</strong> por erro '
+    +'permanente do banco ('+esc(travados[0].ultimo_erro||"erro")+') — não trava '
+    +'os demais; confira o lançamento ou descarte o item travado.':"")
+  +(outros?' '+outros+' item(ns) de outra conta neste aparelho: não sincroniza '
+    +'na sua conta.':"")
+  +'</span><button class="btn sm primary" id="btnSyncFila">Sincronizar agora</button>'
+  +(travados.length?'<button class="btn sm" id="btnDescartarTravado">'
+    +'Descartar item travado</button>':"")
+  +'</div>';}
 var _sincronizando=false;
 function sincronizarFilaOffline(){
  if(_sincronizando||isLocal()||!S.user||!podeEscrever())return Promise.resolve(0);
  var f=filaOffline();if(!f.length)return Promise.resolve(0);
  if(typeof navigator!=="undefined"&&navigator.onLine===false)return Promise.resolve(0);
  _sincronizando=true;var enviados=0;
+ function fim(){_sincronizando=false;
+  if(enviados){toast(enviados+" lançamento(s) offline sincronizado(s).");
+   loadCloud();}
+  return enviados;}
  function step(){
-  var atual=filaOffline();if(!atual.length){_sincronizando=false;
-   if(enviados){toast(enviados+" lançamento(s) offline sincronizado(s).");
-    loadCloud();}
-   return Promise.resolve(enviados);}
-  var item=atual[0];
+  var meus=filaDoDono(filaOffline(),S.user.id).meus
+   .filter(function(x){return !x.travado;});
+  if(!meus.length)return Promise.resolve(fim());
+  var item=meus[0];
   return postLancamentos([item.payload]).then(function(){
-   enviados++;salvarFilaOffline(filaOffline().slice(1));return step();})
+   enviados++;salvarFilaOffline(filaRemoverPorUuid(filaOffline(),item.client_uuid));
+   return step();})
   .catch(function(err){
    /* duplicado por client_uuid = ja entrou antes: sai da fila */
    if(/duplicate|unique|client_uuid/i.test(err.message||"")){
-    salvarFilaOffline(filaOffline().slice(1));return step();}
-   _sincronizando=false;return enviados;});}
+    enviados++;
+    salvarFilaOffline(filaRemoverPorUuid(filaOffline(),item.client_uuid));
+    return step();}
+   var permanente=filaErroPermanente(err);
+   salvarFilaOffline(filaRegistrarFalha(filaOffline(),item.client_uuid,
+    err.message,new Date().toISOString(),permanente));
+   if(permanente)return step(); /* item ruim isolado, fila anda */
+   return fim();});}
  return step();}
 function registrarPWA(){
  try{
@@ -9538,6 +9617,17 @@ function bindEscritorio(){
  if(bs)bs.addEventListener("click",function(){
   sincronizarFilaOffline().then(function(n){
    if(!n)toast("Fila continua pendente: confira a conexão.");render();});});
+ var bdt=$("#btnDescartarTravado");
+ if(bdt)bdt.addEventListener("click",function(){
+  var travado=filaOffline().filter(function(x){return x.travado;})[0];
+  if(!travado)return;
+  confirmDialog("Descartar item travado da fila?",
+   "O lançamento de "+fmtDate(travado.data)+" foi recusado pelo banco ("
+   +(travado.ultimo_erro||"erro permanente")+"). Descartar remove só este item "
+   +"da fila deste aparelho; nada que já entrou no banco é apagado.",function(){
+   salvarFilaOffline(filaRemoverPorUuid(filaOffline(),travado.client_uuid));
+   audit("descartar_item_fila_offline",travado.data);
+   toast("Item travado descartado da fila.");render();});});
  var brp=$("#btnRepeatPanel");
  if(brp)brp.addEventListener("click",function(){repetirUltimo(S.panelId);});
  $$("[data-qual-filtro]").forEach(function(b){b.addEventListener("click",function(){

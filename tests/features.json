@@ -97,7 +97,11 @@
   "validarBackup",
   "impClassificarDuplicadas",
   "dataCalendarioValida",
-  "ehErroRede"
+  "ehErroRede",
+  "filaErroPermanente",
+  "filaDoDono",
+  "lotePersistidoFiltrar",
+  "cfLotePersistidoRows"
  ],
  "marcadores": [
   "Seus mais usados",

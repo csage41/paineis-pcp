@@ -103,4 +103,39 @@ const comErro = [{erros: ["data inválida"], entry: linha(1, 1).entry}];
 impClassificarDuplicadas(comErro, [], painel);
 ok(comErro[0].duplicada === null, "linha com erro não ganha selo de duplicada");
 
+
+/* --- fila offline: remoção por id, falha registrada, dono, permanente --- */
+let fila = [{client_uuid: "a", dono_id: "u1"}, {client_uuid: "b", dono_id: "u1"},
+            {client_uuid: "c", dono_id: "u2"}];
+ok(filaRemoverPorUuid(fila, "b").map(x => x.client_uuid).join() === "a,c",
+   "remoção por client_uuid não remove o vizinho");
+fila = filaRegistrarFalha(fila, "a", "violates check constraint",
+  "2027-01-01T23:10:00.000Z", true);
+ok(fila[0].tentativas === 1 && fila[0].travado === true
+   && /check/.test(fila[0].ultimo_erro), "falha permanente registra tentativa e trava o item");
+ok(fila[1].tentativas == null, "falha de um item não marca os outros");
+const part = filaDoDono(fila, "u1");
+ok(part.meus.length === 2 && part.outros.length === 1,
+   "fila de outra conta não sincroniza na conta atual");
+ok(filaDoDono([{client_uuid: "x"}], "u1").meus.length === 1,
+   "item antigo sem dono continua do usuário atual");
+ok(filaErroPermanente({status: 422}) && filaErroPermanente({status: 400}),
+   "4xx de validação é permanente");
+ok(!filaErroPermanente({status: 401}) && !filaErroPermanente({status: 403})
+   && !filaErroPermanente({status: 429}) && !filaErroPermanente({status: 500})
+   && !filaErroPermanente({offline: true}),
+   "sessão, limite, 5xx e rede são transitórios");
+
+/* --- lote persistido: expira, dono confere, formato podre é ignorado --- */
+const agora = Date.parse("2027-01-05T12:00:00.000Z");
+ok(lotePersistidoFiltrar({ids: [1, 2], criado_em: "2027-01-01T20:00:00.000Z",
+     dono_id: "u1"}, agora, "u1").length === 2, "lote de 4 dias ainda desfaz");
+ok(lotePersistidoFiltrar({ids: [1], criado_em: "2026-12-20T20:00:00.000Z",
+     dono_id: "u1"}, agora, "u1").length === 0, "lote com mais de 7 dias expira");
+ok(lotePersistidoFiltrar({ids: [1], criado_em: "2027-01-04T20:00:00.000Z",
+     dono_id: "u2"}, agora, "u1").length === 0, "lote de outra conta não aparece");
+ok(lotePersistidoFiltrar(null, agora, "u1").length === 0
+   && lotePersistidoFiltrar({ids: "x"}, agora, "u1").length === 0,
+   "registro corrompido é ignorado sem quebrar");
+
 console.log("OK - " + n + " verificações da noite 2027-01-01");
