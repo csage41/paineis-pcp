@@ -109,3 +109,37 @@ Trava combinada entre os dois Muses:
    com secundários da auditoria (drawer mobile sem esconder secundários,
    `content-visibility` em todo card, topbar mobile) e reauditoria completa
    do diff `169663e` até o head novo pelo outro Muse.
+
+## Registro 01/01 — ordem extra de interface, ondas 5–9 (sobre o head 40d4513)
+
+Rodada pesada de interface autorizada pelo Junior, publicada em ondas
+pequenas, cada uma sobre o head publicado anterior, com as ondas 1–4
+preservadas e marcadores novos no manifesto (`tests/features.json`):
+
+5. **Próximo passo por tela** — faixa contextual no topo do conteúdo
+   (`proximoPassoHtml`/`proximoPassoDados`): ação primária óbvia e passo
+   seguinte do fluxo PCP; só navegação de leitura, consulta nunca ganha
+   escrita nem destino admin; base de Planejamento vazia aponta a
+   Importação Master (admin) ou o manual (consulta).
+6. **Vazios que ensinam + paleta** — `estadoVazio` único (admin × consulta),
+   vazios fracos migrados (Radar, Ocorrências, Diagnóstico, Check p/ consulta,
+   SKUs sem primary duplicado); paleta sem acento/multi-termo/grupo/sinônimo
+   com ranking e realce, recentes, grupos, ARIA de lista, rodapé de atalhos,
+   Ctrl+K alterna, nomes atuais e Colar fechamento incluído (admin).
+7. **Tokens + densidade** — raio/tipo/espaço na escala (`--r-m`, `--r-xs`,
+   `--fs-*`, ritmo de 12px), selecionado no token de ação (visível no dark,
+   vermelho só alarme, FAB incluído), densidade confortável/compacta do
+   operador (`pcp_densidade`, sem baixar alvo de toque).
+8. **Performance** — preconnect ao Supabase, `content-visibility` com altura
+   intrínseca por componente, delegação única de clique do shell
+   (`ligarDelegacaoShell`, sem listener acumulado), `rowsPeriodo` memoizado
+   só durante o render, skeleton/`aria-busy`, topbar sem blur no mobile.
+9. **QA** — `tests/test_interface.js` (funções puras extraídas do index +
+   travas das ondas 1–4), gate de CI rodando as cinco suítes, cache do PWA
+   renovado e `APP_VERSAO` nova. Sem screenshot renderizado neste ambiente
+   (sem Chromium/Playwright): comportamento provado por teste e conferência
+   no ar; aparência conferir no celular/Citrix.
+
+Freios intactos: sem gastar, sem apagar dado/histórico, sem mudar metas,
+fórmulas validadas, permissões ou segurança, Desvio de Formulação sem
+reestruturação, consulta sem escrita, nenhum dado de operação no código.
