@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>try{var _t=localStorage.getItem("pcp_theme");if(_t)document.documentElement.dataset.theme=JSON.parse(_t);}catch(e){}</script>
 <title>Painéis PCP — Plataforma de Inteligência Industrial</title>
 <style>
 :root{
@@ -668,11 +669,16 @@ input[type=range],input[type=checkbox]{accent-color:var(--action)}
 @media(max-width:900px){input,select,textarea{font-size:16px}.content{padding:16px 14px 110px}}
 @media(max-width:640px){.drawer-f .btn:not(.primary){display:none}.drawer-f .btn.primary{flex:1;min-height:52px}
  .topbar{padding:10px 14px;flex-wrap:nowrap}.topbar .crumb{display:none}.topbar h2{font-size:17px}}
+
+/* onda 4: polimento */
+@media(max-width:640px){#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+details.card>summary{list-style:none}details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▾";float:right;color:var(--ink3)}
 </style>
 
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="empty" role="status" aria-busy="true"><h3>Painéis PCP</h3><p>Carregando a operação…</p></div></div>
 <div class="scrim" id="scrim"></div>
 <div id="overlay"></div>
 <div id="toast" aria-live="polite"></div>
@@ -1189,7 +1195,7 @@ function csvNum(v){return v==null?"":String(Math.round(v*100)/100).replace(".","
 function csvCell(v){var t=String(v==null?"":v);
  /* formula injection: texto comecando em = + - @ vira texto, nao formula;
     numero negativo de verdade continua numero */
- if(/^\s*[=+\-@\t\r]/.test(t)&&!/^-?\d+(,\d+)?$/.test(t.trim()))t="'"+t;
+ if(/^\s*[=+\-@\t\r]/.test(t)&&!/^[+-]?\d+(,\d+)?$/.test(t.trim()))t="'"+t;
  return '"'+t.replace(/"/g,'""')+'"';}
 function entriesCsv(rows){var head=["Painel","Data","Semana ISO","Mês","Ano","Turno","Classe","Setor","Cód. item","Nome item","Meta/Planejado","Realizado/Real","Diferença","Aderência %","Kg/Peso","% automático","Base do %","Tipo","Equipamento","Anomalia","Tipo de anomalia","Validade","Observação","Paradas (n)","Categoria parada (maior)","Tipo de parada (maior)","Perda paradas (kg)"];
  var lines=rows.filter(function(e){return painelAtivo(e.painel);}).map(function(e){var d=parseDate(e.data),p=panelById(e.painel),pa=pctAuto(e);
@@ -1976,10 +1982,7 @@ function bindShell(){
  var bp=$("#btnPalette");if(bp)bp.addEventListener("click",openPalette);
  var brd=$("#btnResumoDia");if(brd)brd.addEventListener("click",function(){copiarTexto(resumoDiaTexto(),"Resumo do dia copiado.");});
  var bn=$("#btnNewTop");if(bn)bn.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
- var bf=$("#btnFab");if(bf)bf.addEventListener("click",function(){
-  if(S.view==="painel"){openEntry(S.panelId);return;}
-  var feitos=feitosHoje(),pend=PANELS.filter(function(p){return !feitos[p.id];})[0];
-  openEntry(pend?pend.id:null);});
+ var bf=$("#btnFab");if(bf)bf.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
  var bfs=$("#btnFabSearch");if(bfs)bfs.addEventListener("click",openPalette);
  var bi=$("#btnImportTop");if(bi)bi.addEventListener("click",function(){openImport(S.view==="painel"?S.panelId:3);});
  var be=$("#btnExcelTop");if(be)be.addEventListener("click",function(){exportExcel("todos");});
@@ -2437,7 +2440,9 @@ function dashboardHtml(){
  +kpiCard("Carregamentos",fmtPct(car.ader),"realizado "+fmt(car.real)+" de "+fmt(car.meta),
    deltaPct(car.ader,carA.ader),sparkSerie(12,"ader"),12,"var(--brand)",0,true,100)
  +"</div>";
- h=vereditoHtml(emb,emp)+agoraHtml()+leiturasSalaHtml()+pcpLeiturasHtml()+h;
+ h=vereditoHtml(emb,emp)+agoraHtml()+leiturasSalaHtml()
+  +'<details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700;padding:14px 16px">Leituras PCP detalhadas</summary>'
+  +pcpLeiturasHtml()+"</details>"+h;
  /* tendência embutimento x embalagem */
  var serieEmb=serieDiaria(rowsPeriodo(3),r),serieEmp=serieDiaria(rowsPeriodo(4),r);
  var serieComb=serieEmb.map(function(s,i){return{data:s.data,meta:s.meta+serieEmp[i].meta,real:s.real+serieEmp[i].real,n:s.n+serieEmp[i].n};});
@@ -2545,7 +2550,7 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
  +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
  +(podeEscrever()?'<button class="btn sm" id="btnImportPanel">'+ic("upload")+"Importar</button>":"")
  +'<button class="btn sm" id="btnCsvPanel">'+ic("download")+"Exportar CSV</button>"
- +(podeEscrever()&&rows.length?'<button class="btn sm" id="btnRepeatPanel" title="Usar a estrutura do último lançamento, com valores medidos em branco (Alt+R)">'+ic("copy")+"Estrutura do último</button>":"")
+ +(podeEscrever()&&rows.length?'<button class="btn sm" id="btnRepeatPanel" title="Repetir o último lançamento deste painel com a data de hoje (Alt+R)">'+ic("copy")+"Repetir último</button>":"")
  +(podeEscrever()?'<button class="btn primary sm" id="btnNewPanel">'+ic("plus")+"Lançar</button>":"")
  +"</div></div>"
  +'<div class="card-b">'+chart+"</div></section>"
@@ -2783,12 +2788,8 @@ function ultimoLancamento(panelId){var rows=S.entries.filter(function(e){
  return rows[0]||null;}
 function repetirUltimo(panelId){if(!guardEscrita())return;
  var src=ultimoLancamento(panelId);
- if(!src){toast("Ainda não há lançamento para usar como estrutura.");return;}
- /* estrutura sim, medido nunca: realizado/kg/paradas/observacao nascem em branco */
- openEntry(src.painel,Object.assign({},src,{id:null,data:todayStr(),client_uuid:null,
-  realizado:null,kg:null,observacao:"",anomalia:"",justificativa:"",
-  extra:Object.assign({},src.extra||{},{paradas:[],sem_parada_relevante:false,hash:null})}));
- toast("Estrutura de "+fmtData(src.data)+" · valores medidos em branco.");}
+ if(!src){toast("Ainda não há lançamento para repetir.");return;}
+ openEntry(src.painel,Object.assign({},src,{id:null,data:todayStr(),client_uuid:null}));}
 function openEntry(panelId,existing,dataPre){
 if(!guardEscrita())return; if(panelId==null){openPanelPicker();return;}
  var p=panelById(panelId),last=lsGet(LS.last)||{};
@@ -3039,7 +3040,7 @@ function drawEntry(){var p=panelById(E.panelId);
  +'<form id="entryForm" class="drawer-b" novalidate>'+campos+"</form>"
  +(E.metaPadrao?'<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent;margin:0 22px 10px"><span class="selo-origem">'+esc(E.metaOrigem||"meta do último lançamento")+'</span> Prefill contextual — confira e ajuste se o plano mudou; nada salva sozinho e o realizado vem em branco. <button type="button" class="btn sm" id="btnLimparMetaPadrao">Limpar meta</button></div>':"")
  +'<div class="drawer-f"><span class="kbd-hint" style="margin-right:auto">Ctrl+Enter salva · Ctrl+Shift+Enter salva e lança outro</span>'
- +(!E.id&&ultimoLancamento(p.id)?'<button class="btn" id="btnRepeatEntry" type="button">'+ic("copy")+'Estrutura do último</button>':"")
+ +(!E.id&&ultimoLancamento(p.id)?'<button class="btn" id="btnRepeatEntry" type="button">'+ic("copy")+'Repetir último</button>':"")
   +'<button class="btn" id="btnSaveAnother" type="button">Salvar e lançar outro</button>'
  +(!E.id?'<button class="btn" id="btnSaveNext" type="button">Salvar e próximo pendente</button>':"")
  +'<button class="btn primary" id="btnSave" type="button">'+ic("check")+"Salvar lançamento</button></div></div>";
@@ -3788,7 +3789,11 @@ function cfBind(){
    interpretado:true,ultimoLote:(CF&&CF.ultimoLote)||[],resultadoHtml:""};
   render();});
  var bl=$("#cfLimpar");if(bl)bl.addEventListener("click",function(){CF=null;lsSet("pcp_share",null);lsSet("pcp_cf_rascunho",null);render();});
- var cft=$("#cfTexto");if(cft)cft.addEventListener("input",debounce(function(){lsSet("pcp_cf_rascunho",cft.value||null);},300));
+ var cft=$("#cfTexto");if(cft){var salvarRasc=debounce(function(){lsSet("pcp_cf_rascunho",cft.value||null);},300);
+  cft.addEventListener("input",salvarRasc);
+  var flushRasc=function(){lsSet("pcp_cf_rascunho",cft.value||null);};
+  window.addEventListener("pagehide",flushRasc);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)flushRasc();});}
  $$("[data-cf-lote-data]").forEach(function(b){b.addEventListener("click",function(){cfLerPrevia();
   var d=b.dataset.cfLoteData==="ontem"?addDays(todayStr(),-1):todayStr();
   CF.propostas.forEach(function(x){if(x.status!=="lancado")x.data=d;});render();
@@ -7544,9 +7549,7 @@ function registrarPWA(){
   }).catch(function(){});
  }catch(e){/* Citrix/sem SW: ferramenta segue normal */}
  try{window.addEventListener("online",function(){
-  sincronizarFilaOffline();
-  if($("#overlay")&&$("#overlay").innerHTML.trim())toast("Conexão de volta — fila sincronizando, formulário preservado.");
-  else{toast("Conexão de volta.");render();}});}catch(e){}
+  toast("Conexão de volta.");sincronizarFilaOffline();render();});}catch(e){}
 }
 
 /* ---------- 1) decomposição do gap (leitura calculada, sem painel OEE) ---------- */
