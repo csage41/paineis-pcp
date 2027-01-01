@@ -2260,7 +2260,7 @@ function deltaPct(atual,anterior){if(atual==null||anterior==null||anterior===0)r
  return (atual-anterior)/Math.abs(anterior)*100;}
 
 /* ===== Sala de especialistas 31/12: leituras honestas e atalhos (só leitura) ===== */
-var APP_VERSAO="2027-01-01 amoled-vermelho";
+var APP_VERSAO="2027-01-01 amoled-vermelho + noite-20h";
 function frescorChipHtml(){var prov=typeof cdProvenienciaAtual==="function"?cdProvenienciaAtual():null;
  var provTxt=prov?" · última Importação Master neste aparelho: "+fmtDataHoraLocal(prov.registrado_em)+" ("+prov.total+" reg., "+prov.hash+")":"";
  if(isLocal())return '<span class="badge" title="Modo local'+esc(provTxt)+'">local · '+APP_VERSAO+'</span>';
@@ -2766,6 +2766,16 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
            :"PAS conta aqui, no Pasteurizador. Cozidas/Granel lançados aqui ficam fora do Check (contam na Embalagem).")
   +' <button class="btn sm" data-nav="check" style="margin-left:8px">'+ic("check")+'Abrir Check de Metas</button></div>':"")
  +'<div class="panel-stats">'+stats+"</div>"
+ +(function(){var pc=pendenciasClasseDados(p,S.entries.filter(function(e){
+    return e.data===todayStr();}));
+   if(!pc||!pc.presentes.length)return "";
+   return '<div class="notice" style="margin-bottom:12px"><strong>Classes lançadas hoje:</strong> '
+    +esc(pc.presentes.join(", "))
+    +(pc.faltantes.length?' · <strong>sem lançamento hoje:</strong> '
+      +esc(pc.faltantes.join(", ")):" · todas as classes cadastradas lançadas")
+    +(pc.turnos.length?' · turnos presentes: '+esc(pc.turnos.join(", ")):"")
+    +'. Comparação com as classes cadastradas no painel, não com obrigação do dia: '
+    +'classe sem produção não é erro.</div>';})()
  +'<section class="card" style="margin-bottom:12px"><div class="card-h"><div><h3>'
  +(p.metaReal?"Meta x realizado por dia":"Kg por dia")+'</h3><div class="sub">'+esc(periodoNome(S.periodo))+"</div></div>"
  +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
@@ -4312,7 +4322,26 @@ function checklistFechamentoDados(entriesMes,mes){
    &&e.meta!==undefined){kgSem+=Number(e.realizado||0);nSem++;}});
  return{diasComLancamento:Object.keys(dias).length,ultimoDia:ultimo||null,
   kgSemMeta:kgSem,nSemMeta:nSem};}
-/* ---------- noite 2027-01-01: fim das puras (lote C) ---------- */
+
+function pendenciasClasseDados(panel,entriesHoje){
+ if(!panel||!panel.classes||!panel.classes.length)return null;
+ var presentes={},turnos={};
+ (entriesHoje||[]).forEach(function(e){
+  if(e.painel!==panel.id)return;
+  if(e.classe)presentes[e.classe]=1;
+  if(e.turno)turnos[e.turno]=1;});
+ return{presentes:panel.classes.filter(function(c){return presentes[c];}),
+  faltantes:panel.classes.filter(function(c){return !presentes[c];}),
+  turnos:Object.keys(turnos)};}
+function resumoMasterParcial(resultados){
+ var ok=0,falhas=[],abasOk={},abasFalha={};
+ (resultados||[]).forEach(function(r){
+  if(r.ok){ok++;abasOk[r.aba]=1;}
+  else{falhas.push(r);abasFalha[r.aba]=r.erro||"erro";}});
+ return{lotesOk:ok,lotesTotal:(resultados||[]).length,falhas:falhas,
+  abasOk:Object.keys(abasOk),abasFalha:abasFalha,
+  completo:falhas.length===0};}
+/* ---------- noite 2027-01-01: fim das puras (lote D) ---------- */
 
 /* ---------- importação fácil ---------- */
 var IMP=null;
@@ -4802,7 +4831,7 @@ if(!guardEscrita())return; var entries=(j.lancamentos||[]).map(function(e){var c
   if(entries.length)jobs.push(rest("lancamentos","",{method:"POST",body:entries.map(entryPayload)}));
   if(skus.length)jobs.push(rest("skus","",{method:"POST",
    body:skus.map(function(s){return Object.assign({user_id:S.user.id},s);})}));
-  return Promise.all(jobs);})
+  return Promise.all(jobs);} /* cada job resolve rotulado: parcial nunca vira "falhou tudo" */)
  .then(function(){audit("restaurar_backup",entries.length+" lançamentos");
   toast("Backup restaurado na nuvem.");S.view="dashboard";loadCloud();})
   .catch(function(e){S.loading=false;
@@ -7922,21 +7951,24 @@ function aplicarMasterNuvem(resultado){
   var regs=resultado[key].validos;if(!regs.length)return;
   for(var i=0;i<regs.length;i+=500){
    (function(lote){
-    if(key==="skus")jobs.push(rest("skus","on_conflict=user_id,cod_item",
+    var rotular=function(prom){return prom.then(function(){
+      return{aba:key,ok:true};}).catch(function(e){
+      return{aba:key,ok:false,erro:e.message};});};
+    if(key==="skus")jobs.push(rotular(rest("skus","on_conflict=user_id,cod_item",
      {method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},
       body:lote.map(function(r){return{user_id:S.user.id,cod_item:r.cod_item,
        nome_item:r.nome_item,bd_linha:r.bd_linha,grupo_resumido:r.grupo_resumido};})})
      .then(function(rows){(rows||[]).forEach(function(s){
        var j=S.skus.findIndex(function(x){return normCode(x.cod_item)===normCode(s.cod_item);});
-       if(j>-1)S.skus[j]=s;else S.skus.push(s);});}));
-    else jobs.push(rest(TABELA_BASE[key],"on_conflict="+CONFLITO_BASE[key],
+       if(j>-1)S.skus[j]=s;else S.skus.push(s);});})));
+    else jobs.push(rotular(rest(TABELA_BASE[key],"on_conflict="+CONFLITO_BASE[key],
      {method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},
       body:lote.map(function(r){return Object.assign({user_id:S.user.id,
        updated_at:new Date().toISOString()},r);})})
      .then(function(rows){var lista=bases()[key];
        (rows||[]).forEach(function(s){var chave=chaveNaturalMaster(key,s);
         var j=lista.findIndex(function(x){return chaveNaturalMaster(key,x)===chave;});
-        if(j>-1)lista[j]=s;else lista.push(s);});}));
+        if(j>-1)lista[j]=s;else lista.push(s);});})));
    })(regs.slice(i,i+500));}});
  return Promise.all(jobs);}
 function doImportMaster(){if(!guardEscrita()||!MASTER_PREV)return;
@@ -7955,11 +7987,23 @@ function doImportMaster(){if(!guardEscrita()||!MASTER_PREV)return;
   toast("Importação Master concluída: "+total+" registro(s). Reimportar não duplica.");
   render();};
  if(isLocal()){aplicarMasterLocal(resultado);concluir();return;}
- aplicarMasterNuvem(resultado).then(concluir).catch(function(e){
+ aplicarMasterNuvem(resultado).then(function(resultados){
+  var r=resumoMasterParcial(resultados);
+  if(r.completo){concluir();return;}
+  if(btn){btn.disabled=false;btn.textContent="Completar importação (reimportar não duplica)";}
+  var detalhe=Object.keys(r.abasFalha).map(function(k){
+   return k+": "+r.abasFalha[k];}).join("; ");
+  audit("importacao_master_parcial",r.lotesOk+"/"+r.lotesTotal+" lotes · "+detalhe);
+  toast(r.lotesOk
+   ?"Importação parcial: "+r.lotesOk+" de "+r.lotesTotal+" lote(s) entraram ("
+    +r.abasOk.join(", ")+"). Falhou: "+detalhe
+    +". Reimportar completa sem duplicar (upsert por chave natural)."
+   :(/relation|does not exist|schema cache/i.test(detalhe)
+     ?"As tabelas de Planejamento ainda não existem no banco (migração v5 pendente). Nada foi importado."
+     :"Importação falhou: "+detalhe));
+  render();}).catch(function(e){
   if(btn){btn.disabled=false;btn.textContent="Tentar importar de novo";}
-  toast(/relation|does not exist|schema cache/i.test(e.message)
-   ?"As tabelas de Planejamento ainda não existem no banco (migração v5 pendente). Nada foi importado."
-   :"Importação falhou: "+e.message);});}
+  toast("Importação falhou: "+e.message);});}
 function masterHtml(){
  if(!podeEscrever())return avisoV5Html()
   +'<section class="card empty"><div class="ei">'+ic("lock")+"</div>"

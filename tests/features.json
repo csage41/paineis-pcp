@@ -107,7 +107,9 @@
   "qualAceiteVigente",
   "registroEnvioNovo",
   "divergenciaFechamentoDados",
-  "checklistFechamentoDados"
+  "checklistFechamentoDados",
+  "pendenciasClasseDados",
+  "resumoMasterParcial"
  ],
  "marcadores": [
   "Seus mais usados",
@@ -125,6 +127,8 @@
   "Cobertura de meta",
   "Aceitar por 30 dias",
   "Registrar envio (neste aparelho)",
-  "Checklist pré-fecho"
+  "Checklist pré-fecho",
+  "Classes lançadas hoje",
+  "Importação parcial"
  ]
 }

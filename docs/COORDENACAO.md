@@ -160,3 +160,41 @@ claro). `APP_VERSAO` `amoled-vermelho`, cache do PWA e `theme_color` do
 manifest em preto. Padrão inspirado no post que o Junior mandou, recriado
 com código próprio — nada copiado nem pago. Noite da Nina (20:00):
 sincronizar deste head antes de editar; não desfazer o tema nem as ondas.
+
+
+## Registro 01/01 noite — empresa da Nina 20:00 (sobre 7ddf838)
+
+Dez melhorias funcionais fora de layout/CSS (design segue do outro Muse),
+em três lotes publicados + fechamento, cada um sobre o head anterior, seis
+suítes verdes antes de cada publicação e suíte nova
+`tests/test_noite_20270101.js` (funções puras extraídas, fixtures sintéticas):
+
+- **Lote A** (`8eed32e`): backup completo v2 (bases + fechamentos + contagens
+  + checksum), restore validado antes de qualquer DELETE e com backup do
+  estado atual baixado antes da troca na nuvem, import CSV com dedupe
+  (arquivo + existentes), negativos recusados e `client_uuid` estável na
+  prévia, datas/meses de calendário impossíveis recusados, NaN do Master e
+  validade anterior à produção recusados.
+- **Lote B** (`ca578c6`): fila offline captura queda/timeout de verdade
+  (`err.offline`, antes o regex nunca casava), item com erro permanente
+  isolado sem travar a fila (tentativas/último erro, descarte com
+  confirmação), dono da fila conferido, remoção por `client_uuid`; desfazer
+  lote do Colar persistente neste aparelho por 7 dias (só ids); purge de
+  logout completo das chaves de dado (tema/densidade ficam: preferência do
+  aparelho).
+- **Lote C** (`c9ea919`): cobertura de meta em kg + aderência pareada ao lado
+  da atual, fila de qualidade com "realizado sem meta" agrupado, valor
+  negativo/data futura e aceite local de 30 dias (só admin, consulta vê
+  tudo, volta se o valor mudar), registro de envio local nos textos prontos
+  (tipo/horário/hash, não prova entrega), checklist pré-fecho e divergência
+  congelado × atual no fechamento mensal.
+- **Fechamento**: pendência por classe como leitura no painel (cadastradas ×
+  lançadas hoje, sem obrigação presumida), Importação Master parcial honesta
+  (lote a lote rotulado; parcial não vira "falhou tudo" nem sucesso),
+  `APP_VERSAO` noite-20h e cache do PWA renovado.
+
+Pendente conhecido: o passo da suíte da noite no `gate.yml` não subiu pelo
+acesso da Nina (403 ao escrever workflow) — o smoke já exige a suíte; quem
+tem permissão de workflow adiciona a linha `node tests/test_noite_20270101.js`
+ao gate. Nada de banco/RLS/permissão mexido; nenhum dado real no repo.
+Rollback: `git revert` do SHA do lote.

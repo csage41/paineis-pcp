@@ -202,4 +202,28 @@ ok(divs.length === 1 && divs[0].campo === "sop.ader" && divs[0].de === 90
 ok(divergenciaFechamentoDados({sop: {ader: 90}}, {sop: {ader: 90}}).length === 0,
    "congelado igual ao atual: nenhuma divergência");
 
+
+/* --- pendência por classe: leitura sem obrigação presumida --- */
+const pc = pendenciasClasseDados(
+  {id: 4, classes: ["Cozidas", "Granel", "PAS"]},
+  [{painel: 4, classe: "Cozidas", turno: "1º turno"},
+   {painel: 4, classe: "PAS", turno: "2º turno"},
+   {painel: 3, classe: "Granel", turno: "1º turno"}]);
+ok(pc.presentes.join() === "Cozidas,PAS" && pc.faltantes.join() === "Granel"
+   && pc.turnos.length === 2, "presentes/faltantes/turnos do dia por classe");
+ok(pendenciasClasseDados({id: 15, classes: null}, []) === null,
+   "painel sem classes: não aplicável, sem pendência inventada");
+
+/* --- Master parcial: lote rotulado, parcial nunca vira sucesso/falha total --- */
+let rm = resumoMasterParcial([
+  {aba: "sop", ok: true}, {aba: "diarizado", ok: false, erro: "tabela ausente"},
+  {aba: "sop", ok: true}]);
+ok(!rm.completo && rm.lotesOk === 2 && rm.lotesTotal === 3
+   && rm.abasOk.join() === "sop" && rm.abasFalha.diarizado === "tabela ausente",
+   "parcial nomeia o que entrou e o que falhou");
+rm = resumoMasterParcial([{aba: "sop", ok: true}]);
+ok(rm.completo && rm.falhas.length === 0, "tudo ok é completo");
+rm = resumoMasterParcial([]);
+ok(rm.completo && rm.lotesTotal === 0, "sem lotes não inventa falha");
+
 console.log("OK - " + n + " verificações da noite 2027-01-01");
