@@ -16,3 +16,7 @@ jobs:
         run: node tests/test_colar_fechamento.js
       - name: Parser Python
         run: python3 tests/test_parser_fechamento.py
+      - name: Central do Dia (funções puras)
+        run: node tests/test_central_dia.js
+      - name: Interface ondas 5-9 (próximo passo, paleta, vazios, densidade)
+        run: node tests/test_interface.js
