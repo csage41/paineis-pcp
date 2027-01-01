@@ -219,9 +219,12 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface2) 55%,transp
 tbody tr:hover{background:var(--blue-soft)}
 td.r,th.r{text-align:right} td.c,th.c{text-align:center}
 td .main-v{font-weight:700} td .sub-v{font-size:12px;color:var(--ink3)}
-.row-actions{display:flex;gap:2px;justify-content:flex-end}
-.row-actions button{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--ink3)}
+.row-actions{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.row-actions button{width:44px;height:44px;min-width:44px;border-radius:8px;display:grid;place-items:center;color:var(--ink3)}
 .row-actions button:hover{background:var(--surface2);color:var(--ink)}
+.row-actions button.del{margin-left:14px}
+.act-col{position:sticky;right:0;background:var(--surface);z-index:1;box-shadow:-10px 0 10px -10px rgba(0,0,0,.35)}
+thead th.act-col{background:var(--surface2);z-index:3}
 .row-actions button.del:hover{background:var(--bad-soft);color:var(--bad)}
 .row-actions svg{width:16px;height:16px}
 .pager{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:13px 4px 0;font-size:13px;color:var(--ink2);flex-wrap:wrap}
@@ -2446,7 +2449,7 @@ function filteredRows(pid){var f=S.filters,r=periodoRange(S.periodo);
     e.categoria_parada,e.tipo_parada,
     paradasDe(e).map(function(x){return [x.categoria,x.tipo,x.area,x.motivo].join(" ");}).join(" "),
     fmtDate(e.data)].join(" ").toLowerCase();
-   if(hay.indexOf(f.busca.toLowerCase())<0)return false;}
+   if(normTxt(hay).indexOf(normTxt(f.busca))<0)return false;}
   return true;}).sort(function(a,b){return b.data.localeCompare(a.data);});}
 function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=periodoRange(S.periodo);
  var a=aderDe(rows),kgTotal=sum(rows,function(e){return e.kg;});
@@ -2488,7 +2491,7 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
  +"</div></div>"
  +'<div class="card-b">'+chart+"</div></section>"
  +'<div class="filters"><div class="grow">'+ic("search")
- +'<input type="search" id="fBusca" placeholder="Buscar código, item, equipamento, observação…" value="'+esc(f.busca)+'" aria-label="Buscar"></div>'
+ +'<input type="search" id="fBusca" enterkeyhint="search" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Buscar código, item, equipamento, observação…" value="'+esc(f.busca)+'" aria-label="Buscar"></div>'
  +(p.classes?'<select id="fClasse" aria-label="Classe"><option value="">Todas as classes</option>'
    +p.classes.map(function(c){return '<option'+(f.classe===c?" selected":"")+">"+c+"</option>";}).join("")+"</select>":"")
  +(p.turno?'<select id="fTurno" aria-label="Turno"><option value="">Todos os turnos</option>'
@@ -2498,6 +2501,7 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
  +'<div class="seg" role="group" aria-label="Agrupamento">'
  +[["dia","Dia"],["semana","Semana"],["mes","Mês"]].map(function(g){
    return '<button data-group="'+g[0]+'" class="'+(S.groupBy===g[0]?"on":"")+'">'+g[1]+"</button>";}).join("")+"</div>"
+ +(filtrosAtivos()?'<button class="btn sm" data-clear-filters>Limpar filtros</button>':"")
  +"</div>";
  h+=S.groupBy==="dia"?tableHtml(p,rows):groupHtml(p,rows);
  return h;}
@@ -2520,7 +2524,14 @@ function groupHtml(p,rows){var map={};
     +'</td><td class="r"><span class="badge '+estadoAder(a.ader)+' num">'+fmtPct(a.ader)+"</span></td>"
    :'<td class="r num main-v">'+fmt(sum(g.rows,function(e){return e.kg;}))+"</td>")+"</tr>";}).join("")
  +"</tbody></table></div>";}
-function emptyRows(p){return '<section class="card empty"><div class="ei">'+ic(p.icon)+"</div>"
+function filtrosAtivos(){var f=S.filters;return !!(f.busca||f.classe||f.turno||f.de||f.ate);}
+function emptyRows(p){
+ var temNoPainel=S.entries.some(function(e){return e.painel===p.id;});
+ if(temNoPainel)return '<section class="card empty"><div class="ei">'+ic("search")+"</div>"
+  +"<h3>Nada neste filtro</h3><p>Há lançamentos neste painel, mas nenhum bate com o filtro/período atual ("
+  +esc(periodoNome(S.periodo))+"). Não é falta de lançamento — é o recorte.</p>"
+  +'<div class="row"><button class="btn primary" data-clear-filters>Limpar filtros</button></div></section>';
+ return '<section class="card empty"><div class="ei">'+ic(p.icon)+"</div>"
  +"<h3>Nenhum lançamento aqui ainda</h3><p>"+esc(p.ajuda)
  +(somenteLeitura()?" Quando o administrador lançar, os registros aparecem aqui para consulta."
    :" Lance o primeiro registro ou importe do Excel.")+"</p>"
@@ -2536,7 +2547,7 @@ function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
   +(p.metaReal?'<th class="r">'+esc(p.metaLabel||"Meta")+'</th><th class="r">'+esc(p.realLabel||"Realizado")
     +'</th><th class="r">Diferença</th><th class="r">Aderência</th>'
    :'<th class="r">'+esc(p.kgLabel||"Kg")+"</th>"+((p.id===13||p.id===14)?'<th class="r">% automático</th>':""))
-  +"<th>Detalhe</th>"+(podeEscrever()?'<th class="r">Ações</th>':"");
+  +"<th>Detalhe</th>"+(podeEscrever()?'<th class="r act-col">Ações</th>':"");
  var body=pageRows.map(function(e){var ad=aderencia(e.meta,e.realizado),pa=pctAuto(e);
   var parsE=paradasDe(e);
   var domCat=parsE.length?parsE.slice().sort(function(a,b){return (b.perda_kg||0)-(a.perda_kg||0);})[0].categoria:null;
@@ -2567,7 +2578,7 @@ function tableHtml(p,rows){if(!rows.length)return emptyRows(p);
       ?'<span class="badge '+(pa.pct>(p.id===13?S.cfg.reprocesso_max:S.cfg.descartes_max)?"warn":"ok")+' num">'+fmtPct(pa.pct)+"</span>"
       :'<span class="badge neu" title="Lance a base do dia/classe para calcular">sem base</span>')+"</td>":""))
   +'<td class="small muted" style="max-width:260px">'+detalhe+"</td>"
-  +(podeEscrever()?'<td><div class="row-actions">'
+  +(podeEscrever()?'<td class="act-col"><div class="row-actions">'
    +'<button data-edit="'+e.id+'" aria-label="Editar" title="Editar">'+ic("edit")+"</button>"
    +'<button data-dup="'+e.id+'" aria-label="Duplicar" title="Duplicar">'+ic("copy")+"</button>"
    +'<button data-del="'+e.id+'" class="del" aria-label="Excluir" title="Excluir">'+ic("trash")+"</button>"
@@ -2635,28 +2646,30 @@ function inteligenciaHtml(){var alerts=computeAlerts(),r=periodoRange(S.periodo)
  +"</div></section></div></div>";
  return h;}
 /* ---------- SKUs ---------- */
-function skusHtml(){var q=(S.skuBusca||"").toLowerCase();
- var rows=S.skus.filter(function(s){return!q||(s.cod_item+" "+s.nome_item+" "+((s.linha||s.bd_linha||""))+" "+(s.grupo_resumido||"")).toLowerCase().indexOf(q)>-1;});
+function skusHtml(){var q=normTxt(S.skuBusca||"");
+ var rows=S.skus.filter(function(s){return!q||normTxt(s.cod_item+" "+s.nome_item+" "+((s.linha||s.bd_linha||""))+" "+(s.grupo_resumido||"")).indexOf(q)>-1;});
  return '<div class="filters"><div class="grow">'+ic("search")
- +'<input type="search" id="skuBusca" placeholder="Buscar por código, nome, linha…" value="'+esc(S.skuBusca||"")+'" aria-label="Buscar SKU"></div>'
+ +'<input type="search" id="skuBusca" enterkeyhint="search" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Buscar por código, nome, linha…" value="'+esc(S.skuBusca||"")+'" aria-label="Buscar SKU"></div>'
  +'<button class="btn" id="btnSkuCsv">'+ic("download")+"Exportar base</button>"
  +(podeEscrever()?'<button class="btn primary" id="btnNewSku">'+ic("plus")+"Novo SKU</button>":"")+"</div>"
- +(rows.length?'<div class="tbl-wrap"><table><thead><tr><th>Cód. item</th><th>Nome do item</th><th>Linha</th><th>Grupo resumido</th>'+(podeEscrever()?'<th class="r">Ações</th>':"")+'</tr></thead><tbody>'
+ +(rows.length?'<div class="tbl-wrap"><table><thead><tr><th>Cód. item</th><th>Nome do item</th><th>Linha</th><th>Grupo resumido</th>'+(podeEscrever()?'<th class="r act-col">Ações</th>':"")+'</tr></thead><tbody>'
   +rows.map(function(s){return '<tr><td class="main-v num">'+esc(s.cod_item)+"</td><td>"+esc(s.nome_item)
    +"</td><td>"+esc(s.linha||s.bd_linha||"—")+"</td><td>"+(s.grupo_resumido?'<span class="badge neu">'+esc(s.grupo_resumido)+"</span>":"—")
-   +(podeEscrever()?'</td><td><div class="row-actions"><button data-edit-sku="'+s.id+'" aria-label="Editar SKU">'+ic("edit")
+   +(podeEscrever()?'</td><td class="act-col"><div class="row-actions"><button data-edit-sku="'+s.id+'" aria-label="Editar SKU">'+ic("edit")
     +'</button><button data-del-sku="'+s.id+'" class="del" aria-label="Excluir SKU">'+ic("trash")+"</button></div>":"")
    +"</td></tr>";}).join("")
   +"</tbody></table></div>"
  :'<section class="card empty"><div class="ei">'+ic("tag")+"</div><h3>Nenhum SKU encontrado</h3>"
-  +"<p>"+(somenteLeitura()?"A base de SKUs é cadastrada pelo administrador; aqui você só consulta."
+  +"<p>"+(q&&S.skus.length?"A base tem "+S.skus.length+" SKU(s), mas nenhum bate com a busca — tente sem acento ou limpe a busca."
+    :somenteLeitura()?"A base de SKUs é cadastrada pelo administrador; aqui você só consulta."
     :"Cadastre os itens para o código puxar o nome automaticamente no embutimento e na contagem de reprocesso.")+"</p>"
+  +(q&&S.skus.length?'<div class="row"><button class="btn primary" data-clear-sku-busca>Limpar busca</button></div>':"")
   +(podeEscrever()?'<div class="row"><button class="btn primary" id="btnNewSku2">'+ic("plus")+"Cadastrar SKU</button></div>":"")
   +"</section>");}
 /* ---------- configurações ---------- */
 function configHtml(){var c=S.cfg;
  function numField(id,label,val,hint){return '<div class="field"><label for="'+id+'">'+label+'</label>'
-  +'<input id="'+id+'" type="number" step="any" min="0" value="'+val+'"><p class="hint">'+hint+"</p></div>";}
+  +'<input id="'+id+'" type="number" inputmode="decimal" enterkeyhint="next" step="any" min="0" value="'+val+'"><p class="hint">'+hint+"</p></div>";}
  var conta='<section class="card"><div class="card-h"><div><h3>Conta e acesso</h3><div class="sub">'
   +(isLocal()?"Modo local — dados só neste navegador":"Nuvem · "+esc(S.user?S.user.email:""))+"</div></div></div>"
   +'<div class="card-b" style="display:grid;gap:10px">'
@@ -2918,7 +2931,7 @@ function drawEntry(){var p=panelById(E.panelId);
   +"</div></div>";
  if(ehPainelParada(p.id))campos+='<div class="notice" id="fonteAviso" style="background:var(--blue-soft);color:var(--blue);border-color:transparent;margin:-4px 0 14px"></div>';
  if(p.item)campos+='<div class="field ac"><label for="eCodigo">Código do item</label>'
-  +'<input id="eCodigo" inputmode="numeric" autocomplete="off" placeholder="Digite o código — ex.: 1.001" value="'+esc(E.codigo)+'">'
+  +'<input id="eCodigo" inputmode="numeric" enterkeyhint="next" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="Digite o código — ex.: 1.001" value="'+esc(E.codigo)+'">'
   +'<div id="acBox"></div>'
   +(function(){var rec=skusRecentes(p.id,E.classe);
     return rec.length?'<div class="chips-linha" aria-label="SKUs recentes deste painel">'+rec.map(function(x){
@@ -4024,7 +4037,7 @@ function openPalette(){
   .concat(PANELS.map(function(p){return{label:numeroPainel(p)+" · "+p.nome,hint:p.grupo,icon:p.icon,
    fn:function(){gotoPanel(p.id);}};}));
  $("#overlay").innerHTML='<div class="palette open" role="dialog" aria-modal="true" aria-label="Buscar">'
- +'<div class="pal-card"><input id="palInput" placeholder="Digite o painel ou a ação… (Esc fecha)" autocomplete="off">'
+ +'<div class="pal-card"><input id="palInput" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Digite o painel ou a ação… (Esc fecha)" autocomplete="off">'
  +'<div class="pal-list" id="palList"></div></div></div>';
  var sel=0,filtered=acoes;
  function draw(){var q=$("#palInput").value.toLowerCase();
@@ -4053,7 +4066,7 @@ if(!guardEscrita())return; $("#overlay").innerHTML='<div class="drawer open" rol
  +'<div class="sub">O código puxa o nome no lançamento.</div></div>'
  +'<button class="icon-btn" data-close aria-label="Fechar">'+ic("x")+"</button></div>"
  +'<form id="skuForm" class="drawer-b">'
- +'<div class="field"><label for="sCod">Cód. item</label><input id="sCod" required value="'+esc(existing?existing.cod_item:"")+'" placeholder="Ex.: 1.001"></div>'
+ +'<div class="field"><label for="sCod">Cód. item</label><input id="sCod" required enterkeyhint="next" autocapitalize="off" spellcheck="false" autocomplete="off" value="'+esc(existing?existing.cod_item:"")+'" placeholder="Ex.: 1.001"></div>'
  +'<div class="field"><label for="sNome">Nome do item</label><input id="sNome" required value="'+esc(existing?existing.nome_item:"")+'"></div>'
  +'<div class="grid2"><div class="field"><label for="sLinha">Linha</label><input id="sLinha" value="'+esc(existing?(existing.linha||existing.bd_linha||""):"")+'" placeholder="Ex.: LINHA A"></div>'
  +'<div class="field"><label for="sGrupo">Grupo resumido</label><input id="sGrupo" value="'+esc(existing?(existing.grupo_resumido||""):"")+'" placeholder="Ex.: COZIDA"></div></div>'
@@ -4094,6 +4107,8 @@ function bindView(){
   var bi=$("#btnImportPanel");if(bi)bi.addEventListener("click",function(){openImport(p.id);});
   var bc=$("#btnCsvPanel");if(bc)bc.addEventListener("click",function(){
    exportCsv(filteredRows(p.id),"painel-"+numeroPainel(p)+"-"+p.curto.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+todayStr()+".csv");});
+  $$("[data-clear-filters]").forEach(function(b){b.addEventListener("click",function(){
+   S.filters={busca:"",classe:"",turno:"",de:"",ate:""};S.page=1;render();});});
   var fb=$("#fBusca");if(fb)fb.addEventListener("input",function(){
    S.filters.busca=fb.value;S.page=1;var pos=fb.selectionStart;render();
    var n=$("#fBusca");if(n){n.focus();n.setSelectionRange(pos,pos);}});
@@ -4115,6 +4130,8 @@ function bindView(){
   var pn=$("#pgNext");if(pn)pn.addEventListener("click",function(){S.page++;render();});
  }
  if(S.view==="skus"){
+  $$("[data-clear-sku-busca]").forEach(function(b){b.addEventListener("click",function(){
+   S.skuBusca="";render();});});
   var sb=$("#skuBusca");if(sb)sb.addEventListener("input",function(){
    S.skuBusca=sb.value;var pos=sb.selectionStart;render();
    var n=$("#skuBusca");if(n){n.focus();n.setSelectionRange(pos,pos);}});

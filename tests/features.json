@@ -80,6 +80,7 @@
   "cdArmarFocusTrap",
   "foraDoPlanoDados",
   "horizonteDiarizadoDados",
-  "nivelamentoCargaDados"
+  "nivelamentoCargaDados",
+  "filtrosAtivos"
  ]
 }
