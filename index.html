@@ -685,6 +685,20 @@ details.card>summary::after{content:"▾";float:right;color:var(--ink3)}
 .next-step p{flex:1;min-width:200px;font-size:13.5px;color:var(--ink2)}
 .next-step .btn{flex:none;min-height:44px}
 @media(max-width:640px){.next-step .btn{flex:1 1 100%;justify-content:center}}
+
+/* ===== Refinamento interface 2027-01-01 onda 6: vazios + paleta ===== */
+.empty.compact{padding:28px 20px}
+.empty.compact .ei{width:48px;height:48px;border-radius:14px;margin-bottom:12px}
+.empty.compact .ei svg{width:24px;height:24px}
+.empty.compact h3{font-size:17px}
+.empty.compact p{margin-bottom:14px}
+.pal-grp{padding:12px 12px 4px;font-size:10.5px;font-weight:800;letter-spacing:.09em;
+ text-transform:uppercase;color:var(--ink3)}
+.pal-list button mark{background:var(--amber-soft);color:inherit;border-radius:3px;padding:0 1px}
+.pal-foot{display:flex;gap:14px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);
+ font-size:12px;color:var(--ink3);font-weight:600;background:var(--surface2)}
+.pal-vazio{padding:18px 16px;text-align:center}
+.pal-vazio p{color:var(--ink2);font-size:13.5px;margin-bottom:12px}
 </style>
 
 </head>
@@ -2846,8 +2860,10 @@ function skusHtml(){var q=normTxt(S.skuBusca||"");
   +"<p>"+(q&&S.skus.length?"A base tem "+S.skus.length+" SKU(s), mas nenhum bate com a busca — tente sem acento ou limpe a busca."
     :somenteLeitura()?"A base de SKUs é cadastrada pelo administrador; aqui você só consulta."
     :"Cadastre os itens para o código puxar o nome automaticamente no embutimento e na contagem de reprocesso.")+"</p>"
-  +(q&&S.skus.length?'<div class="row"><button class="btn primary" data-clear-sku-busca>Limpar busca</button></div>':"")
-  +(podeEscrever()?'<div class="row"><button class="btn primary" id="btnNewSku2">'+ic("plus")+"Cadastrar SKU</button></div>":"")
+  +'<div class="row">'
+  +(q&&S.skus.length?'<button class="btn primary" data-clear-sku-busca>Limpar busca</button>':"")
+  +(podeEscrever()?'<button class="btn'+(q&&S.skus.length?"":" primary")+'" id="btnNewSku2">'+ic("plus")+"Cadastrar SKU</button>":"")
+  +"</div>"
   +"</section>");}
 /* ---------- configurações ---------- */
 function configHtml(){var c=S.cfg;
@@ -4188,65 +4204,149 @@ function doImport(){if(!guardEscrita())return;var p=panelById(IMP.panelId);
  .then(function(rows){done(rows||[]);})
  .catch(function(e){btn.disabled=false;btn.textContent="Tentar importar de novo";
   toast("Importação falhou: "+e.message);});}
+/* ---------- paleta de comandos (funções puras) ----------
+   Busca sem acento, multi-termo, por nome, grupo e sinônimo, com ranking:
+   começo do nome > começo de palavra > trecho do nome > grupo/sinônimo. */
+function palTokens(q){return normTxt(q).split(" ").filter(function(t){return t;});}
+function palFiltrar(acoes,q){var toks=palTokens(q);
+ if(!toks.length)return acoes.slice();
+ var scored=[];
+ acoes.forEach(function(a,i){var nome=normTxt(a.label),
+  resto=normTxt((a.hint||"")+" "+(a.kw||"")),score=0,ok=true;
+  toks.forEach(function(t){var pos=nome.indexOf(t);
+   if(pos===0)score+=0;
+   else if(pos>0&&nome.charAt(pos-1)===" ")score+=1;
+   else if(pos>0)score+=2;
+   else if(resto.indexOf(t)>-1)score+=3;
+   else ok=false;});
+  if(ok)scored.push({a:a,score:score,i:i});});
+ scored.sort(function(x,y){return x.score-y.score||x.i-y.i;});
+ return scored.map(function(s){return s.a;});}
+function palRealce(label,q){var toks=palTokens(q);if(!toks.length)return esc(label);
+ var norm="",mapa=[];
+ for(var i=0;i<label.length;i++){var n=normTxt(label.charAt(i));
+  for(var j=0;j<n.length;j++){norm+=n.charAt(j);mapa.push(i);}}
+ var faixas=[];
+ toks.forEach(function(t){var pos=norm.indexOf(t);
+  while(pos>-1){faixas.push([mapa[pos],mapa[pos+t.length-1]+1]);
+   pos=norm.indexOf(t,pos+t.length);}});
+ if(!faixas.length)return esc(label);
+ faixas.sort(function(a,b){return a[0]-b[0];});
+ var html="",cursor=0;
+ faixas.forEach(function(f){if(f[0]<cursor)return;
+  html+=esc(label.slice(cursor,f[0]))+"<mark>"+esc(label.slice(f[0],f[1]))+"</mark>";
+  cursor=f[1];});
+ return html+esc(label.slice(cursor));}
 /* ---------- paleta de comandos ---------- */
 function openPalette(){
- var acoes=(podeEscrever()?[{label:"Novo lançamento",hint:"ação",icon:"plus",fn:function(){openEntry(null);}},
-  {label:"Importar do Excel / CSV",hint:"ação",icon:"upload",fn:function(){openImport(S.view==="painel"?S.panelId:3);}}]:[])
- .concat([{label:"Exportar para Excel (todos os dados)",hint:"ação",icon:"download",fn:function(){exportExcel("todos");}},
-  {label:"Dashboard executivo",hint:"visão",icon:"dash",fn:function(){S.view="dashboard";render();}},
-  {label:"Torre de Controle PCP (reconciliação, backlog, capacidade, MRP)",hint:"inteligência",icon:"chart",fn:function(){S.view="torre";render();}},
-  {label:"Excelência PCP (ABC×XYZ, gargalo, projeção, rotina do dia)",hint:"inteligência",icon:"pulse",fn:function(){S.view="excelencia";render();}},
-  {label:"Inteligência e alertas",hint:"visão",icon:"brain",fn:function(){S.view="inteligencia";render();}},
-  {label:"Central do Dia PCP (cenário, heatmap, churn, auditoria)",hint:"inteligência",icon:"pulse",fn:function(){S.view="central_dia";render();}},
-  {label:"Como usar (manual e dicionário de indicadores)",hint:"sistema",icon:"eye",fn:function(){S.view="manual";render();}},
-  {label:"Base de SKUs",hint:"visão",icon:"tag",fn:function(){S.view="skus";render();}},
-  {label:"Configurações",hint:"visão",icon:"settings",fn:function(){S.view="config";render();}},
-  {label:"Sala de Controle",hint:"operação",icon:"dash",fn:function(){S.view="dashboard";render();}},
-  {label:"Fluxo Industrial",hint:"operação",icon:"flow",fn:function(){S.view="fluxo";render();}},
-  {label:"Central de Antecipação",hint:"inteligência",icon:"radar",fn:function(){S.view="antecipacao";render();}},
-  {label:"Check de Metas (paradas por classe/categoria/tipo)",hint:"gestão",icon:"check",fn:function(){S.view="check";render();}},
-  {label:"Calendário de Lançamentos (completude do mês)",hint:"gestão",icon:"calendar",fn:function(){S.view="calendario";render();}},
-  {label:"Ocorrências (quadro por status)",hint:"gestão",icon:"flag",fn:function(){S.view="ocorrencias";render();}},
-  {label:"Simulador de decisões",hint:"gestão",icon:"sliders",fn:function(){S.view="simulador";render();}},
-  {label:"Relatórios",hint:"gestão",icon:"report",fn:function(){S.view="relatorios";render();}},
-  {label:"Central de Automações",hint:"sistema",icon:"zap",fn:function(){S.view="automacoes";render();}},
-  {label:"Saúde do Sistema",hint:"sistema",icon:"pulse",fn:function(){S.view="saude";render();}},
-  {label:"Backlog Inteligente",hint:"sistema",icon:"list",fn:function(){S.view="backlog";render();}},
-  {label:"Aderência S&OP (mês)",hint:"planejamento",icon:"chart",fn:function(){S.view="sop";render();}},
-  {label:"Aderência Diária (diarizado x realizado)",hint:"planejamento",icon:"calendar",fn:function(){S.view="diaria";render();}},
-  {label:"Estoques Brasil (ruptura)",hint:"planejamento",icon:"box",fn:function(){S.view="estoque_brasil";render();}},
-  {label:"Estoque na Unidade (FEFO)",hint:"planejamento",icon:"layers",fn:function(){S.view="estoque_unidade";render();}},
-  {label:"Desvio de Formulação (kg e R$)",hint:"planejamento",icon:"sliders",fn:function(){S.view="formulacao";render();}},
-  {label:"Rendimento (embalado x embutido)",hint:"planejamento",icon:"pulse",fn:function(){S.view="rendimento";render();}},
-  {label:"Sequenciamento sugerido do dia",hint:"planejamento",icon:"list",fn:function(){S.view="sequencia";render();}},
-  {label:"Relatório executivo de Planejamento",hint:"planejamento",icon:"report",fn:function(){S.view="rel_exec";render();}},
-  {label:"Fechamento mensal (meta congelada)",hint:"planejamento",icon:"lock",fn:function(){S.view="fechamento";render();}},
-  {label:"Qualidade de dado (fila de inconsistências)",hint:"gestão",icon:"shield",fn:function(){S.view="qualidade";render();}}])
-  .concat(podeEscrever()?[{label:"Importação Master (todas as bases)",hint:"planejamento",icon:"upload",fn:function(){S.view="import_master";render();}},
-  {label:"Baixar modelo Master (.xlsx)",hint:"planejamento",icon:"download",fn:function(){baixarModeloMaster();}}]:[])
-  .concat(ehAdmin()?[{label:"Usuários e convites de consulta",hint:"sistema",icon:"users",fn:function(){S.view="usuarios";render();}}]:[])
-  .concat(PANELS.map(function(p){return{label:numeroPainel(p)+" · "+p.nome,hint:p.grupo,icon:p.icon,
-   fn:function(){gotoPanel(p.id);}};}));
- $("#overlay").innerHTML='<div class="palette open" role="dialog" aria-modal="true" aria-label="Buscar">'
- +'<div class="pal-card"><input id="palInput" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Digite o painel ou a ação… (Esc fecha)" autocomplete="off">'
- +'<div class="pal-list" id="palList"></div></div></div>';
- var sel=0,filtered=acoes;
- function draw(){var q=$("#palInput").value.toLowerCase();
-  filtered=acoes.filter(function(a){return a.label.toLowerCase().indexOf(q)>-1;});
-  if(sel>=filtered.length)sel=0;
-  $("#palList").innerHTML=filtered.length?filtered.map(function(a,i){
-   return '<button data-pal="'+i+'" class="'+(i===sel?"sel":"")+'">'+ic(a.icon)+esc(a.label)
-   +'<span class="hint">'+esc(a.hint)+"</span></button>";}).join("")
-   :'<p class="muted small" style="padding:16px">Nada encontrado.</p>';
-  $$("[data-pal]").forEach(function(b){b.addEventListener("click",function(){
-   closeOverlays();filtered[+b.dataset.pal].fn();});});}
+ function ir(view){return function(){S.view=view;S.page=1;render();};}
+ var acoes=(podeEscrever()?[
+  {label:"Novo lançamento",hint:"ação",icon:"plus",kw:"lancar registrar",fn:function(){openEntry(S.view==="painel"?S.panelId:null);}},
+  {label:"Colar fechamento",hint:"ação",icon:"upload",kw:"whatsapp grupo mensagem",fn:ir("colar")},
+  {label:"Importar do Excel / CSV",hint:"ação",icon:"upload",kw:"planilha arquivo",fn:function(){openImport(S.view==="painel"?S.panelId:3);}},
+  {label:"Importação Master",hint:"ação",icon:"upload",kw:"bases xlsx todas",fn:ir("import_master")},
+  {label:"Baixar modelo Master (.xlsx)",hint:"ação",icon:"download",kw:"modelo planilha bases",fn:function(){baixarModeloMaster();}}]:[])
+ .concat([{label:"Exportar para Excel (todos os dados)",hint:"ação",icon:"download",kw:"xlsx baixar planilha",fn:function(){exportExcel("todos");}}])
+ .concat([
+  {label:"Sala de Controle",hint:"operação",icon:"dash",kw:"inicio dashboard saude",fn:ir("dashboard")},
+  {label:"Fluxo Industrial",hint:"operação",icon:"flow",kw:"linha gargalo etapas",fn:ir("fluxo")},
+  {label:"Aderência S&OP",hint:"planejamento",icon:"chart",kw:"planejado mensal desvio",fn:ir("sop")},
+  {label:"Aderência Diária",hint:"planejamento",icon:"calendar",kw:"diarizado realizado dia",fn:ir("diaria")},
+  {label:"Estoques Brasil",hint:"planejamento",icon:"box",kw:"ruptura posicao ideal",fn:ir("estoque_brasil")},
+  {label:"Estoque na Unidade",hint:"planejamento",icon:"layers",kw:"fefo validade lote",fn:ir("estoque_unidade")},
+  {label:"Desvio de Formulação",hint:"planejamento",icon:"sliders",kw:"consumo materia prima custo",fn:ir("formulacao")},
+  {label:"Rendimento",hint:"planejamento",icon:"pulse",kw:"embalado embutido",fn:ir("rendimento")},
+  {label:"Sequenciamento Sugerido",hint:"planejamento",icon:"list",kw:"ordem setup troca",fn:ir("sequencia")},
+  {label:"Relatório Executivo",hint:"planejamento",icon:"report",kw:"reuniao pagina resumo",fn:ir("rel_exec")},
+  {label:"Fechamento Mensal",hint:"planejamento",icon:"lock",kw:"congelar snapshot mes",fn:ir("fechamento")},
+  {label:"Auditoria do Dia",hint:"inteligência",icon:"pulse",kw:"cenario heatmap churn central",fn:ir("central_dia")},
+  {label:"Torre de Controle PCP",hint:"inteligência",icon:"chart",kw:"reconciliacao backlog capacidade mrp",fn:ir("torre")},
+  {label:"Excelência PCP",hint:"inteligência",icon:"pulse",kw:"abc xyz gargalo projecao rotina",fn:ir("excelencia")},
+  {label:"Diagnóstico PCP",hint:"inteligência",icon:"brain",kw:"copiloto desvio explicacao",fn:ir("inteligencia")},
+  {label:"Radar de Riscos",hint:"inteligência",icon:"radar",kw:"antecipacao alerta risco",fn:ir("antecipacao")},
+  {label:"Check de Metas",hint:"gestão",icon:"check",kw:"paradas gap perda classe",fn:ir("check")},
+  {label:"Qualidade de Dado",hint:"gestão",icon:"shield",kw:"inconsistencia fila correcao",fn:ir("qualidade")},
+  {label:"Calendário de Lançamentos",hint:"gestão",icon:"calendar",kw:"completude mes dia",fn:ir("calendario")},
+  {label:"Ocorrências",hint:"gestão",icon:"flag",kw:"acao dono prazo quadro",fn:ir("ocorrencias")},
+  {label:"Simulador de Decisões",hint:"gestão",icon:"sliders",kw:"cenario e se",fn:ir("simulador")},
+  {label:"Relatórios",hint:"gestão",icon:"report",kw:"imprimir pdf diario semanal",fn:ir("relatorios")},
+  {label:"Automações",hint:"sistema",icon:"zap",kw:"rotina automatico",fn:ir("automacoes")},
+  {label:"Saúde do Sistema",hint:"sistema",icon:"pulse",kw:"conexao volume confiabilidade",fn:ir("saude")},
+  {label:"Backlog Inteligente",hint:"sistema",icon:"list",kw:"evolucao prioridade",fn:ir("backlog")},
+  {label:"Base de SKUs",hint:"sistema",icon:"tag",kw:"item codigo cadastro",fn:ir("skus")},
+  {label:"Como usar (manual)",hint:"sistema",icon:"eye",kw:"ajuda dicionario indicadores",fn:ir("manual")},
+  {label:"Configurações",hint:"sistema",icon:"settings",kw:"limites tema backup conta",fn:ir("config")}])
+ .concat(ehAdmin()?[{label:"Usuários e convites de consulta",hint:"sistema",icon:"users",kw:"convidar acesso consulta",fn:ir("usuarios")}]:[])
+ .concat(PANELS.map(function(p){return{label:numeroPainel(p)+" · "+p.nome,hint:p.grupo,icon:p.icon,
+   kw:"painel lancar "+p.curto,fn:function(){gotoPanel(p.id);}};}));
+ $("#overlay").innerHTML='<div class="palette open" role="dialog" aria-modal="true" aria-label="Buscar painel ou ação">'
+ +'<div class="pal-card"><input id="palInput" role="combobox" aria-expanded="true" aria-controls="palList"'
+ +' enterkeyhint="go" autocapitalize="off" spellcheck="false" autocomplete="off"'
+ +' placeholder="Digite o painel ou a ação — sem acento também acha">'
+ +'<div class="pal-list" id="palList" role="listbox" aria-label="Resultados"></div>'
+ +'<div class="sr-only" id="palCount" aria-live="polite"></div>'
+ +'<div class="pal-foot"><span>↑↓ navegar</span><span>Enter abrir</span><span>Esc fechar</span>'
+ +(podeEscrever()?"<span>Alt+N novo lançamento</span><span>Alt+R repetir último</span>":"")
+ +"</div></div></div>";
+ var sel=0,display=[];
+ function recentes(){var labels=lsGet("pcp_pal_recentes")||[],out=[];
+  labels.forEach(function(l){var a=acoes.filter(function(x){return x.label===l;})[0];
+   if(a&&out.indexOf(a)<0)out.push(a);});
+  return out;}
+ function executar(a){if(!a)return;
+  try{var labels=(lsGet("pcp_pal_recentes")||[]).filter(function(l){return l!==a.label;});
+   labels.unshift(a.label);lsSet("pcp_pal_recentes",labels.slice(0,5));}catch(e){}
+  closeOverlays();a.fn();}
+ function pintarSel(){$$("[data-pal]").forEach(function(b,i){
+   b.classList.toggle("sel",i===sel);b.setAttribute("aria-selected",String(i===sel));});
+  var inp=$("#palInput");
+  if(inp&&display.length)inp.setAttribute("aria-activedescendant","pal-opt-"+sel);
+  var el=$("#pal-opt-"+sel);
+  if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"});}
+ function draw(){var q=$("#palInput").value,filtradas=palFiltrar(acoes,q);
+  display=[];
+  var html="";
+  if(!palTokens(q).length){
+   var rec=recentes(),grupoAtual=null;
+   rec.forEach(function(a){display.push(a);});
+   if(rec.length)html+='<div class="pal-grp">Recentes</div>'
+    +rec.map(function(a){var i=display.indexOf(a);
+     return '<button data-pal="'+i+'" id="pal-opt-'+i+'" role="option" aria-selected="false" class="'+(i===sel?"sel":"")+'">'
+      +ic(a.icon)+esc(a.label)+'<span class="hint">'+esc(a.hint)+"</span></button>";}).join("");
+   filtradas.forEach(function(a){if(rec.indexOf(a)>-1)return;
+    if(a.hint!==grupoAtual){grupoAtual=a.hint;
+     html+='<div class="pal-grp">'+esc(grupoAtual)+"</div>";}
+    var i=display.length;display.push(a);
+    html+='<button data-pal="'+i+'" id="pal-opt-'+i+'" role="option" aria-selected="false" class="'+(i===sel?"sel":"")+'">'
+     +ic(a.icon)+esc(a.label)+'<span class="hint">'+esc(a.hint)+"</span></button>";});
+  }else{
+   display=filtradas;
+   html=filtradas.map(function(a,i){
+    return '<button data-pal="'+i+'" id="pal-opt-'+i+'" role="option" aria-selected="false" class="'+(i===sel?"sel":"")+'">'
+     +ic(a.icon)+palRealce(a.label,q)+'<span class="hint">'+esc(a.hint)+"</span></button>";}).join("");
+  }
+  if(sel>=display.length)sel=Math.max(0,display.length-1);
+  $("#palList").innerHTML=display.length?html
+   :'<div class="pal-vazio"><p>Nada com esse nome. Tente “embalagem”, “S&amp;OP”, “ocorrências” ou “estoque” — sem acento também acha, e dá para buscar pelo grupo, como “planejamento”.</p>'
+    +'<button class="btn sm" id="palClear">Limpar busca</button></div>';
+  var cnt=$("#palCount");
+  if(cnt)cnt.textContent=display.length?display.length+" resultado(s)":"Nenhum resultado";
+  $$("[data-pal]").forEach(function(b){var i=+b.dataset.pal;
+   b.addEventListener("click",function(){executar(display[i]);});
+   b.addEventListener("mouseenter",function(){if(sel!==i){sel=i;pintarSel();}});});
+  var pc=$("#palClear");
+  if(pc)pc.addEventListener("click",function(){var inp=$("#palInput");
+   inp.value="";sel=0;draw();inp.focus();});
+  pintarSel();}
  draw();
  var inp=$("#palInput");inp.focus();
- inp.addEventListener("input",debounce(function(){sel=0;draw();},100));
+ inp.addEventListener("input",function(){sel=0;draw();});
  inp.addEventListener("keydown",function(ev){
-  if(ev.key==="ArrowDown"){ev.preventDefault();sel=Math.min(filtered.length-1,sel+1);draw();}
-  else if(ev.key==="ArrowUp"){ev.preventDefault();sel=Math.max(0,sel-1);draw();}
-  else if(ev.key==="Enter"&&filtered[sel]){closeOverlays();filtered[sel].fn();}
+  if(ev.key==="ArrowDown"&&display.length){ev.preventDefault();sel=(sel+1)%display.length;pintarSel();}
+  else if(ev.key==="ArrowUp"&&display.length){ev.preventDefault();sel=(sel-1+display.length)%display.length;pintarSel();}
+  else if(ev.key==="Home"&&display.length){ev.preventDefault();sel=0;pintarSel();}
+  else if(ev.key==="End"&&display.length){ev.preventDefault();sel=display.length-1;pintarSel();}
+  else if(ev.key==="Enter"&&display[sel])executar(display[sel]);
   else if(ev.key==="Escape")closeOverlays();});
  $(".palette").addEventListener("click",function(ev){if(ev.target===this)closeOverlays();});}
 /* ---------- SKU CRUD ---------- */
@@ -4289,6 +4389,7 @@ function bindView(){
  $$("[data-excel]").forEach(function(b){b.addEventListener("click",function(){exportExcel(b.dataset.excel);});});
  $$("[data-quick]").forEach(function(b){b.addEventListener("click",function(){openEntry(+b.dataset.quick);});});
  $$("[data-new-panel]").forEach(function(b){b.addEventListener("click",function(){openEntry(+b.dataset.newPanel);});});
+ $$("[data-acao='novo-lancamento']").forEach(function(b){b.addEventListener("click",function(){if(podeEscrever())openEntry(null);});});
  $$("[data-import-panel]").forEach(function(b){b.addEventListener("click",function(){openImport(+b.dataset.importPanel);});});
  var bf=$("#btnFirst");if(bf)bf.addEventListener("click",function(){openEntry(null);});
  var bfi=$("#btnFirstImport");if(bfi)bfi.addEventListener("click",function(){openImport(3);});
@@ -5062,8 +5163,12 @@ function interpretarPergunta(q){var t=normTxt(q),chips=[];
 function antecipacaoHtml(){var r=riscosAntecipacao(),radar=radarSilencioso();
  var h='<div class="notice warn" style="background:var(--blue-soft);color:var(--blue)"><strong>Como ler:</strong> '
  +'risco é sinal antecipado a partir de combinações de variáveis, não certeza. Nível vem da força/recorrência do sinal e do tamanho da amostra — sem probabilidade inventada.</div>';
- if(!temLancamentos())h+='<section class="card empty"><div class="ei">'+ic("radar")+"</div><h3>Radar aguardando dados</h3>"
-  +"<p>Com 7–14 dias de lançamentos, a central passa a cruzar embutimento x embalagem, perdas x aderência, reprocesso x descartes, turnos, equipamentos e elaboração.</p></section>";
+ if(!temLancamentos())h+=estadoVazio({icon:"radar",titulo:"Radar aguardando dados",
+  texto:"Com 7–14 dias de lançamentos, a central passa a cruzar embutimento x embalagem, perdas x aderência, reprocesso x descartes, turnos, equipamentos e elaboração. O radar só enxerga o que é lançado.",
+  acoesAdmin:'<button class="btn primary" data-acao="novo-lancamento">'+ic("plus")+"Fazer lançamento</button>"
+   +'<button class="btn" data-nav="colar">'+ic("upload")+"Colar fechamento</button>",
+  acoesConsulta:'<button class="btn" data-nav="manual">'+ic("eye")+"Entender no manual</button>"
+   +'<p class="small muted" style="flex-basis:100%">Assim que o administrador lançar os painéis, os riscos aparecem aqui.</p>'});
  else if(r.riscos.length)h+=r.riscos.map(riscoCard).join("");
  else h+='<section class="card"><div class="card-b"><div class="alert"><div class="ai ok">'+ic("check")
   +'</div><div><h4>Nenhum risco ativo nas combinações monitoradas</h4><p>Continue lançando todos os dias: o radar só enxerga o que é lançado.</p></div></div></div></section>';
@@ -5233,9 +5338,12 @@ function ocorrenciasHtml(){var h='<div class="filters">'
    "histórico de problemas tratados",null,[],null,"var(--green)",1)
  +kpiCard("Impacto em aberto",fmtKg(sum(abertas,function(o){return o.impacto_kg;})),"soma do impacto estimado",null,[],null,"var(--blue)",1)
  +"</div>";
- if(!occs.length)h+='<section class="card empty"><div class="ei">'+ic("flag")+"</div><h3>Nenhuma ocorrência ainda</h3>"
-  +"<p>"+(somenteLeitura()?"Quando o administrador registrar uma ocorrência, ela aparece aqui para acompanhamento."
-    :"Crie manualmente ou a partir de um risco da Central de Antecipação, com um clique.")+"</p></section>";
+ if(!occs.length)h+=estadoVazio({icon:"flag",titulo:"Nenhuma ocorrência ainda",
+  texto:somenteLeitura()?"Quando o administrador registrar uma ocorrência, ela aparece aqui para acompanhamento, com dono, prazo e validação."
+   :"Desvio sem dono some na conversa. Crie a primeira ocorrência manualmente ou a partir de um risco do Radar, com um clique.",
+  acoesAdmin:'<button class="btn primary" id="btnNewOcc2">'+ic("plus")+"Nova ocorrência</button>"
+   +'<button class="btn" data-nav="antecipacao">'+ic("radar")+"Ver Radar de Riscos</button>",
+  acoesConsulta:'<button class="btn" data-nav="antecipacao">'+ic("radar")+"Ver Radar de Riscos</button>"});
  else if(S.occView==="quadro")h+=occBoardHtml(occs);
  else h+=occs.map(function(o){var venc=occVencida(o),mel=occMelhora(o);
   return '<article class="occ-card"><div class="occ-h"><h3>'+esc(o.descricao)+"</h3>"
@@ -5902,7 +6010,9 @@ function checkHtml(){var mes=S.checkMes||mesAtualStr();S.checkMes=mes;
   +'categoria, tipo, duração e perda. No fim do mês, este painel mostra quanto do gap foi gente, '
   +'manutenção, processo e assim por diante — por classe.</p>'
   +(podeEscrever()?'<div class="row"><button class="btn primary" data-new-panel="4">'+ic("plus")+'Lançar Embalagem</button>'
-   +'<button class="btn" data-new-panel="5">'+ic("plus")+'Lançar Pasteurização</button></div>':"")
+   +'<button class="btn" data-new-panel="5">'+ic("plus")+'Lançar Pasteurização</button></div>'
+   :'<div class="row"><button class="btn" data-nav="manual">'+ic("eye")+'Entender no manual</button></div>'
+    +'<p class="small muted" style="margin-top:10px">Os lançamentos são feitos pelo administrador; assim que entrarem, o Check mostra o gap explicado por classe.</p>')
   +'</section>';return h;}
  h+='<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>Leitura do mês</h3>'
  +'<div class="sub">'+esc(mesLabel(mes))+' · só com evidência dos lançamentos</div></div>'
@@ -6182,8 +6292,11 @@ function centralInteligenciaHtml(){var rel=relatorioAuto();
   +(rel.risco?'<p style="margin-top:8px"><strong>Principal risco:</strong> '+esc(rel.risco.titulo)+" — "+esc(rel.risco.evid)+"</p>"
     :'<p style="margin-top:8px"><strong>Principal risco:</strong> nenhum sinal ativo nas combinações monitoradas.</p>')
   +'<p style="margin-top:8px"><strong>Recomendação:</strong> '+esc(rel.recomendacao)+"</p></div></section>";
- else h+='<section class="card empty" style="margin-bottom:14px"><div class="ei">'+ic("brain")+"</div>"
-  +"<h3>A inteligência nasce dos lançamentos</h3><p>Lance embutimento, embalagem e descartes/reprocesso por alguns dias e esta central passa a resumir, diagnosticar, antecipar e recomendar com evidência.</p></section>";
+ else h+='<div style="margin-bottom:14px">'+estadoVazio({icon:"brain",titulo:"A inteligência nasce dos lançamentos",
+  texto:"Lance embutimento, embalagem e descartes/reprocesso por alguns dias e esta central passa a resumir, diagnosticar, antecipar e recomendar com evidência.",
+  acoesAdmin:'<button class="btn primary" data-acao="novo-lancamento">'+ic("plus")+"Fazer lançamento</button>"
+   +'<button class="btn" data-nav="colar">'+ic("upload")+"Colar fechamento</button>",
+  acoesConsulta:'<button class="btn" data-nav="manual">'+ic("eye")+"Entender no manual</button>"})+"</div>";
  h+=copilotoHtml();
  h+='<h3 style="margin:4px 0 12px;font-size:16px">Cinco camadas de inteligência</h3>'+camadasHtml();
  h+=inteligenciaHtml();
@@ -6431,6 +6544,7 @@ function bindPlatform(){bindUsuarios();
   openOcorrencia(null,{descricao:b.dataset.occFromAlert,evidencias:b.dataset.evid||"",
    origem:"alerta",gravidade:"media",prazo:addDays(todayStr(),3)});});});
  var bn=$("#btnNewOcc");if(bn)bn.addEventListener("click",function(){openOcorrencia(null);});
+ var bn2=$("#btnNewOcc2");if(bn2)bn2.addEventListener("click",function(){openOcorrencia(null);});
  $$("[data-occ-edit]").forEach(function(b){b.addEventListener("click",function(){
   openOcorrencia((S.ocorrencias||[]).find(function(o){return o.id===b.dataset.occEdit;}));});});
  $$("[data-occ-del]").forEach(function(b){b.addEventListener("click",function(){
@@ -6603,11 +6717,18 @@ function avisoV5Html(){if(isLocal()||!S.basesErro)return"";
  return '<div class="notice warn"><strong>Bases de Planejamento ainda não ativadas no banco</strong> (migração v5 pendente). '
  +"O resto da ferramenta segue normal; estes módulos acendem assim que a migração for aplicada e a primeira Importação Master entrar. "
  +'<span class="muted">Detalhe técnico: '+esc(S.basesErro)+"</span></div>";}
-function vazioPlanejamento(titulo,texto){return '<section class="card empty"><div class="ei">'+ic("chart")+"</div><h3>"+esc(titulo)+"</h3><p>"+texto+"</p>"
- +(podeEscrever()?'<div class="row"><button class="btn" data-master-modelo>'+ic("download")+"Baixar modelo Master (.xlsx)</button>"
-  +'<button class="btn primary" data-goto-master>'+ic("upload")+"Importar bases</button></div>"
-  :'<p class="small muted">A importação das bases é feita pelo administrador; aqui você consulta.</p>')
- +"</section>";}
+/* Estado vazio que ensina: o que é, por que está vazio e o próximo passo.
+   Ação de escrita só existe para o administrador — para a consulta ela nem
+   é renderizada, e entra a orientação de quem faz + o que dá para fazer. */
+function estadoVazio(o){var acoes=podeEscrever()?(o.acoesAdmin||""):(o.acoesConsulta||"");
+ return '<section class="card empty'+(o.compacto?" compact":"")+'"><div class="ei">'+ic(o.icon||"chart")+"</div>"
+ +"<h3>"+esc(o.titulo)+"</h3><p>"+o.texto+"</p>"
+ +(acoes?'<div class="row">'+acoes+"</div>":"")+"</section>";}
+function vazioPlanejamento(titulo,texto){return estadoVazio({icon:"chart",titulo:titulo,texto:texto,
+ acoesAdmin:'<button class="btn" data-master-modelo>'+ic("download")+"Baixar modelo Master (.xlsx)</button>"
+  +'<button class="btn primary" data-goto-master>'+ic("upload")+"Importar bases</button>",
+ acoesConsulta:'<button class="btn" data-nav="manual">'+ic("eye")+"Entender no manual</button>"
+  +'<p class="small muted" style="flex-basis:100%">A importação das bases é feita pelo administrador; aqui você consulta.</p>'});}
 function kpiPlan(label,valor,sub,cor){return '<div class="kpi"><div class="kl"><span>'+esc(label)+'</span></div>'
  +'<div class="kv num"'+(cor?' style="color:'+cor+'"':"")+">"+valor+'</div><div class="kd muted">'+sub+"</div></div>";}
 function tabelaPlan(head,rowsHtml){return '<div class="tbl-wrap"><table><thead><tr>'
@@ -8362,7 +8483,12 @@ function torreCard(titulo,sub,corpo,view,rotulo){
   +esc(titulo)+'</h3>'+subHtml+'</div>'
   +(view?'<button class="btn sm" data-nav="'+view+'">'+esc(rotulo||"Abrir")+'</button>':"")
   +'</div><div class="card-b">'+corpo+'</div></section>';}
-function torreVazio(txt){return '<p class="small muted">'+txt+'</p>';}
+function torreVazio(txt,view,rotulo){return '<p class="small muted">'+txt
+ +(view?' <button class="btn sm" data-nav="'+view+'" style="margin-left:6px">'+esc(rotulo||"Abrir")+" →</button>":"")
+ +"</p>";}
+function torreVazioImporta(txt){return podeEscrever()
+ ?torreVazio(txt,"import_master","Importação Master")
+ :torreVazio(txt+" A importação é feita pelo administrador.","manual","Entender no manual");}
 function torreBadge(txt,st){return '<span class="badge '+st+'">'+esc(txt)+'</span>';}
 
 /* 1) Reconciliação: Realizado importado × fonte oficial do Check */
@@ -8637,7 +8763,7 @@ function torreHtml(){var mes=planMesAtual("torreMes",
  /* 2 coerência */
  h+=torreCard("2 · Coerência S&OP → diarização",
   "Cobertura diarizada = Σ diarização do mês ÷ planejado S&OP, por SKU · gap aqui é tradução do plano, não execução",
-  !coe.temBase?torreVazio("Sem S&OP nem diarização neste mês — importe as bases na Importação Master.")
+  !coe.temBase?torreVazioImporta("Sem S&OP nem diarização neste mês — importe as bases na Importação Master.")
   :tabelaPlan([{t:"Cód."},{t:"Item"},{t:"Planejado S&OP",r:1},{t:"Diarizado",r:1},
      {t:"Restante a diarizar",r:1},{t:"Cobertura",r:1}],
     coe.linhas.slice(0,8).map(function(l){
@@ -10145,7 +10271,8 @@ registrarPWA();
 /* ---------- atalhos + boot ---------- */
 document.addEventListener("keydown",function(ev){
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();
-  if(S.screen==="cloud"||S.screen==="local")openPalette();}
+  if(document.querySelector(".palette.open"))closeOverlays();
+  else if(S.screen==="cloud"||S.screen==="local")openPalette();}
  if(ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&(S.screen==="cloud"||S.screen==="local")){
   var tag=(ev.target&&ev.target.tagName)||"";
   if(tag!=="INPUT"&&tag!=="TEXTAREA"&&tag!=="SELECT"){
