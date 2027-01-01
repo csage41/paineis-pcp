@@ -665,10 +665,12 @@ input[type=range],input[type=checkbox]{accent-color:var(--action)}
 .role-badge.admin{background:var(--surface3);color:var(--ink)}
 .content{padding:20px 24px 90px}
 .dash-grid,.dash-grid3,.kpis,.panel-stats{gap:var(--sp-3)}
-.card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.card,.kpi,.occ-card,.convite-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
 @media(max-width:900px){input,select,textarea{font-size:16px}.content{padding:16px 14px 110px}}
-@media(max-width:640px){.drawer-f .btn:not(.primary){display:none}.drawer-f .btn.primary{flex:1;min-height:52px}
- .topbar{padding:10px 14px;flex-wrap:nowrap}.topbar .crumb{display:none}.topbar h2{font-size:17px}}
+@media(max-width:640px){.drawer-f{padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.drawer-f .kbd-hint{display:none}.drawer-f .btn{flex:1 1 42%;min-height:48px;font-size:13px;padding:8px 6px}.drawer-f .btn.primary{flex:1 1 100%;min-height:52px;order:-1}
+ .topbar{padding:10px 12px;flex-wrap:nowrap;gap:8px}.topbar .crumb{display:none}.topbar h2{font-size:17px}
+ .topbar .role-badge,.topbar .badge:not(.warn),.topbar .periodo-chip{display:none}
+ .topbar .btn{padding:8px 10px;font-size:13px;white-space:nowrap}.topbar .icon-btn,.topbar .avatar{flex:none}}
 
 /* onda 4: polimento */
 @media(max-width:640px){#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
@@ -1789,8 +1791,8 @@ var NAV_SECOES=[
    ["formulacao","Desvio de Formulação","sliders"],["rendimento","Rendimento","pulse"],
    ["sequencia","Sequenciamento Sugerido","list"],["rel_exec","Relatório Executivo","report"],
    ["fechamento","Fechamento Mensal","lock"],["import_master","Importação Master","upload"]]},
- {titulo:"Inteligência",itens:[["central_dia","Central do Dia PCP","pulse"],["torre","Torre de Controle PCP","chart"],["excelencia","Excelência PCP","pulse"],["inteligencia","Central de Inteligência","brain"],
-   ["antecipacao","Central de Antecipação","radar"]]},
+ {titulo:"Inteligência",itens:[["central_dia","Auditoria do Dia","pulse"],["torre","Torre de Controle PCP","chart"],["excelencia","Excelência PCP","pulse"],["inteligencia","Diagnóstico PCP","brain"],
+   ["antecipacao","Radar de Riscos","radar"]]},
  {titulo:"Gestão",itens:[["check","Check de Metas","check"],["qualidade","Qualidade de Dado","shield"],["calendario","Calendário de Lançamentos","calendar"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
  {titulo:"Sistema",itens:[["usuarios","Usuários","users"],["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
@@ -1801,6 +1803,11 @@ function feitosHoje(){var hoje=todayStr(),m={};
 function sideHtml(){var feitos=feitosHoje();
  var h='<aside class="side" id="side"><div class="side-top">'+logoHtml()+"</div>"
  +'<button class="side-search" id="btnPalette">'+ic("search")+"<span>Buscar painel ou ação</span><kbd>Ctrl K</kbd></button><nav>";
+ var usoRec=lsGet("pcp_uso_views")||{},nomesRec={};NAV_SECOES.forEach(function(sec){sec.itens.forEach(function(n){nomesRec[n[0]]=n;});});
+ var rec=Object.keys(usoRec).filter(function(v){return nomesRec[v]&&v!==S.view&&!((v==="usuarios"||v==="import_master"||v==="colar")&&!ehAdmin());})
+  .sort(function(a,b){return usoRec[b]-usoRec[a];}).slice(0,4);
+ if(rec.length){h+='<div class="nav-grp"><span>Seus mais usados</span></div>';
+  rec.forEach(function(v){var n=nomesRec[v];h+='<button class="nav-item" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+"</button>";});}
  NAV_SECOES.slice(0,2).forEach(function(sec){h+='<div class="nav-grp"><span>'+sec.titulo+"</span></div>";
   sec.itens.forEach(function(n){if((n[0]==="usuarios"||n[0]==="import_master"||n[0]==="colar")&&!ehAdmin())return;h+='<button class="nav-item'+(S.view===n[0]?" on":"")+'" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+badgeExcecaoNav(n[0])+"</button>";});});
  GRUPOS.forEach(function(g){var ps=PANELS.filter(function(p){return p.grupo===g;});
@@ -1817,12 +1824,12 @@ function sideHtml(){var feitos=feitosHoje();
 function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação num olhar · "+periodoNome(S.periodo)],
  colar:["Colar fechamento","Cole o fechamento do grupo: interpreto, confiro e lanço com sua confirmação"],
  fluxo:["Fluxo Industrial","Gêmeo digital lógico da linha · "+periodoNome(S.periodo)],
- excelencia:["Excelência PCP","ABC×XYZ, projeção de fechamento, gargalo por etapa, perdas, confiabilidade, reprocesso, eficácia, rastreabilidade, frescor e rotina do dia"],
- torre:["Torre de Controle PCP","Reconciliação, coerência do plano, backlog, capacidade, MRP, FEFO, balanço, viés e excesso — leituras com premissa declarada"],
- inteligencia:["Central de Inteligência Industrial","Relatório, 5 camadas e copiloto de PCP"],
- central_dia:["Central do Dia PCP","Cenário sem gravar, estabilidade 28d, churn, cobertura de perdas, vida útil, auditoria e proveniência"],
+ excelencia:["Excelência PCP","Onde melhorar primeiro para fechar o mês?"],
+ torre:["Torre de Controle PCP","O plano do mês é coerente e executável?"],
+ inteligencia:["Diagnóstico PCP","O que explica o desvio e qual a próxima ação?"],
+ central_dia:["Auditoria do Dia","O dado de hoje está confiável? · janela de 28 dias"],
  manual:["Como usar","Guia rápido das áreas e dicionário de indicadores — para administrador e consulta"],
- antecipacao:["Central de Antecipação","Riscos antes de virarem problema"],
+ antecipacao:["Radar de Riscos","O que pode virar problema antes de virar?"],
  check:["Check de Metas","Paradas por classe, categoria e tipo · Cozidas/Granel na Embalagem, PAS no Pasteurizador"],
  calendario:["Calendário de Lançamentos","Completude do mês: quantos dos 14 painéis têm lançamento por dia"],
  ocorrencias:["Gestão de Ocorrências","Desvio vira ação com dono, prazo e validação · quadro por status ou lista"],
@@ -1847,17 +1854,18 @@ function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação 
  config:["Configurações",somenteLeitura()?"Sua conta, exportação e tema":"Limites de alerta, importação e backup"]};
  if(T[S.view])return T[S.view];
  var p=panelById(S.panelId);return["Painel "+numeroPainel(p)+" · "+p.nome,p.ajuda];}
+var PERIODO_GOVERNA=["dashboard","fluxo","painel","inteligencia","antecipacao"];
+var ACAO_LANCAR=["dashboard","painel","calendario","colar"];
 function topbarHtml(){var t=viewTitle(),dark=document.documentElement.dataset.theme==="dark";
  var per=[["hoje","Hoje"],["semana","Semana"],["mes","Mês"],["ano","Ano"]];
  return '<header class="topbar"><button class="icon-btn" id="btnMenu" aria-label="Abrir menu" style="display:none">'+ic("menu")+"</button>"
  +"<div><div class=\"crumb\">"+esc(t[1])+"</div><h2>"+esc(t[0])+"</h2></div>"+seloPapelHtml()+frescorChipHtml()+'<div class="sp"></div>'
- +'<button class="chip periodo-chip" id="btnPeriodoChip" aria-label="Trocar período">'
+ +(PERIODO_GOVERNA.indexOf(S.view)>-1?'<button class="chip periodo-chip" id="btnPeriodoChip" aria-label="Trocar período">'
  +esc(periodoNome(S.periodo))+'</button>'
  +'<div class="seg" role="group" aria-label="Período">'+per.map(function(p){
-   return '<button data-periodo="'+p[0]+'" class="'+(S.periodo===p[0]?"on":"")+'">'+p[1]+"</button>";}).join("")+"</div>"
- +(podeEscrever()?'<button class="btn" id="btnImportTop">'+ic("upload")+"Importar</button>":"")
- +'<button class="btn" id="btnExcelTop" title="Exportar todos os dados lançados para Excel (.xlsx)">'+ic("download")+"Exportar Excel</button>"
- +(podeEscrever()?'<button class="btn primary" id="btnNewTop">'+ic("plus")+"Novo lançamento</button>":"")
+   return '<button data-periodo="'+p[0]+'" aria-pressed="'+(S.periodo===p[0])+'" class="'+(S.periodo===p[0]?"on":"")+'">'+p[1]+"</button>";}).join("")+"</div>"
+ :'<span class="badge neu" title="Recorte próprio desta tela">recorte desta tela</span>')
+ +(podeEscrever()?'<button class="btn'+(ACAO_LANCAR.indexOf(S.view)>-1?" primary":"")+'" id="btnNewTop">'+ic("plus")+"Novo lançamento</button>":"")
  +'<button class="icon-btn" id="btnTheme" aria-label="Alternar tema">'+ic(dark?"sun":"moon")+"</button>"
  +'<div class="rel"><button class="avatar" id="btnUser" aria-label="Menu do usuário">'
  +esc(isLocal()?"L":(S.user&&S.user.email?S.user.email.charAt(0).toUpperCase():"P"))+"</button>"
@@ -1869,12 +1877,12 @@ function topbarHtml(){var t=viewTitle(),dark=document.documentElement.dataset.th
  +'<button id="btnExcelMenu">'+ic("download")+"Exportar para Excel</button>"
  +(podeEscrever()?'<button id="btnBackupMenu">'+ic("download")+"Baixar backup</button>":"")
  +'<div class="sep"></div><button id="btnLogout">'+ic("logout")+"Sair</button></div></div></header>";}
-function bottomNavHtml(){var items=[["dashboard","Início","dash"],["antecipacao","Radar","radar"]];
+function bottomNavHtml(){var items=[["dashboard","Início","dash"],["colar","Colar","upload"]];
  var h='<nav class="bottomnav" aria-label="Navegação">';
  items.forEach(function(n){h+='<button data-nav="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+ic(n[2])+n[1]+"</button>";});
  h+='<div><button class="fab" id="'+(podeEscrever()?"btnFab":"btnFabSearch")+'" aria-label="'+(podeEscrever()?"Novo lançamento":"Buscar")+'">'+ic(podeEscrever()?"plus":"search")+"</button></div>";
  h+='<button id="btnPanelsMobile" class="'+(S.view==="painel"?"on":"")+'">'+ic("factory")+"Painéis</button>";
- h+='<button data-nav="ocorrencias" class="'+(S.view==="ocorrencias"?"on":"")+'">'+ic("flag")+"Ações</button></nav>";
+ h+='<button data-nav="check" class="'+(S.view==="check"?"on":"")+'">'+ic("check")+"Check</button></nav>";
  return h;}
 function semVinculoHtml(){var revogado=S.acesso==="revogado";
  var localSim=isLocal()&&S.simPapel==="sem_vinculo";
@@ -1982,7 +1990,10 @@ function bindShell(){
  var bp=$("#btnPalette");if(bp)bp.addEventListener("click",openPalette);
  var brd=$("#btnResumoDia");if(brd)brd.addEventListener("click",function(){copiarTexto(resumoDiaTexto(),"Resumo do dia copiado.");});
  var bn=$("#btnNewTop");if(bn)bn.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
- var bf=$("#btnFab");if(bf)bf.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
+ var bf=$("#btnFab");if(bf)bf.addEventListener("click",function(){
+  if(S.view==="painel"){openEntry(S.panelId);return;}
+  var feitos=feitosHoje(),pend=PANELS.filter(function(p){return !feitos[p.id];})[0];
+  openEntry(pend?pend.id:null);});
  var bfs=$("#btnFabSearch");if(bfs)bfs.addEventListener("click",openPalette);
  var bi=$("#btnImportTop");if(bi)bi.addEventListener("click",function(){openImport(S.view==="painel"?S.panelId:3);});
  var be=$("#btnExcelTop");if(be)be.addEventListener("click",function(){exportExcel("todos");});
@@ -2550,7 +2561,7 @@ function panelHtml(){var p=panelById(S.panelId),rows=filteredRows(p.id),r=period
  +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
  +(podeEscrever()?'<button class="btn sm" id="btnImportPanel">'+ic("upload")+"Importar</button>":"")
  +'<button class="btn sm" id="btnCsvPanel">'+ic("download")+"Exportar CSV</button>"
- +(podeEscrever()&&rows.length?'<button class="btn sm" id="btnRepeatPanel" title="Repetir o último lançamento deste painel com a data de hoje (Alt+R)">'+ic("copy")+"Repetir último</button>":"")
+ +(podeEscrever()&&rows.length?'<button class="btn sm" id="btnRepeatPanel" title="Usar a estrutura do último lançamento, com valores medidos em branco (Alt+R)">'+ic("copy")+"Estrutura do último</button>":"")
  +(podeEscrever()?'<button class="btn primary sm" id="btnNewPanel">'+ic("plus")+"Lançar</button>":"")
  +"</div></div>"
  +'<div class="card-b">'+chart+"</div></section>"
@@ -2788,8 +2799,12 @@ function ultimoLancamento(panelId){var rows=S.entries.filter(function(e){
  return rows[0]||null;}
 function repetirUltimo(panelId){if(!guardEscrita())return;
  var src=ultimoLancamento(panelId);
- if(!src){toast("Ainda não há lançamento para repetir.");return;}
- openEntry(src.painel,Object.assign({},src,{id:null,data:todayStr(),client_uuid:null}));}
+ if(!src){toast("Ainda não há lançamento para usar como estrutura.");return;}
+ /* estrutura sim, medido nunca: realizado/kg/paradas/observacao nascem em branco */
+ openEntry(src.painel,Object.assign({},src,{id:null,data:todayStr(),client_uuid:null,
+  realizado:null,kg:null,observacao:"",anomalia:"",justificativa:"",
+  extra:Object.assign({},src.extra||{},{paradas:[],sem_parada_relevante:false,hash:null})}));
+ toast("Estrutura de "+fmtData(src.data)+" · valores medidos em branco.");}
 function openEntry(panelId,existing,dataPre){
 if(!guardEscrita())return; if(panelId==null){openPanelPicker();return;}
  var p=panelById(panelId),last=lsGet(LS.last)||{};
@@ -3040,7 +3055,7 @@ function drawEntry(){var p=panelById(E.panelId);
  +'<form id="entryForm" class="drawer-b" novalidate>'+campos+"</form>"
  +(E.metaPadrao?'<div class="notice" style="background:var(--blue-soft);color:var(--blue);border-color:transparent;margin:0 22px 10px"><span class="selo-origem">'+esc(E.metaOrigem||"meta do último lançamento")+'</span> Prefill contextual — confira e ajuste se o plano mudou; nada salva sozinho e o realizado vem em branco. <button type="button" class="btn sm" id="btnLimparMetaPadrao">Limpar meta</button></div>':"")
  +'<div class="drawer-f"><span class="kbd-hint" style="margin-right:auto">Ctrl+Enter salva · Ctrl+Shift+Enter salva e lança outro</span>'
- +(!E.id&&ultimoLancamento(p.id)?'<button class="btn" id="btnRepeatEntry" type="button">'+ic("copy")+'Repetir último</button>':"")
+ +(!E.id&&ultimoLancamento(p.id)?'<button class="btn" id="btnRepeatEntry" type="button">'+ic("copy")+'Estrutura do último</button>':"")
   +'<button class="btn" id="btnSaveAnother" type="button">Salvar e lançar outro</button>'
  +(!E.id?'<button class="btn" id="btnSaveNext" type="button">Salvar e próximo pendente</button>':"")
  +'<button class="btn primary" id="btnSave" type="button">'+ic("check")+"Salvar lançamento</button></div></div>";
@@ -7549,7 +7564,9 @@ function registrarPWA(){
   }).catch(function(){});
  }catch(e){/* Citrix/sem SW: ferramenta segue normal */}
  try{window.addEventListener("online",function(){
-  toast("Conexão de volta.");sincronizarFilaOffline();render();});}catch(e){}
+  sincronizarFilaOffline();
+  if($("#overlay")&&$("#overlay").innerHTML.trim())toast("Conexão de volta — fila sincronizando, formulário preservado.");
+  else{toast("Conexão de volta.");render();}});}catch(e){}
 }
 
 /* ---------- 1) decomposição do gap (leitura calculada, sem painel OEE) ---------- */

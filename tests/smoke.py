@@ -136,6 +136,8 @@ def main():
             check(f"manifesto: view {_v}", f'"{_v}"' in html)
         for _f in _feat.get("funcoes", []):
             check(f"manifesto: função {_f}", f"function {_f}" in html)
+        for _m in _feat.get("marcadores", []):
+            check(f"manifesto: marcador {_m}", _m in html)
     except Exception as _e:
         check("manifesto features.json legível", False, str(_e))
 

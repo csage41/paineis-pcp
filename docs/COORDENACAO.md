@@ -82,3 +82,30 @@ de especialistas (100 melhorias classificadas; documento com o Junior). Gate de 
 em `.github/workflows/gate.yml` + manifesto `tests/features.json` no smoke: push com
 teste vermelho não deve ser considerado publicado. Coordenação: quem editar sincroniza
 antes, roda os três testes e informa o SHA ao Junior.
+
+## Registro 01/01 — ondas de interface publicadas de cópia antiga (causa raiz e trava)
+
+Na rodada de interface de 01/01/2027, as ondas 2 (`b2e9f3e`, navegação por
+uso), 3 (`8db50c5`, antecipação segura) e 4 (`1f68011`, sem despejo) foram
+preparadas em paralelo a partir da mesma base da onda 1 (`200e44b`) e
+publicadas em sequência como arquivo inteiro: cada onda seguinte revertia
+silenciosamente a anterior. O head `1f68011` continha só as ondas 1 e 4, e o
+smoke estava vermelho esperando o nome novo da onda 2 ("Auditoria do Dia").
+
+Causa raiz: ondas da mesma rodada tratadas como pacotes independentes sobre a
+mesma base, sem reaplicar o diff de cada uma sobre o head publicado anterior.
+
+Trava combinada entre os dois Muses:
+
+1. **Onda só publica sobre o head publicado imediatamente anterior** (da mesma
+   rodada ou não): sincronizar, reaplicar o diff cirúrgico da onda sobre esse
+   head, resolver conflitos, nunca subir o arquivo inteiro preparado sobre
+   base antiga.
+2. **Manifesto do smoke exige marcadores de cada onda** (`tests/features.json`,
+   campo `marcadores`: "Seus mais usados", "Auditoria do Dia", "Estrutura do
+   último", "formulário preservado"): cópia antiga que apague uma onda quebra
+   o smoke antes de publicar. Toda onda nova registra seu marcador.
+3. Restauração das ondas 2 e 3 publicada sobre `1f68011` preservando 1 e 4,
+   com secundários da auditoria (drawer mobile sem esconder secundários,
+   `content-visibility` em todo card, topbar mobile) e reauditoria completa
+   do diff `169663e` até o head novo pelo outro Muse.
