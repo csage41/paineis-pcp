@@ -1306,10 +1306,12 @@ function exportCsv(rows,name){if(!rows.length){toast("Nada para exportar neste f
  audit("exportar_csv",rows.length+" registros");
  toastAcoes(rows.length+" registro(s) exportado(s) em CSV.",
   [{label:"Baixar manifesto",fn:cdBaixarManifesto}]);}
-function exportBackup(){if(!guardEscrita())return;download("backup-paineis-pcp-"+todayStr()+".json",
- JSON.stringify({versao:1,exportado_em:new Date().toISOString(),origem:isLocal()?"local":"nuvem",
- lancamentos:S.entries,skus:S.skus,configuracoes:S.cfg,ocorrencias:S.ocorrencias||[],feedback:S.feedback||[]},null,2),"application/json;charset=utf-8");
- audit("exportar_backup",S.entries.length+" lançamentos");toast("Backup JSON exportado.");}
+function exportBackup(){if(!guardEscrita())return;
+ var b=montarBackup(S,isLocal()?"local":"nuvem",new Date().toISOString());
+ download("backup-paineis-pcp-"+todayStr()+".json",JSON.stringify(b,null,2),
+  "application/json;charset=utf-8");
+ audit("exportar_backup",S.entries.length+" lançamentos + bases + fechamentos");
+ toast("Backup completo exportado: lançamentos, SKUs, bases, fechamentos, contagens e checksum.");}
 /* ---------- exportação Excel (.xlsx) — gerador próprio, zero CDN ----------
    ZIP sem compressão (stored) + CRC32 + OOXML mínimo válido. Números vão como
    números, datas como datas e percentuais como %: somável/filtrável no Excel. */
@@ -4117,6 +4119,89 @@ function cfLancarLote(sel){
    {id:uid(),created_at:new Date().toISOString()},e);}));return;}
  postLancamentos(entries.map(entryPayload)).then(done).catch(fail);}
 
+
+/* ---------- noite 2027-01-01: funções puras (sem DOM, sem rede) ----------
+   Backup completo/validado, dedupe de importação, datas de calendário,
+   erro de rede, fila offline, lote persistido, cobertura de meta,
+   qualidade aceita local, registro de envio local e fechamento.
+   Fixtures sintéticas nos testes; nenhum dado de operação aqui. */
+function dataCalendarioValida(iso){
+ var m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return false;
+ var a=+m[1],mes=+m[2],dia=+m[3];
+ if(mes<1||mes>12||dia<1)return false;
+ var bissexto=(a%4===0&&a%100!==0)||a%400===0;
+ var dias=[31,bissexto?29:28,31,30,31,30,31,31,30,31,30,31][mes-1];
+ return dia<=dias;}
+function mesCalendarioValido(mes){
+ var m=String(mes||"").match(/^(\d{4})-(\d{2})$/);
+ return !!m&&+m[2]>=1&&+m[2]<=12;}
+function ehErroRede(err){
+ if(!err)return false;
+ if(err.offline===true)return true;
+ if(err.status)return false; /* HTTP respondeu: não é queda de conexão */
+ return /failed to fetch|network|load failed|sem conexão|demorou demais/i
+  .test(err.message||"");}
+function backupContagens(b){
+ b=b||{};var bases=b.bases||{},cont={lancamentos:(b.lancamentos||[]).length,
+  skus:(b.skus||[]).length,ocorrencias:(b.ocorrencias||[]).length,
+  feedback:(b.feedback||[]).length,fechamentos:(b.fechamentos||[]).length};
+ Object.keys(bases).forEach(function(k){
+  cont["base_"+k]=Array.isArray(bases[k])?bases[k].length:0;});
+ return cont;}
+function backupChecksum(b){
+ return cfHash(JSON.stringify({lancamentos:b.lancamentos||[],skus:b.skus||[],
+  bases:b.bases||null,fechamentos:b.fechamentos||[]}));}
+function montarBackup(estado,origem,agoraIso){
+ var b={versao:2,exportado_em:agoraIso,origem:origem,
+  lancamentos:estado.entries||[],skus:estado.skus||[],
+  configuracoes:estado.cfg||{},ocorrencias:estado.ocorrencias||[],
+  feedback:estado.feedback||[],bases:estado.bases||null,
+  fechamentos:estado.fechamentos||[]};
+ b.contagens=backupContagens(b);b.checksum=backupChecksum(b);return b;}
+function validarBackup(j){
+ var erros=[],avisos=[];
+ if(!j||typeof j!=="object"||Array.isArray(j))
+  return{ok:false,erros:["arquivo não é um backup (objeto JSON esperado)"],avisos:avisos};
+ if(!Array.isArray(j.lancamentos))erros.push("lancamentos ausente ou não é lista");
+ if(j.skus!=null&&!Array.isArray(j.skus))erros.push("skus não é lista");
+ if(j.bases!=null&&(typeof j.bases!=="object"||Array.isArray(j.bases)))
+  erros.push("bases não é objeto");
+ if(j.fechamentos!=null&&!Array.isArray(j.fechamentos))
+  erros.push("fechamentos não é lista");
+ (Array.isArray(j.lancamentos)?j.lancamentos:[]).forEach(function(e,i){
+  if(erros.length>8)return;
+  if(!e||typeof e!=="object"){erros.push("lançamento "+(i+1)+" inválido");return;}
+  if(!(e.painel>=1&&e.painel<=14))erros.push("lançamento "+(i+1)+": painel inválido");
+  if(!dataCalendarioValida(e.data))erros.push("lançamento "+(i+1)+": data inválida");
+  ["meta","realizado","kg"].forEach(function(c){
+   if(e[c]!=null&&(!isFinite(Number(e[c]))||Number(e[c])<0))
+    erros.push("lançamento "+(i+1)+": "+c+" inválido/negativo");});});
+ if(j.checksum&&j.checksum!==backupChecksum(j))
+  erros.push("checksum não confere: arquivo alterado ou corrompido depois de exportado");
+ if(j.contagens){var real=backupContagens(j);
+  Object.keys(j.contagens).forEach(function(k){
+   if(real[k]!==j.contagens[k])
+    erros.push("contagem de "+k+" não confere ("+j.contagens[k]+" no arquivo, "
+     +(real[k]==null?0:real[k])+" lido)");});}
+ if(!j.bases)avisos.push("backup antigo (v1): sem bases de Planejamento nem fechamentos");
+ return{ok:!erros.length,erros:erros,avisos:avisos};}
+function impChaveDup(e,painel){
+ return [chaveUnicidade(e,painel),e.meta,e.realizado,e.kg,
+  e.codigo_item||"",e.tipo||""].join("|");}
+function impClassificarDuplicadas(rows,existentes,painel){
+ var vistas={},exist={};
+ (existentes||[]).forEach(function(e){
+  if(e.painel===painel.id)exist[impChaveDup(e,painel)]=1;});
+ rows.forEach(function(r){
+  r.duplicada=null;
+  if(r.erros&&r.erros.length)return;
+  var k=impChaveDup(r.entry,painel);
+  if(vistas[k])r.duplicada="arquivo";
+  else if(exist[k])r.duplicada="existente";
+  vistas[k]=1;});
+ return rows;}
+/* ---------- noite 2027-01-01: fim das puras (lote A) ---------- */
+
 /* ---------- importação fácil ---------- */
 var IMP=null;
 function templateCsv(p){var head=["data"];if(p.turno)head.push("turno");if(p.classes)head.push("classe");
@@ -4178,9 +4263,13 @@ function splitLine(line,sep){var out=[],cur="",q=false;
 function normHead(h){return h.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
  .replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");}
 function parseDataFlex(s){s=String(s||"").trim();if(!s)return null;
- var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+"-"+m[2]+"-"+m[3];
+ var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(m){var iso=m[1]+"-"+m[2]+"-"+m[3];
+  return dataCalendarioValida(iso)?iso:null;}
  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
- if(m){var y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+pad(+m[2])+"-"+pad(+m[1]);}
+ if(m){var y=m[3].length===2?"20"+m[3]:m[3];
+  var iso2=y+"-"+pad(+m[2])+"-"+pad(+m[1]);
+  return dataCalendarioValida(iso2)?iso2:null;}
  return null;}
 function parseImport(text){var p=panelById(IMP.panelId);
  var lines=String(text||"").replace(/\r\n?/g,"\n").split("\n").filter(function(l){return l.trim();});
@@ -4209,8 +4298,11 @@ function parseImport(text){var p=panelById(IMP.panelId);
   if(p.turno&&!turno)erros.push("turno inválido");
   var meta=p.metaReal?parseNum(get("meta")):null,real=p.metaReal?parseNum(get("real")):null;
   var kg=p.metaReal?null:parseNum(get("kg"));
-  if(p.metaReal){if(meta==null)erros.push("meta vazia");if(real==null)erros.push("realizado vazio");}
+  if(p.metaReal){if(meta==null)erros.push("meta vazia");if(real==null)erros.push("realizado vazio");
+   if(meta!=null&&meta<0)erros.push("meta negativa");
+   if(real!=null&&real<0)erros.push("realizado negativo");}
   else if(kg==null)erros.push("kg vazio");
+  else if(kg<0)erros.push("kg negativo");
   var codigo=p.item?get("codigo"):null;
   if(p.item&&!codigo)erros.push("código vazio");
   var sku=codigo?findSku(codigo):null;
@@ -4241,13 +4333,21 @@ function parseImport(text){var p=panelById(IMP.panelId);
    anomalia:p.campos.indexOf("anomalia")>-1?(get("anomalia")||null):null,
    tipo_anomalia:p.campos.indexOf("tipoAnomalia")>-1?(get("tipoAnomalia")||null):null,
    observacao:get("obs")||null,data_validade:validade,
+   /* uuid nasce na prévia: retry da mesma importação não duplica o lote */
+   client_uuid:uid(),
    extra:{}};
   return{linha:idx+2,entry:entry,erros:erros};});
- var validas=IMP.rows.filter(function(r){return!r.erros.length;});
+ impClassificarDuplicadas(IMP.rows,S.entries,p);
+ var validas=IMP.rows.filter(function(r){return!r.erros.length&&!r.duplicada;});
+ var duplicadas=IMP.rows.filter(function(r){return r.duplicada;});
  $("#impPreview").innerHTML='<div style="margin-top:16px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
  +'<span class="badge ok">'+validas.length+" válida(s)</span>"
  +(IMP.rows.length-validas.length?'<span class="badge bad">'+(IMP.rows.length-validas.length)+" com erro</span>":"")
- +'<span class="small muted">Confira a prévia — só as válidas entram.</span></div>'
+ +(duplicadas.length?'<span class="badge warn">'+duplicadas.length
+   +" duplicada(s) fora da importação</span>":"")
+ +'<span class="small muted">Confira a prévia — só as válidas e não duplicadas entram. '
+ +'Duplicada = mesma chave e mesmos valores de lançamento existente ou de outra linha do arquivo; '
+ +'se for registro legítimo repetido, lance pelo formulário.</span></div>'
  +'<div class="prev-tbl"><table><thead><tr><th>Linha</th><th>Data</th>'
  +(p.classes?"<th>Classe</th>":"")+(p.item?"<th>Item</th>":"")
  +(p.metaReal?'<th class="r">Meta</th><th class="r">Realizado</th><th class="r">Aderência</th>':'<th class="r">Kg</th>')
@@ -4261,6 +4361,8 @@ function parseImport(text){var p=panelById(IMP.panelId);
      +'</td><td class="r num">'+fmtPct(aderencia(e.meta,e.realizado))+"</td>"
     :'<td class="r num">'+fmt(e.kg)+"</td>")
    +"<td>"+(r.erros.length?'<span class="badge bad">'+esc(r.erros.join("; "))+"</span>"
+     :r.duplicada?'<span class="badge warn">duplicada ('+(r.duplicada==="arquivo"
+       ?"repetida no arquivo":"já existe")+") — não importa</span>"
      :'<span class="badge ok">pronta</span>')+"</td></tr>";}).join("")
  +"</tbody></table></div>"
  +(IMP.rows.length>60?'<p class="small muted" style="margin-top:8px">Mostrando 60 de '+IMP.rows.length+" linhas na prévia.</p>":"")
@@ -4269,7 +4371,8 @@ function parseImport(text){var p=panelById(IMP.panelId);
  var btn=$("#btnDoImport");
  if(btn)btn.addEventListener("click",doImport);}
 function doImport(){if(!guardEscrita())return;var p=panelById(IMP.panelId);
- var validas=IMP.rows.filter(function(r){return!r.erros.length;}).map(function(r){return r.entry;});
+ var validas=IMP.rows.filter(function(r){return!r.erros.length&&!r.duplicada;})
+  .map(function(r){return r.entry;});
  var btn=$("#btnDoImport");btn.disabled=true;btn.textContent="Importando…";
  var done=function(saved){saved.forEach(function(s){S.entries.unshift(s);});
   if(isLocal())saveLocal();
@@ -4546,9 +4649,16 @@ function bindView(){
   var ib=$("#importBackup");if(ib)ib.addEventListener("change",function(){
    var f=ib.files[0];if(!f)return;var rd=new FileReader();
    rd.onload=function(){try{var j=JSON.parse(String(rd.result));
-     if(!j.lancamentos)throw new Error("formato");
-     confirmDialog("Restaurar backup?","Isso substitui a visão atual por "+j.lancamentos.length
-      +" lançamento(s) do arquivo"+(isLocal()?".":" e grava na sua conta na nuvem."),function(){
+     var v=validarBackup(j);
+     if(!v.ok){toast("Backup recusado antes de tocar nos dados: "+v.erros.join("; "));return;}
+     var c=backupContagens(j);
+     confirmDialog("Restaurar backup?","Arquivo válido: "+c.lancamentos+" lançamento(s), "
+      +c.skus+" SKU(s), "+c.fechamentos+" fechamento(s)"
+      +(v.avisos.length?". "+v.avisos.join("; "):"")
+      +(isLocal()?". Substitui a visão local, incluindo bases e fechamentos do arquivo."
+       :". Na nuvem substitui lançamentos e SKUs (bases/fechamentos do arquivo NÃO são "
+        +"aplicados na nuvem); antes de apagar, um backup do estado atual é baixado "
+        +"neste aparelho como rede de segurança."),function(){
       restoreBackup(j);});
     }catch(e){toast("Arquivo de backup inválido.");}};
    rd.readAsText(f,"UTF-8");});
@@ -4564,7 +4674,15 @@ if(!guardEscrita())return; var entries=(j.lancamentos||[]).map(function(e){var c
  if(isLocal()){S.ocorrencias=j.ocorrencias||[];S.feedback=j.feedback||[];
   S.entries=entries.map(function(e){return Object.assign({id:uid()},e);});
   S.skus=skus.map(function(s){return Object.assign({id:uid()},s);});
-  saveLocal();toast("Backup restaurado no modo local.");S.view="dashboard";render();return;}
+  if(j.bases)S.bases=j.bases;
+  if(j.fechamentos)S.fechamentos=j.fechamentos;
+  saveLocal();toast("Backup restaurado no modo local (lançamentos, SKUs, bases e fechamentos).");
+  S.view="dashboard";render();return;}
+ /* rede de segurança: estado atual baixado ANTES de qualquer DELETE */
+ download("backup-antes-de-restaurar-"+todayStr()+".json",
+  JSON.stringify(montarBackup(S,"nuvem",new Date().toISOString()),null,2),
+  "application/json;charset=utf-8");
+ toast("Backup do estado atual baixado. Restaurando na nuvem…");
  S.loading=true;render();
  var uidq="user_id=eq."+S.user.id;
  Promise.all([rest("lancamentos",uidq,{method:"DELETE"}),rest("skus",uidq,{method:"DELETE"})])
@@ -4575,7 +4693,10 @@ if(!guardEscrita())return; var entries=(j.lancamentos||[]).map(function(e){var c
   return Promise.all(jobs);})
  .then(function(){audit("restaurar_backup",entries.length+" lançamentos");
   toast("Backup restaurado na nuvem.");S.view="dashboard";loadCloud();})
- .catch(function(e){S.loading=false;S.error="Falha ao restaurar: "+e.message;render();});}
+  .catch(function(e){S.loading=false;
+   S.error="Falha ao restaurar: "+e.message
+    +" — o backup do estado anterior foi baixado neste aparelho antes da troca; "
+    +"restaure por ele se algo faltar.";render();});}
 /* ===== Plataforma de Inteligência Industrial ===== */
 function janela(pid,diasAtras,duracao,filtro){var fim=addDays(todayStr(),-diasAtras),ini=addDays(fim,-(duracao-1));
  return S.entries.filter(function(e){return(pid==null?painelAtivo(e.painel):e.painel===pid)&&e.data>=ini&&e.data<=fim&&(!filtro||filtro(e));});}
@@ -7444,8 +7565,10 @@ var MASTER_ALIAS={cod_item:"cod_item",codigo_item:"codigo_item",codigo:"codigo_i
  custo_padrao_kg:"custo_kg",kg_consumido:"kg_consumido",consumo_kg:"kg_consumido",
  consumido_kg:"kg_consumido",custo_real_kg:"custo_real_kg"};
 function parseMesFlex(s){s=String(s==null?"":s).trim();if(!s)return null;
- var m=s.match(/^(\d{4})-(\d{1,2})/);if(m)return m[1]+"-"+pad(+m[2]);
- m=s.match(/^(\d{1,2})[\/\-.](\d{4})/);if(m)return m[2]+"-"+pad(+m[1]);
+ var m=s.match(/^(\d{4})-(\d{1,2})/);
+ if(m){var mm=m[1]+"-"+pad(+m[2]);return mesCalendarioValido(mm)?mm:null;}
+ m=s.match(/^(\d{1,2})[\/\-.](\d{4})/);
+ if(m){var mm2=m[2]+"-"+pad(+m[1]);return mesCalendarioValido(mm2)?mm2:null;}
  var d=parseDataFlex(s);return d?d.slice(0,7):null;}
 function serialParaData(n){if(typeof n!=="number"||n<20000||n>80000)return null;
  var ms=Date.UTC(1899,11,30)+Math.round(n)*86400000,d=new Date(ms);
@@ -7460,6 +7583,7 @@ function validarLinhaMaster(key,obj){
  function txt(k){return obj[k]==null?"":String(obj[k]).trim();}
  function num(k,obrig){var v=obj[k]==null||obj[k]===""?null:
    (typeof obj[k]==="number"?obj[k]:parseNum(obj[k]));
+  if(v!=null&&!isFinite(v)){erros.push(k+" não é número válido");v=null;}
   if(obrig&&v==null)erros.push(k+" vazio/inválido");
   if(v!=null&&v<0)erros.push(k+" negativo");
   return v;}
@@ -7483,6 +7607,8 @@ function validarLinhaMaster(key,obj){
   r.local=txt("local");if(!r.local)erros.push("local vazio");
   r.codigo_item=codigo();r.data_producao=celulaData(obj.data_producao);
   r.data_validade=celulaData(obj.data_validade);r.peso_kg=num("peso_kg",1);
+  if(r.data_producao&&r.data_validade&&r.data_validade<r.data_producao)
+   erros.push("data_validade anterior à data_producao");
   r.observacao=txt("observacao")||null;}
  else if(key==="formulacao"){r.mes=celulaMes(obj.mes);if(!r.mes)erros.push("mes inválido (AAAA-MM)");
   r.codigo_item=codigo();r.materia_prima=txt("materia_prima");

@@ -92,7 +92,12 @@
   "palRealce",
   "alternarDensidade",
   "proximaDensidade",
-  "ligarDelegacaoShell"
+  "ligarDelegacaoShell",
+  "montarBackup",
+  "validarBackup",
+  "impClassificarDuplicadas",
+  "dataCalendarioValida",
+  "ehErroRede"
  ],
  "marcadores": [
   "Seus mais usados",
