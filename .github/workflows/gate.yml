@@ -20,3 +20,5 @@ jobs:
         run: node tests/test_central_dia.js
       - name: Interface ondas 5-9 (próximo passo, paleta, vazios, densidade)
         run: node tests/test_interface.js
+      - name: Tema AMOLED preto + vermelho (contraste)
+        run: node tests/test_tema_amoled.js
