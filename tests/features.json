@@ -81,6 +81,9 @@
   "foraDoPlanoDados",
   "horizonteDiarizadoDados",
   "nivelamentoCargaDados",
-  "filtrosAtivos"
+  "filtrosAtivos",
+  "debounce",
+  "imprimirCom",
+  "csvCell"
  ]
 }
