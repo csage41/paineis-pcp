@@ -86,13 +86,18 @@
   "imprimirCom",
   "csvCell",
   "proximoPassoHtml",
-  "proximoPassoDados"
+  "proximoPassoDados",
+  "estadoVazio",
+  "palFiltrar",
+  "palRealce"
  ],
  "marcadores": [
   "Seus mais usados",
   "Auditoria do Dia",
   "Estrutura do último",
   "formulário preservado",
-  "Próximo passo"
+  "Próximo passo",
+  "sem acento também acha",
+  "Recentes"
  ]
 }
