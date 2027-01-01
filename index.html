@@ -676,6 +676,15 @@ input[type=range],input[type=checkbox]{accent-color:var(--action)}
 @media(max-width:640px){#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
 details.card>summary{list-style:none}details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::after{content:"▾";float:right;color:var(--ink3)}
+
+/* ===== Refinamento interface 2027-01-01 onda 5: próximo passo ===== */
+.next-step{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);
+ border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:var(--r);
+ padding:10px 14px;margin-bottom:14px}
+.next-step .ns-tag{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);flex:none}
+.next-step p{flex:1;min-width:200px;font-size:13.5px;color:var(--ink2)}
+.next-step .btn{flex:none;min-height:44px}
+@media(max-width:640px){.next-step .btn{flex:1 1 100%;justify-content:center}}
 </style>
 
 </head>
@@ -1877,6 +1886,105 @@ function topbarHtml(){var t=viewTitle(),dark=document.documentElement.dataset.th
  +'<button id="btnExcelMenu">'+ic("download")+"Exportar para Excel</button>"
  +(podeEscrever()?'<button id="btnBackupMenu">'+ic("download")+"Baixar backup</button>":"")
  +'<div class="sep"></div><button id="btnLogout">'+ic("logout")+"Sair</button></div></div></header>";}
+/* ---------- interface onda 5: próximo passo (funções puras) ----------
+   Uma ação primária óbvia por tela: a faixa diz o passo seguinte do fluxo
+   de trabalho PCP e leva até ele. Só navegação de leitura — escrita segue
+   nas ações existentes, gated por podeEscrever(); consulta nunca ganha
+   botão de escrita nem destino de administrador. */
+var PROXIMO_PASSO={
+ fluxo:{texto:"Viu onde a linha aperta? Confira quanto disso virou perda de meta no mês.",destino:"check",rotulo:"Abrir Check de Metas",primario:1},
+ antecipacao:{texto:"Risco sem dono vira problema: transforme o sinal em ocorrência acompanhada.",destino:"ocorrencias",rotulo:"Abrir Ocorrências",primario:1,
+  textoConsulta:"Acompanhe se o risco já virou ocorrência com dono e prazo.",rotuloConsulta:"Ver Ocorrências"},
+ inteligencia:{texto:"Diagnóstico fechado pede ação registrada, não só leitura.",destino:"ocorrencias",rotulo:"Abrir Ocorrências",primario:1,
+  textoConsulta:"Veja as ações já registradas a partir dos desvios.",rotuloConsulta:"Ver Ocorrências"},
+ torre:{texto:"Plano coerente vira ordem do dia: confira a sequência sugerida.",destino:"sequencia",rotulo:"Ver Sequenciamento",primario:1},
+ excelencia:{texto:"Melhoria escolhida precisa de dono e prazo para sair do papel.",destino:"ocorrencias",rotulo:"Abrir Ocorrências",primario:1,
+  textoConsulta:"Acompanhe as melhorias já transformadas em ocorrência.",rotuloConsulta:"Ver Ocorrências"},
+ central_dia:{texto:"Dado auditado, fila de correção é o passo seguinte.",destino:"qualidade",rotulo:"Abrir Qualidade de Dado",primario:1},
+ qualidade:{texto:"Fila tratada, confira a completude do mês dia a dia.",destino:"calendario",rotulo:"Abrir Calendário"},
+ calendario:{texto:"Completude conferida, volte à saúde da operação num olhar.",destino:"dashboard",rotulo:"Voltar à Sala de Controle"},
+ simulador:{texto:"Cenário que convence vai para o relatório da reunião.",destino:"relatorios",rotulo:"Abrir Relatórios",primario:1},
+ sequencia:{texto:"Ordem do dia definida, o resumo executivo fecha o ciclo de planejamento.",destino:"rel_exec",rotulo:"Abrir Relatório Executivo",primario:1},
+ sop:{texto:"Mês planejado, o desvio aparece no dia a dia da diarização.",destino:"diaria",rotulo:"Ver Aderência Diária"},
+ diaria:{texto:"Execução do dia conferida, veja se o estoque acompanha o ritmo.",destino:"estoque_brasil",rotulo:"Ver Estoques Brasil"},
+ estoque_brasil:{texto:"Posição no Brasil vista, o detalhe físico está na unidade (FEFO e validade).",destino:"estoque_unidade",rotulo:"Ver Estoque na Unidade"},
+ estoque_unidade:{texto:"Lote que vence primeiro entra primeiro na ordem sugerida do dia.",destino:"sequencia",rotulo:"Ver Sequenciamento"},
+ formulacao:{texto:"Desvio de consumo lido, cruze com o rendimento embalado x embutido.",destino:"rendimento",rotulo:"Ver Rendimento"},
+ rendimento:{texto:"Rendimento e aderências juntos vão para a página da reunião.",destino:"rel_exec",rotulo:"Abrir Relatório Executivo"},
+ automacoes:{texto:"Rotina rodando, confira a saúde geral dos dados e da conexão.",destino:"saude",rotulo:"Ver Saúde do Sistema",primario:1},
+ saude:{texto:"Sistema saudável, a fila de inconsistências mostra o que corrigir no dado.",destino:"qualidade",rotulo:"Abrir Qualidade de Dado"},
+ backlog:{texto:"Prioridade definida, volte para a operação do dia.",destino:"dashboard",rotulo:"Voltar à Sala de Controle",primario:1},
+ manual:{texto:"Entendeu o mapa? Comece pela saúde da operação num olhar.",destino:"dashboard",rotulo:"Ir à Sala de Controle",primario:1},
+ config:{texto:"Ajuste feito, o manual explica o que cada indicador significa.",destino:"manual",rotulo:"Abrir manual"},
+ check:{texto:"Maior perda do mês merece dono, prazo e validação.",destino:"ocorrencias",rotulo:"Abrir Ocorrências",
+  textoConsulta:"Acompanhe as ações abertas a partir das perdas do mês.",rotuloConsulta:"Ver Ocorrências"},
+ ocorrencias:{texto:"Ação registrada, o radar mostra o que pode virar a próxima.",destino:"antecipacao",rotulo:"Ver Radar de Riscos"},
+ relatorios:{texto:"Relatório do período pronto, a página executiva resume o planejamento.",destino:"rel_exec",rotulo:"Abrir Relatório Executivo"},
+ rel_exec:{texto:"Página da reunião pronta, congele o mês para o número não mudar depois.",destino:"fechamento",rotulo:"Ir ao Fechamento Mensal",
+  textoConsulta:"Resumo lido, volte à saúde da operação num olhar.",destinoConsulta:"dashboard",rotuloConsulta:"Voltar à Sala de Controle"},
+ skus:{texto:"Base conferida, atualize todas as bases de uma vez na Importação Master.",destino:"import_master",rotulo:"Abrir Importação Master",
+  textoConsulta:"Base consultada, volte à saúde da operação num olhar.",destinoConsulta:"dashboard",rotuloConsulta:"Voltar à Sala de Controle"},
+ usuarios:{texto:"Convite enviado, o manual ajuda a orientar quem só consulta.",destino:"manual",rotulo:"Abrir manual"},
+ import_master:{texto:"Bases importadas, confira a primeira leitura na Aderência S&OP.",destino:"sop",rotulo:"Conferir Aderência S&OP"},
+ colar:{texto:"Fechamento lançado, confira a completude do dia no calendário.",destino:"calendario",rotulo:"Conferir Calendário"},
+ fechamento:{texto:"Mês congelado, a página executiva leva o resultado para a reunião.",destino:"rel_exec",rotulo:"Abrir Relatório Executivo"}};
+var VIEWS_BASE_PLANEJAMENTO=["sop","diaria","estoque_brasil","estoque_unidade","formulacao","sequencia","rel_exec"];
+function proximoPassoDados(view,ctx){ctx=ctx||{};
+ if(ctx.loading||ctx.erro)return null;
+ if(view==="dashboard"){
+  if(ctx.admin&&ctx.faltamHoje>0&&ctx.proximoPendente)
+   return{texto:"Faltam "+ctx.faltamHoje+" painel(is) de hoje. Comece pelo próximo pendente: "
+    +ctx.proximoPendente.nome+".",acao:"ir-painel",painelId:ctx.proximoPendente.id,
+    rotulo:"Lançar "+ctx.proximoPendente.curto,primario:1};
+  return null;}
+ if(view==="painel"){
+  if(ctx.admin&&!ctx.lancadoHoje)
+   return{texto:"Este painel ainda não tem lançamento de hoje.",acao:"lancar-painel",
+    painelId:ctx.panelId,rotulo:"Lançar agora",primario:1};
+  if(ctx.admin&&ctx.proximoPendente)
+   return{texto:"Painel de hoje lançado. Próximo pendente: "+ctx.proximoPendente.nome+".",
+    acao:"ir-painel",painelId:ctx.proximoPendente.id,
+    rotulo:"Ir para "+ctx.proximoPendente.curto,primario:1};
+  if(ctx.admin)
+   return{texto:"Todos os painéis de hoje lançados. Confira quanto do gap do mês já está explicado.",
+    destino:"check",rotulo:"Abrir Check de Metas",primario:1};
+  return{texto:"Veja a completude do mês e quais painéis já foram lançados.",
+   destino:"calendario",rotulo:"Abrir Calendário",primario:1};}
+ if(ctx.baseVazia&&VIEWS_BASE_PLANEJAMENTO.indexOf(view)>-1){
+  if(ctx.admin)
+   return{texto:"Esta tela acende com a base importada. Um arquivo .xlsx alimenta todas as bases.",
+    destino:"import_master",rotulo:"Importação Master",primario:1};
+  return{texto:"Esta base ainda não foi importada pelo administrador. Enquanto isso, o manual explica o que cada indicador significa.",
+   destino:"manual",rotulo:"Abrir manual",primario:1};}
+ var m=PROXIMO_PASSO[view];if(!m)return null;
+ var consulta=!!ctx.consulta;
+ return{texto:consulta&&m.textoConsulta?m.textoConsulta:m.texto,
+  destino:consulta&&m.destinoConsulta?m.destinoConsulta:m.destino,
+  rotulo:consulta&&m.rotuloConsulta?m.rotuloConsulta:m.rotulo,
+  primario:!!m.primario};}
+/* ---------- interface onda 5: faixa do próximo passo ---------- */
+function proximoPassoHtml(){var feitos=feitosHoje();
+ var pendentes=PANELS.filter(function(p){return !feitos[p.id];});
+ var b=S.bases||{};
+ var baseVazia={sop:!(b.sop||[]).length,
+  diaria:!(b.diarizado||[]).length&&!(b.realizado||[]).length,
+  estoque_brasil:!(b.estoque_brasil||[]).length,
+  estoque_unidade:!(b.estoque_unidade||[]).length,
+  formulacao:!(b.formulacao||[]).length&&!(b.consumo_mp||[]).length,
+  sequencia:!(b.diarizado||[]).length,
+  rel_exec:!(b.sop||[]).length&&!(b.diarizado||[]).length}[S.view];
+ var d=proximoPassoDados(S.view,{loading:S.loading,erro:!!S.error,
+  admin:podeEscrever(),consulta:somenteLeitura(),panelId:S.panelId,
+  lancadoHoje:!!feitos[S.panelId],faltamHoje:pendentes.length,
+  proximoPendente:(S.view==="painel"?pendentes.filter(function(p){return p.id!==S.panelId;}):pendentes)[0]||null,
+  baseVazia:!!baseVazia});
+ if(!d)return "";
+ var attr=d.acao==="lancar-painel"?'data-new-panel="'+d.painelId+'"'
+  :d.acao==="ir-painel"?'data-goto-panel="'+d.painelId+'"'
+  :'data-nav="'+d.destino+'"';
+ return '<div class="next-step" role="note"><span class="ns-tag">Próximo passo</span><p>'
+  +esc(d.texto)+'</p><button class="btn sm'+(d.primario?" primary":"")+'" '+attr+'>'
+  +esc(d.rotulo)+' →</button></div>';}
 function bottomNavHtml(){var items=[["dashboard","Início","dash"],["colar","Colar","upload"]];
  var h='<nav class="bottomnav" aria-label="Navegação">';
  items.forEach(function(n){h+='<button data-nav="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+ic(n[2])+n[1]+"</button>";});
@@ -1974,7 +2082,7 @@ function render(){closeOverlays();
    +(mesRota?"?mes="+mesRota:"");
   if(location.hash!==hash)history.replaceState(null,"",hash);}catch(e){}
  $("#app").innerHTML='<div class="shell">'+sideHtml()
-  +'<div class="main">'+topbarHtml()+'<main class="content'+(trocouView?" view-in":"")+'">'+aviso+body+"</main></div></div>"+bottomNavHtml();
+  +'<div class="main">'+topbarHtml()+'<main class="content'+(trocouView?" view-in":"")+'">'+aviso+proximoPassoHtml()+body+"</main></div></div>"+bottomNavHtml();
  bindShell();bindView();bindPlatform();bindPlanejamento();bindEscritorio();bindExcelencia();bindCentralDia();cdRestaurarFocoPosRender();
  if(trocouView)animaKpis();
  var bm=$("#btnMenu");if(bm&&window.innerWidth<=900)bm.style.display="grid";}
