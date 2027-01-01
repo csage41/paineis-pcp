@@ -3,15 +3,20 @@
    Supabase (outra origem) NUNCA entram em cache: lançamento offline vai
    para a fila do app e sincroniza ao reconectar. Se o registro falhar
    (ex.: Citrix), a ferramenta segue normal sem SW. */
-var CACHE = "paineis-pcp-v20270101-central1";
+var CACHE = "paineis-pcp-v20270101-noite1";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest",
              "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (ev) {
   ev.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
-      .catch(function () { /* casca parcial: segue sem travar a instalação */ })
+    caches.open(CACHE).then(function (c) {
+      /* install parcial de verdade: um asset que falha (404 num ícone)
+         não derruba a casca inteira */
+      return Promise.all(SHELL.map(function (u) {
+        return c.add(u).catch(function () { /* segue com o resto */ });
+      }));
+    }).then(function () { return self.skipWaiting(); })
+      .catch(function () { /* sem cache: segue sem travar a instalação */ })
   );
 });
 
@@ -37,18 +42,28 @@ self.addEventListener("fetch", function (ev) {
           caches.open(CACHE).then(function (c) { c.put("./index.html", copia); }); }
         return resp;
       }).catch(function () {
-        return caches.match("./index.html");
+        return caches.match("./index.html").then(function (hit) {
+          return hit || new Response(
+            "<!doctype html><meta charset=utf-8><title>Painéis PCP</title>" +
+            "<p>Sem conexão e sem cópia offline ainda. Abra o app uma vez " +
+            "com internet para ele guardar a casca neste aparelho.</p>",
+            { headers: { "Content-Type": "text/html; charset=utf-8" } });
+        });
       })
     );
     return;
   }
+  /* estáticos: stale-while-revalidate — responde do cache na hora e
+     atualiza em segundo plano, sem prender ninguém em versão velha */
   ev.respondWith(
     caches.match(ev.request).then(function (hit) {
-      return hit || fetch(ev.request).then(function (resp) {
+      var rede = fetch(ev.request).then(function (resp) {
         if (resp.ok) { var copia = resp.clone();
           caches.open(CACHE).then(function (c) { c.put(ev.request, copia); }); }
         return resp;
-      });
+      }).catch(function () { return hit; });
+      if (hit) { ev.waitUntil(rede.catch(function () {})); return hit; }
+      return rede;
     })
   );
 });
