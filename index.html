@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://ovrpugujxgeufgvifnpk.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://ovrpugujxgeufgvifnpk.supabase.co">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#12161d">
@@ -665,7 +667,11 @@ input[type=range],input[type=checkbox]{accent-color:var(--action)}
 .role-badge.admin{background:var(--surface3);color:var(--ink)}
 .content{padding:20px 24px 90px}
 .dash-grid,.dash-grid3,.kpis,.panel-stats{gap:var(--sp-3)}
-.card,.kpi,.occ-card,.convite-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.kpi{content-visibility:auto;contain-intrinsic-size:auto 150px}
+.occ-card{content-visibility:auto;contain-intrinsic-size:auto 180px}
+.convite-card{content-visibility:auto;contain-intrinsic-size:auto 230px}
+.risk,.layer{content-visibility:auto;contain-intrinsic-size:auto 200px}
 @media(max-width:900px){input,select,textarea{font-size:16px}.content{padding:16px 14px 110px}}
 @media(max-width:640px){.drawer-f{padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.drawer-f .kbd-hint{display:none}.drawer-f .btn{flex:1 1 42%;min-height:48px;font-size:var(--fs-3);padding:8px 6px}.drawer-f .btn.primary{flex:1 1 100%;min-height:52px;order:-1}
  .topbar{padding:10px 12px;flex-wrap:nowrap;gap:8px}.topbar .crumb{display:none}.topbar h2{font-size:17px}
@@ -714,6 +720,10 @@ details.card>summary::after{content:"▾";float:right;color:var(--ink3)}
 [data-density="compact"] .kpis,[data-density="compact"] .panel-stats{gap:10px;margin-bottom:10px}
 [data-density="compact"] .alert{padding:9px 0}
 [data-density="compact"] .sector-row{padding:5px 0}
+
+/* ===== Refinamento interface 2027-01-01 onda 8: performance ===== */
+@media(max-width:900px){.topbar{backdrop-filter:none;
+ background:color-mix(in srgb,var(--bg) 94%,transparent)}}
 </style>
 
 </head>
@@ -1206,8 +1216,13 @@ function periodoNome(kind){var r=periodoRange(kind),d=parseDate(r[0]);
  if(kind==="ano")return "Ano de "+d.getFullYear();
  return MESES_L[d.getMonth()].charAt(0).toUpperCase()+MESES_L[d.getMonth()].slice(1)+" de "+d.getFullYear();}
 function inRange(e,r){return e.data>=r[0]&&e.data<=r[1];}
-function rowsPeriodo(pid,kind,offset){var r=periodoRange(kind||S.periodo,offset||0);
- return S.entries.filter(function(e){return(pid==null?painelAtivo(e.painel):e.painel===pid)&&inRange(e,r);});}
+var _rpCache=null;
+function rowsPeriodo(pid,kind,offset){var chave=(pid==null?"todos":pid)+"|"+(kind||S.periodo)+"|"+(offset||0);
+ if(_rpCache&&_rpCache[chave])return _rpCache[chave];
+ var r=periodoRange(kind||S.periodo,offset||0);
+ var rows=S.entries.filter(function(e){return(pid==null?painelAtivo(e.painel):e.painel===pid)&&inRange(e,r);});
+ if(_rpCache)_rpCache[chave]=rows;
+ return rows;}
 function aderDe(rows){var m=sum(rows,function(e){return e.meta;}),r=sum(rows,function(e){return e.realizado;});
  return{meta:m,real:r,ader:m>0?r/m*100:null};}
 function estadoAder(a){if(a==null)return"neu";if(a>=S.cfg.aderencia_min)return"ok";if(a>=S.cfg.aderencia_min-10)return"warn";return"bad";}
@@ -2053,12 +2068,12 @@ function bindSemVinculo(){var f=$("#resgateForm");
   .catch(function(e){$("#resgateMsg").innerHTML='<div class="notice bad" role="alert">Não resgatou: '+esc(e.message)+"</div>";});});
  var sv=$("#btnSimVoltar");if(sv)sv.addEventListener("click",function(){S.simPapel="";S.view="usuarios";render();});
  var so=$("#btnSairVinculo");if(so)so.addEventListener("click",logout);}
-function render(){closeOverlays();
+function render(){closeOverlays();_rpCache={};
  if(S.acesso==="sem_vinculo"||S.acesso==="revogado"||(isLocal()&&S.simPapel==="sem_vinculo")){
   $("#app").innerHTML=semVinculoHtml();bindSemVinculo();return;}
  if((S.view==="usuarios"||S.view==="colar")&&!ehAdmin())S.view="dashboard";
  var body="";
- if(S.loading)body='<div style="display:grid;gap:14px"><div class="skel" style="height:118px"></div><div class="skel" style="height:320px"></div><div class="skel" style="height:220px"></div></div>';
+ if(S.loading)body='<div role="status" aria-busy="true" aria-label="Carregando" style="display:grid;gap:14px"><div class="skel" style="height:118px"></div><div class="skel" style="height:320px"></div><div class="skel" style="height:220px"></div></div>';
  else if(S.error)body='<div class="notice bad" role="alert">'+esc(S.error)+'</div><button class="btn" id="btnRetry">Tentar de novo</button>';
  else try{if(S.view==="dashboard")body=salaControleHtml();
  else if(S.view==="fluxo")body=fluxoHtml();
@@ -2105,26 +2120,33 @@ function render(){closeOverlays();
  if(trocouView&&!S.loading){try{var uso=lsGet("pcp_uso_views")||{};
   uso[S.view]=(uso[S.view]||0)+1;lsSet("pcp_uso_views",uso);}catch(e){}}
  render._v=S.view+(S.view==="painel"?":"+S.panelId:"");
- try{lsSet("pcp_ultima_view",S.view);
+ try{if(render._ultimaView!==S.view){render._ultimaView=S.view;lsSet("pcp_ultima_view",S.view);}
   var mesRota=S.view==="check"?S.checkMes:S.view==="calendario"?S.calMes
    :(S.view==="torre"||S.view==="excelencia")?S.torreMes:"";
   var hash="#/"+S.view+(S.view==="painel"?"/"+S.panelId:"")
    +(mesRota?"?mes="+mesRota:"");
   if(location.hash!==hash)history.replaceState(null,"",hash);}catch(e){}
  $("#app").innerHTML='<div class="shell">'+sideHtml()
-  +'<div class="main">'+topbarHtml()+'<main class="content'+(trocouView?" view-in":"")+'">'+aviso+proximoPassoHtml()+body+"</main></div></div>"+bottomNavHtml();
- bindShell();bindView();bindPlatform();bindPlanejamento();bindEscritorio();bindExcelencia();bindCentralDia();cdRestaurarFocoPosRender();
+  +'<div class="main">'+topbarHtml()+'<main class="content'+(trocouView?" view-in":"")+'" aria-busy="'+(S.loading?"true":"false")+'">'+aviso+proximoPassoHtml()+body+"</main></div></div>"+bottomNavHtml();
+ bindShell();bindView();bindPlatform();bindPlanejamento();bindEscritorio();bindExcelencia();bindCentralDia();cdRestaurarFocoPosRender();_rpCache=null;
  if(trocouView)animaKpis();
  var bm=$("#btnMenu");if(bm&&window.innerWidth<=900)bm.style.display="grid";}
-function bindShell(){
- $$("[data-nav]").forEach(function(b){b.addEventListener("click",function(){S.view=b.dataset.nav;S.page=1;render();});});
- $$("[data-panel]").forEach(function(b){b.addEventListener("click",function(){gotoPanel(+b.dataset.panel);});});
- $$("[data-periodo]").forEach(function(b){b.addEventListener("click",function(){S.periodo=b.dataset.periodo;S.page=1;render();});});
+var _delegacaoShellLigada=false;
+function ligarDelegacaoShell(){if(_delegacaoShellLigada)return;_delegacaoShellLigada=true;
+ document.addEventListener("click",function(ev){
+  var t=ev.target&&ev.target.closest?ev.target:null;if(!t)return;
+  var nav=t.closest("[data-nav]"),pan=t.closest("[data-panel]"),
+   per=t.closest("[data-periodo]"),goto=t.closest("[data-goto-panel]");
+  if(nav){S.view=nav.dataset.nav;S.page=1;render();return;}
+  if(pan){gotoPanel(+pan.dataset.panel);return;}
+  if(per){S.periodo=per.dataset.periodo;S.page=1;render();return;}
+  if(goto){gotoPanel(+goto.dataset.gotoPanel);return;}
+  if(!t.closest("#btnUser")){var m=$("#userMenu");if(m)m.hidden=true;}});}
+function bindShell(){ligarDelegacaoShell();
  var bpc=$("#btnPeriodoChip");
  if(bpc)bpc.addEventListener("click",function(){
   var ordem=["hoje","semana","mes","ano"];
   S.periodo=ordem[(ordem.indexOf(S.periodo)+1)%ordem.length];S.page=1;render();});
- $$("[data-goto-panel]").forEach(function(b){b.addEventListener("click",function(){gotoPanel(+b.dataset.gotoPanel);});});
  var bp=$("#btnPalette");if(bp)bp.addEventListener("click",openPalette);
  var brd=$("#btnResumoDia");if(brd)brd.addEventListener("click",function(){copiarTexto(resumoDiaTexto(),"Resumo do dia copiado.");});
  var bn=$("#btnNewTop");if(bn)bn.addEventListener("click",function(){openEntry(S.view==="painel"?S.panelId:null);});
@@ -2140,7 +2162,6 @@ function bindShell(){
  var bpm=$("#btnPanelsMobile");if(bpm)bpm.addEventListener("click",openSide);
  var bu=$("#btnUser");if(bu)bu.addEventListener("click",function(ev){ev.stopPropagation();
   var m=$("#userMenu");m.hidden=!m.hidden;});
- document.addEventListener("click",function(){var m=$("#userMenu");if(m)m.hidden=true;},{once:true});
  var lo=$("#btnLogout");if(lo)lo.addEventListener("click",logout);
  var bk=$("#btnBackupMenu");if(bk)bk.addEventListener("click",exportBackup);
  var bx=$("#btnExcelMenu");if(bx)bx.addEventListener("click",function(){exportExcel("todos");});
