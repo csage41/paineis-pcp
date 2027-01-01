@@ -3,7 +3,7 @@
    Supabase (outra origem) NUNCA entram em cache: lançamento offline vai
    para a fila do app e sincroniza ao reconectar. Se o registro falhar
    (ex.: Citrix), a ferramenta segue normal sem SW. */
-var CACHE = "paineis-pcp-v20270101-noite1";
+var CACHE = "paineis-pcp-v20270101-interface";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest",
              "./icon-192.png", "./icon-512.png"];
 

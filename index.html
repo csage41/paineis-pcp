@@ -2217,7 +2217,7 @@ function deltaPct(atual,anterior){if(atual==null||anterior==null||anterior===0)r
  return (atual-anterior)/Math.abs(anterior)*100;}
 
 /* ===== Sala de especialistas 31/12: leituras honestas e atalhos (só leitura) ===== */
-var APP_VERSAO="2027-01-01 central-do-dia";
+var APP_VERSAO="2027-01-01 interface-5a9";
 function frescorChipHtml(){var prov=typeof cdProvenienciaAtual==="function"?cdProvenienciaAtual():null;
  var provTxt=prov?" · última Importação Master neste aparelho: "+fmtDataHoraLocal(prov.registrado_em)+" ("+prov.total+" reg., "+prov.hash+")":"";
  if(isLocal())return '<span class="badge" title="Modo local'+esc(provTxt)+'">local · '+APP_VERSAO+'</span>';
