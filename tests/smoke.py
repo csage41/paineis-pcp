@@ -86,7 +86,7 @@ def main():
     check("central do dia: teste das funções puras existe",
           (ROOT / "tests" / "test_central_dia.js").exists())
     check("central do dia: nav Inteligência tem o item",
-          '["central_dia","Central do Dia PCP","pulse"]' in html)
+          '["central_dia","Auditoria do Dia","pulse"]' in html)
     check("manual: nav Sistema tem o item (visível p/ consulta)",
           '["manual","Como usar (manual)","eye"]' in html)
     check("central do dia: snapshot da diarização é botão do admin",

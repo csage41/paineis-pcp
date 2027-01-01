@@ -1783,8 +1783,8 @@ var NAV_SECOES=[
    ["formulacao","Desvio de Formulação","sliders"],["rendimento","Rendimento","pulse"],
    ["sequencia","Sequenciamento Sugerido","list"],["rel_exec","Relatório Executivo","report"],
    ["fechamento","Fechamento Mensal","lock"],["import_master","Importação Master","upload"]]},
- {titulo:"Inteligência",itens:[["central_dia","Central do Dia PCP","pulse"],["torre","Torre de Controle PCP","chart"],["excelencia","Excelência PCP","pulse"],["inteligencia","Central de Inteligência","brain"],
-   ["antecipacao","Central de Antecipação","radar"]]},
+ {titulo:"Inteligência",itens:[["central_dia","Auditoria do Dia","pulse"],["torre","Torre de Controle PCP","chart"],["excelencia","Excelência PCP","pulse"],["inteligencia","Diagnóstico PCP","brain"],
+   ["antecipacao","Radar de Riscos","radar"]]},
  {titulo:"Gestão",itens:[["check","Check de Metas","check"],["qualidade","Qualidade de Dado","shield"],["calendario","Calendário de Lançamentos","calendar"],["ocorrencias","Ocorrências","flag"],["simulador","Simulador","sliders"],
    ["relatorios","Relatórios","report"]]},
  {titulo:"Sistema",itens:[["usuarios","Usuários","users"],["automacoes","Automações","zap"],["saude","Saúde do Sistema","pulse"],
@@ -1795,6 +1795,11 @@ function feitosHoje(){var hoje=todayStr(),m={};
 function sideHtml(){var feitos=feitosHoje();
  var h='<aside class="side" id="side"><div class="side-top">'+logoHtml()+"</div>"
  +'<button class="side-search" id="btnPalette">'+ic("search")+"<span>Buscar painel ou ação</span><kbd>Ctrl K</kbd></button><nav>";
+ var usoRec=lsGet("pcp_uso_views")||{},nomesRec={};NAV_SECOES.forEach(function(sec){sec.itens.forEach(function(n){nomesRec[n[0]]=n;});});
+ var rec=Object.keys(usoRec).filter(function(v){return nomesRec[v]&&v!==S.view&&!((v==="usuarios"||v==="import_master"||v==="colar")&&!ehAdmin());})
+  .sort(function(a,b){return usoRec[b]-usoRec[a];}).slice(0,4);
+ if(rec.length){h+='<div class="nav-grp"><span>Seus mais usados</span></div>';
+  rec.forEach(function(v){var n=nomesRec[v];h+='<button class="nav-item" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+"</button>";});}
  NAV_SECOES.slice(0,2).forEach(function(sec){h+='<div class="nav-grp"><span>'+sec.titulo+"</span></div>";
   sec.itens.forEach(function(n){if((n[0]==="usuarios"||n[0]==="import_master"||n[0]==="colar")&&!ehAdmin())return;h+='<button class="nav-item'+(S.view===n[0]?" on":"")+'" data-nav="'+n[0]+'">'+ic(n[2])+n[1]+badgeExcecaoNav(n[0])+"</button>";});});
  GRUPOS.forEach(function(g){var ps=PANELS.filter(function(p){return p.grupo===g;});
@@ -1811,12 +1816,12 @@ function sideHtml(){var feitos=feitosHoje();
 function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação num olhar · "+periodoNome(S.periodo)],
  colar:["Colar fechamento","Cole o fechamento do grupo: interpreto, confiro e lanço com sua confirmação"],
  fluxo:["Fluxo Industrial","Gêmeo digital lógico da linha · "+periodoNome(S.periodo)],
- excelencia:["Excelência PCP","ABC×XYZ, projeção de fechamento, gargalo por etapa, perdas, confiabilidade, reprocesso, eficácia, rastreabilidade, frescor e rotina do dia"],
- torre:["Torre de Controle PCP","Reconciliação, coerência do plano, backlog, capacidade, MRP, FEFO, balanço, viés e excesso — leituras com premissa declarada"],
- inteligencia:["Central de Inteligência Industrial","Relatório, 5 camadas e copiloto de PCP"],
- central_dia:["Central do Dia PCP","Cenário sem gravar, estabilidade 28d, churn, cobertura de perdas, vida útil, auditoria e proveniência"],
+ excelencia:["Excelência PCP","Onde melhorar primeiro para fechar o mês?"],
+ torre:["Torre de Controle PCP","O plano do mês é coerente e executável?"],
+ inteligencia:["Diagnóstico PCP","O que explica o desvio e qual a próxima ação?"],
+ central_dia:["Auditoria do Dia","O dado de hoje está confiável? · janela de 28 dias"],
  manual:["Como usar","Guia rápido das áreas e dicionário de indicadores — para administrador e consulta"],
- antecipacao:["Central de Antecipação","Riscos antes de virarem problema"],
+ antecipacao:["Radar de Riscos","O que pode virar problema antes de virar?"],
  check:["Check de Metas","Paradas por classe, categoria e tipo · Cozidas/Granel na Embalagem, PAS no Pasteurizador"],
  calendario:["Calendário de Lançamentos","Completude do mês: quantos dos 14 painéis têm lançamento por dia"],
  ocorrencias:["Gestão de Ocorrências","Desvio vira ação com dono, prazo e validação · quadro por status ou lista"],
@@ -1841,17 +1846,18 @@ function viewTitle(){var T={dashboard:["Sala de Controle","Saúde da operação 
  config:["Configurações",somenteLeitura()?"Sua conta, exportação e tema":"Limites de alerta, importação e backup"]};
  if(T[S.view])return T[S.view];
  var p=panelById(S.panelId);return["Painel "+numeroPainel(p)+" · "+p.nome,p.ajuda];}
+var PERIODO_GOVERNA=["dashboard","fluxo","painel","inteligencia","antecipacao"];
+var ACAO_LANCAR=["dashboard","painel","calendario","colar"];
 function topbarHtml(){var t=viewTitle(),dark=document.documentElement.dataset.theme==="dark";
  var per=[["hoje","Hoje"],["semana","Semana"],["mes","Mês"],["ano","Ano"]];
  return '<header class="topbar"><button class="icon-btn" id="btnMenu" aria-label="Abrir menu" style="display:none">'+ic("menu")+"</button>"
  +"<div><div class=\"crumb\">"+esc(t[1])+"</div><h2>"+esc(t[0])+"</h2></div>"+seloPapelHtml()+frescorChipHtml()+'<div class="sp"></div>'
- +'<button class="chip periodo-chip" id="btnPeriodoChip" aria-label="Trocar período">'
+ +(PERIODO_GOVERNA.indexOf(S.view)>-1?'<button class="chip periodo-chip" id="btnPeriodoChip" aria-label="Trocar período">'
  +esc(periodoNome(S.periodo))+'</button>'
  +'<div class="seg" role="group" aria-label="Período">'+per.map(function(p){
-   return '<button data-periodo="'+p[0]+'" class="'+(S.periodo===p[0]?"on":"")+'">'+p[1]+"</button>";}).join("")+"</div>"
- +(podeEscrever()?'<button class="btn" id="btnImportTop">'+ic("upload")+"Importar</button>":"")
- +'<button class="btn" id="btnExcelTop" title="Exportar todos os dados lançados para Excel (.xlsx)">'+ic("download")+"Exportar Excel</button>"
- +(podeEscrever()?'<button class="btn primary" id="btnNewTop">'+ic("plus")+"Novo lançamento</button>":"")
+   return '<button data-periodo="'+p[0]+'" aria-pressed="'+(S.periodo===p[0])+'" class="'+(S.periodo===p[0]?"on":"")+'">'+p[1]+"</button>";}).join("")+"</div>"
+ :'<span class="badge neu" title="Recorte próprio desta tela">recorte desta tela</span>')
+ +(podeEscrever()?'<button class="btn'+(ACAO_LANCAR.indexOf(S.view)>-1?" primary":"")+'" id="btnNewTop">'+ic("plus")+"Novo lançamento</button>":"")
  +'<button class="icon-btn" id="btnTheme" aria-label="Alternar tema">'+ic(dark?"sun":"moon")+"</button>"
  +'<div class="rel"><button class="avatar" id="btnUser" aria-label="Menu do usuário">'
  +esc(isLocal()?"L":(S.user&&S.user.email?S.user.email.charAt(0).toUpperCase():"P"))+"</button>"
@@ -1863,12 +1869,12 @@ function topbarHtml(){var t=viewTitle(),dark=document.documentElement.dataset.th
  +'<button id="btnExcelMenu">'+ic("download")+"Exportar para Excel</button>"
  +(podeEscrever()?'<button id="btnBackupMenu">'+ic("download")+"Baixar backup</button>":"")
  +'<div class="sep"></div><button id="btnLogout">'+ic("logout")+"Sair</button></div></div></header>";}
-function bottomNavHtml(){var items=[["dashboard","Início","dash"],["antecipacao","Radar","radar"]];
+function bottomNavHtml(){var items=[["dashboard","Início","dash"],["colar","Colar","upload"]];
  var h='<nav class="bottomnav" aria-label="Navegação">';
  items.forEach(function(n){h+='<button data-nav="'+n[0]+'" class="'+(S.view===n[0]?"on":"")+'">'+ic(n[2])+n[1]+"</button>";});
  h+='<div><button class="fab" id="'+(podeEscrever()?"btnFab":"btnFabSearch")+'" aria-label="'+(podeEscrever()?"Novo lançamento":"Buscar")+'">'+ic(podeEscrever()?"plus":"search")+"</button></div>";
  h+='<button id="btnPanelsMobile" class="'+(S.view==="painel"?"on":"")+'">'+ic("factory")+"Painéis</button>";
- h+='<button data-nav="ocorrencias" class="'+(S.view==="ocorrencias"?"on":"")+'">'+ic("flag")+"Ações</button></nav>";
+ h+='<button data-nav="check" class="'+(S.view==="check"?"on":"")+'">'+ic("check")+"Check</button></nav>";
  return h;}
 function semVinculoHtml(){var revogado=S.acesso==="revogado";
  var localSim=isLocal()&&S.simPapel==="sem_vinculo";
