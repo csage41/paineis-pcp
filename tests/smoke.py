@@ -85,6 +85,8 @@ def main():
     # Escritório PCP 2027-01-01: Central do Dia + Manual (10 melhorias).
     check("central do dia: teste das funções puras existe",
           (ROOT / "tests" / "test_central_dia.js").exists())
+    check("interface: suíte das ondas 5-9 existe",
+          (ROOT / "tests" / "test_interface.js").exists())
     check("central do dia: nav Inteligência tem o item",
           '["central_dia","Auditoria do Dia","pulse"]' in html)
     check("manual: nav Sistema tem o item (visível p/ consulta)",
