@@ -84,12 +84,15 @@
   "filtrosAtivos",
   "debounce",
   "imprimirCom",
-  "csvCell"
+  "csvCell",
+  "proximoPassoHtml",
+  "proximoPassoDados"
  ],
  "marcadores": [
   "Seus mais usados",
   "Auditoria do Dia",
   "Estrutura do último",
-  "formulário preservado"
+  "formulário preservado",
+  "Próximo passo"
  ]
 }
