@@ -4258,7 +4258,61 @@ function lotePersistidoFiltrar(reg,agoraMs,donoAtual){
  var criado=Date.parse(reg.criado_em||"");
  if(!isFinite(criado)||agoraMs-criado>7*864e5)return[];
  return reg.ids.filter(function(id){return id!=null&&id!=="";});}
-/* ---------- noite 2027-01-01: fim das puras (lote B) ---------- */
+
+function coberturaMetaDados(rows){
+ var realCom=0,realSem=0,metaTot=0,nSem=0;
+ (rows||[]).forEach(function(e){
+  var real=Number(e.realizado||0);
+  if(e.meta!=null&&Number(e.meta)>0){realCom+=real;metaTot+=Number(e.meta);}
+  else if(e.realizado!=null){realSem+=real;nSem++;}});
+ var realTot=realCom+realSem;
+ return{realComMeta:realCom,realSemMeta:realSem,metaTotal:metaTot,nSemMeta:nSem,
+  coberturaPct:realTot>0?realCom/realTot*100:null,
+  aderPareada:metaTot>0?realCom/metaTot*100:null,
+  aderAtual:metaTot>0?realTot/metaTot*100:null};}
+function semMetaAgrupado(entries,paineis){
+ var grupos={};
+ (entries||[]).forEach(function(e){
+  var p=paineis[e.painel];if(!p||!p.metaReal)return;
+  if(e.realizado==null||(e.meta!=null&&Number(e.meta)>0))return;
+  var k=e.painel+"|"+(e.classe||"");
+  var g=grupos[k]||(grupos[k]={painel:e.painel,curto:p.curto,
+   classe:e.classe||null,n:0,kg:0,maisAntigo:e.data,entryId:e.id});
+  g.n++;g.kg+=Number(e.realizado||0);
+  if(e.data<g.maisAntigo){g.maisAntigo=e.data;g.entryId=e.id;}});
+ return Object.keys(grupos).map(function(k){return grupos[k];})
+  .sort(function(a,b){return b.kg-a.kg;});}
+function qualAssinatura(item){
+ return cfHash([item.tipo,item.titulo,item.detalhe].join("|"));}
+function qualAceiteVigente(aceitos,assinatura,agoraMs){
+ var a=(aceitos||{})[assinatura];if(!a)return false;
+ var quando=Date.parse(a.quando||"");
+ return isFinite(quando)&&(agoraMs-quando)<=30*864e5;}
+function registroEnvioNovo(tipo,texto,agoraIso){
+ return{tipo:String(tipo||"texto"),quando:agoraIso,
+  hash:cfHash(String(texto||"")),chars:String(texto||"").length};}
+function divergenciaFechamentoDados(congelado,atual){
+ var out=[];
+ function andar(a,b,caminho){
+  if(a&&typeof a==="object"&&b&&typeof b==="object"){
+   Object.keys(a).forEach(function(k){
+    if(k==="gerado_em"||k==="autor")return;
+    andar(a[k],b[k],caminho?caminho+"."+k:k);});return;}
+  if(typeof a==="number"&&typeof b==="number"
+   &&Math.abs(a-b)>Math.max(0.01,Math.abs(a)*0.0001))
+   out.push({campo:caminho,de:a,para:b});}
+ andar(congelado||{},atual||{},"");
+ return out;}
+function checklistFechamentoDados(entriesMes,mes){
+ var dias={},kgSem=0,nSem=0,ultimo="";
+ (entriesMes||[]).forEach(function(e){
+  if(String(e.data||"").slice(0,7)!==mes)return;
+  dias[e.data]=1;if(e.data>ultimo)ultimo=e.data;
+  if(e.realizado!=null&&!(e.meta!=null&&Number(e.meta)>0)
+   &&e.meta!==undefined){kgSem+=Number(e.realizado||0);nSem++;}});
+ return{diasComLancamento:Object.keys(dias).length,ultimoDia:ultimo||null,
+  kgSemMeta:kgSem,nSemMeta:nSem};}
+/* ---------- noite 2027-01-01: fim das puras (lote C) ---------- */
 
 /* ---------- importação fácil ---------- */
 var IMP=null;
@@ -6176,7 +6230,18 @@ function textosProntosHtml(){var tipos=[["email","E-mail leve"],["pauta","Pauta 
   +(tipo==="delta"?'<button class="btn sm" id="btnRelSnapshot">Copiar e marcar como enviado (neste aparelho)</button>':"")
   +(tipo==="pacote"?'<button class="btn sm" id="btnRelPacote">'+ic("download")+"Baixar pacote completo (HTML)</button>":'')
   +(tipo==="dossie"?'<button class="btn sm" id="btnRelDossie">'+ic("download")+"Baixar dossiê (.txt)</button>":'')
-  +"</div></div></section>";}
+  +'<button class="btn sm" id="btnRelRegistrarEnvio">Registrar envio (neste aparelho)</button>'
+  +"</div>"
+  +(function(){var envios=lsGet("pcp_envios_locais")||[];
+    if(!envios.length)return '<p class="small muted" style="margin-top:10px">'
+     +'Nenhum envio registrado neste aparelho. Registrar guarda tipo, horário e hash '
+     +'do texto final — não prova envio nem entrega, é memória local para o delta.</p>';
+    return '<div style="margin-top:12px"><strong class="small">Últimos envios registrados '
+     +'(neste aparelho)</strong>'+envios.slice(0,5).map(function(e){
+      return '<div class="small muted">'+esc(fmtDataHoraLocal(e.quando))+" · "
+       +esc(e.tipo)+" · hash "+esc(e.hash)+" · "+fmt(e.chars)+" caracteres</div>";}).join("")
+     +'</div>';})()
+  +"</div></section>";}
 function relatoriosHtml(){var tipos=[["diario","Diário"],["semanal","Semanal"],["mensal","Mensal"],["executivo","Executivo"]];
  return '<div class="tabs" role="tablist">'+tipos.map(function(t){
    return '<button data-rel-tipo="'+t[0]+'" class="'+(S.relTipo===t[0]?"on":"")+'">'+t[1]+"</button>";}).join("")+"</div>"
@@ -6859,6 +6924,16 @@ function bindPlatform(){bindUsuarios();
  var rnv=$("#relNarrativaValidei");
  if(rnv)rnv.addEventListener("change",function(){
   var btn=$("#btnRelTextoCopiar");if(btn)btn.disabled=!rnv.checked;});
+ var bre=$("#btnRelRegistrarEnvio");
+ if(bre)bre.addEventListener("click",function(){
+  var area=$("#relTextoArea");if(!area)return;
+  var envios=lsGet("pcp_envios_locais")||[];
+  envios.unshift(registroEnvioNovo(S.relTexto||"email",area.value,
+   new Date().toISOString()));
+  lsSet("pcp_envios_locais",envios.slice(0,30));
+  lsSet("pcp_rel_snapshot",relSnapshotAtual());
+  toast("Envio registrado neste aparelho (tipo, horário e hash). Não prova entrega.");
+  render();});
  var rsn=$("#btnRelSnapshot");
  if(rsn)rsn.addEventListener("click",function(){
   var area=$("#relTextoArea");
@@ -8161,7 +8236,8 @@ function projetarRuptura(posicao,ritmo,refData){
 var QUAL_TIPOS={duplicidade:"Duplicidade provável",sku_fora:"Código fora da base de SKUs",
  atipico:"Valor atípico",parada:"Parada sem categoria / “Outro”",
  formulacao:"Formulação ≠ 100%",validade:"Validade vencida",
- fora_fonte:"Fora da fonte do Check"};
+ fora_fonte:"Fora da fonte do Check",sem_meta:"Realizado sem meta",
+ dado_invalido:"Valor negativo / data futura"};
 function filaQualidade(){
  var itens=[],entries=entriesAtivas();
  /* duplicidade provavel: mesma chave de unicidade do lancamento */
@@ -8257,11 +8333,39 @@ function filaQualidade(){
      +"se foi de propósito, ignore — ele existe para a operação.",
     entryId:e.id,painel:e.painel});});
  var ordem={bad:0,warn:1,neu:2};
+ /* realizado sem meta: agrupado por painel/classe, kg descoberto visível */
+ var mapaPaineis={};PANELS.forEach(function(p){mapaPaineis[p.id]=p;});
+ semMetaAgrupado(entries,mapaPaineis).forEach(function(g){
+  itens.push({tipo:"sem_meta",sev:"warn",
+   titulo:g.curto+(g.classe?" · "+g.classe:"")+" — "+g.n
+    +" lançamento(s) com realizado e sem meta",
+   detalhe:fmt(g.kg)+" kg realizado fora da aderência pareada; mais antigo em "
+    +fmtDate(g.maisAntigo)+". Completar a meta destrava o número oficial — "
+    +"nada é preenchido automaticamente.",
+   entryId:g.entryId,painel:g.painel,desvio:g.kg});});
+ /* negativo ou data futura já gravado (importação antiga, digitação) */
+ entries.forEach(function(e){
+  var neg=[e.meta,e.realizado,e.kg].some(function(v){
+   return v!=null&&Number(v)<0;});
+  if(neg||e.data>hoje)
+   itens.push({tipo:"dado_invalido",sev:"bad",
+    titulo:panelById(e.painel).curto+" · "+fmtDate(e.data)
+     +(neg?" — valor negativo":" — data futura"),
+    detalhe:neg?"Meta/realizado/kg negativo distorce somas e aderência."
+     :"Lançamento datado depois de hoje entra em período errado.",
+    entryId:e.id,painel:e.painel});});
  itens.sort(function(a,b){return (ordem[a.sev]-ordem[b.sev])
   ||((b.desvio||0)-(a.desvio||0));});
  return itens;}
 function qualidadeHtml(){
- var itens=filaQualidade(),filtro=S.qualFiltro||"";
+ var todos=filaQualidade(),filtro=S.qualFiltro||"";
+ var aceitos=lsGet("pcp_qual_aceitos")||{},agoraMs=Date.now();
+ todos.forEach(function(i){i.assinatura=qualAssinatura(i);
+  i.aceito=qualAceiteVigente(aceitos,i.assinatura,agoraMs);});
+ var nAceitos=todos.filter(function(i){return i.aceito;}).length;
+ /* aceite é do administrador neste aparelho: esconde só para ele;
+    consulta continua vendo a fila inteira, com o selo de aceito */
+ var itens=podeEscrever()?todos.filter(function(i){return !i.aceito;}):todos;
  var contagens={};itens.forEach(function(i){contagens[i.tipo]=(contagens[i.tipo]||0)+1;});
  var visiveis=filtro?itens.filter(function(i){return i.tipo===filtro;}):itens;
  var CAP=200,mostrados=visiveis.slice(0,CAP);
@@ -8273,9 +8377,29 @@ function qualidadeHtml(){
    "validade vencida e parada sem categoria")
   +kpiPlan("Lançamentos varridos",fmt(entriesAtivas().length),
    "14 painéis + bases de Planejamento")
+  +kpiPlan("Aceitos neste aparelho",String(nAceitos),
+   nAceitos?"fora da fila do admin por até 30 dias; volta se o valor mudar"
+    :"nenhum achado aceito/ignorado")
   +kpiPlan("Seu papel",podeEscrever()?"Administrador":"Consulta",
    podeEscrever()?"corrija direto da fila":"somente leitura — correção é do administrador")
   +"</div>";
+ var mesCov=mesAtualStr();
+ var cov=coberturaMetaDados(entriesAtivas().filter(function(e){
+  var p=panelById(e.painel);
+  return p.metaReal&&String(e.data).slice(0,7)===mesCov;}));
+ h+='<section class="card" style="margin-bottom:12px"><div class="card-h"><div>'
+  +'<h3>Cobertura de meta — '+esc(mesLabel(mesCov))+'</h3>'
+  +'<div class="sub">Aderência pareada exclui realizado sem meta dos dois lados; '
+  +'o kg sem meta continua visível à parte, nunca some nem infla o número.</div></div></div>'
+  +'<div class="card-b"><div class="kv-rows">'
+  +'<div><span>Realizado com meta</span><b>'+fmt(cov.realComMeta)+' kg</b></div>'
+  +'<div><span>Realizado sem meta ('+cov.nSemMeta+' lançamento(s))</span><b>'
+  +fmt(cov.realSemMeta)+' kg</b></div>'
+  +'<div><span>Cobertura de meta em kg</span><b>'+fmtPct(cov.coberturaPct)+'</b></div>'
+  +'<div><span>Aderência pareada (só com meta)</span><b>'+fmtPct(cov.aderPareada)+'</b></div>'
+  +'<div><span>Aderência como calculada hoje (todo realizado ÷ meta)</span><b>'
+  +fmtPct(cov.aderAtual)+'</b></div>'
+  +'</div></div></section>';
  h+='<div class="filters"><button class="chip'+(!filtro?" on":"")
   +'" data-qual-filtro="">Todas ('+itens.length+")</button>"
   +Object.keys(QUAL_TIPOS).filter(function(k){return contagens[k];})
@@ -8285,8 +8409,10 @@ function qualidadeHtml(){
  if(!visiveis.length)
   return h+'<section class="card empty"><div class="ei">'+ic("shield")+"</div>"
    +"<h3>Nada nesta fila</h3><p>Duplicidade, código fora da base, valor atípico, parada sem "
-   +"categoria/“Outro” &gt;20%, formulação ≠100%, validade vencida e lançamento fora da fonte "
-   +"do Check são varridos a cada abertura. Fila vazia = dado limpo neste recorte.</p></section>";
+   +"categoria/“Outro” &gt;20%, formulação ≠100%, validade vencida, realizado sem meta, "
+   +"valor negativo/data futura e lançamento fora da fonte do Check são varridos a cada abertura. "
+   +(nAceitos?"Fila vazia para você porque "+nAceitos+" achado(s) estão aceitos neste aparelho."
+     :"Fila vazia = dado limpo neste recorte.")+"</p></section>";
  h+='<section class="card"><div class="card-h"><div><h3>Fila de correção</h3>'
   +'<div class="sub">Dado errado silencioso é o maior risco da ferramenta — '
   +(podeEscrever()?"cada item abre direto na correção.":"você acompanha; a correção é do administrador.")
@@ -8301,6 +8427,11 @@ function qualidadeHtml(){
      +ic("tag")+"Cadastrar SKU</button>";
    if(i.goto)
     acoes+='<button class="btn sm" data-nav="'+i.goto+'">Abrir tela</button>';
+   if(podeEscrever())
+    acoes+='<button class="btn sm" data-qual-aceitar="'+esc(i.assinatura)
+     +'">Aceitar por 30 dias</button>';
+   if(i.aceito)
+    acoes+='<span class="badge neu">aceito pelo admin neste aparelho</span>';
    return '<div class="qual-item"><span class="badge '+i.sev+'">'
     +esc(QUAL_TIPOS[i.tipo])+'</span><div class="grow2"><strong>'
     +esc(i.titulo)+'</strong><div class="small muted">'+esc(i.detalhe)
@@ -8308,6 +8439,13 @@ function qualidadeHtml(){
   +(visiveis.length>CAP?'<p class="small muted" style="margin-top:10px">Mostrando '
     +CAP+" de "+visiveis.length+" — filtre por tipo para atacar em lotes.</p>":"")
   +"</div></section>";
+ if(podeEscrever()&&nAceitos)
+  h+='<section class="card" style="margin-top:12px"><div class="card-b">'
+   +'<p class="small muted" style="margin:0 0 10px">'+nAceitos
+   +' achado(s) aceito(s) neste aparelho (validade de 30 dias; reaparece se o '
+   +'valor mudar). Aceite é local: não apaga dado nem esconde da consulta.</p>'
+   +'<button class="btn sm" id="btnQualDesfazerAceites">Desfazer aceites</button>'
+   +'</div></section>';
  return h;}
 
 /* ---------- 4) fechamento mensal com meta congelada ---------- */
@@ -8432,6 +8570,33 @@ function fechamentoHtml(){
    :'<p class="small muted" style="margin-top:10px">Consulta: você vê o snapshot e o histórico; '
     +"fechar e reabrir são do administrador.</p>")
   +"</div></section>";
+ var chk=checklistFechamentoDados(entriesAtivas(),mes);
+ h+='<section class="card" style="margin-bottom:12px"><div class="card-h"><div>'
+  +'<h3>Checklist pré-fecho — '+esc(mesLabel(mes))+'</h3>'
+  +'<div class="sub">Informa, não bloqueia: fechar continua decisão sua, '
+  +'com as pendências nomeadas antes.</div></div></div><div class="card-b">'
+  +'<div class="kv-rows">'
+  +'<div><span>Dias do mês com lançamento</span><b>'+chk.diasComLancamento
+  +(chk.ultimoDia?' · último em '+esc(fmtDate(chk.ultimoDia)):"")+'</b></div>'
+  +'<div><span>Realizado sem meta no mês</span><b>'+fmt(chk.kgSemMeta)+' kg em '
+  +chk.nSemMeta+' lançamento(s)</b></div>'
+  +'<div><span>Inconsistências na fila de qualidade</span><b>'
+  +filaQualidade().length+' (todas as datas; confira as do mês)</b></div>'
+  +'</div></div></section>';
+ if(fechado&&est.ultimo&&est.ultimo.snapshot){
+  var divs=divergenciaFechamentoDados(est.ultimo.snapshot,snap);
+  h+='<section class="card" style="margin-bottom:12px"><div class="card-h"><div>'
+   +'<h3>Congelado × atual</h3><div class="sub">'
+   +(divs.length?divs.length+' campo(s) mudaram depois do fecho — o retrato '
+     +'congelado não foi reescrito; a divergência fica nomeada aqui.'
+     :'Nada mudou desde o fecho: atual confere com o congelado.')
+   +'</div></div></div>'
+   +(divs.length?'<div class="card-b"><div class="kv-rows">'
+     +divs.slice(0,12).map(function(d){
+       return '<div><span>'+esc(d.campo)+'</span><b>'+fmt(d.de,1)
+        +' → '+fmt(d.para,1)+'</b></div>';}).join("")
+     +'</div></div>':"")
+   +'</section>';}
  var hist=(S.fechamentos||[]).slice().sort(function(a,b){
   return String(b.created_at||"").localeCompare(String(a.created_at||""));});
  h+='<section class="card"><div class="card-h"><div><h3>Histórico de fechamentos</h3>'
@@ -9637,6 +9802,17 @@ function bindEscritorio(){
   var p=b.dataset.qualEdit.split("|");
   var e=S.entries.find(function(x){return String(x.id)===p[0];});
   if(e)openEntry(e.painel,e);else toast("Lançamento não encontrado na base carregada.");});});
+ $$("[data-qual-aceitar]").forEach(function(b){b.addEventListener("click",function(){
+  if(!guardEscrita())return;
+  var aceitos=lsGet("pcp_qual_aceitos")||{};
+  aceitos[b.dataset.qualAceitar]={quando:new Date().toISOString()};
+  lsSet("pcp_qual_aceitos",aceitos);
+  toast("Achado aceito neste aparelho por 30 dias. Se o valor mudar, ele volta.");
+  render();});});
+ var bqda=$("#btnQualDesfazerAceites");
+ if(bqda)bqda.addEventListener("click",function(){
+  if(!guardEscrita())return;lsSet("pcp_qual_aceitos",null);
+  toast("Aceites desfeitos: a fila volta inteira.");render();});
  $$("[data-qual-sku]").forEach(function(b){b.addEventListener("click",function(){
   if(!guardEscrita())return;
   openSku({cod_item:b.dataset.qualSku,nome_item:"",linha:"",grupo_resumido:""});

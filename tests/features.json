@@ -101,7 +101,13 @@
   "filaErroPermanente",
   "filaDoDono",
   "lotePersistidoFiltrar",
-  "cfLotePersistidoRows"
+  "cfLotePersistidoRows",
+  "coberturaMetaDados",
+  "semMetaAgrupado",
+  "qualAceiteVigente",
+  "registroEnvioNovo",
+  "divergenciaFechamentoDados",
+  "checklistFechamentoDados"
  ],
  "marcadores": [
   "Seus mais usados",
@@ -115,6 +121,10 @@
   "data-density",
   "preconnect",
   "aria-busy",
-  "AMOLED preto + vermelho"
+  "AMOLED preto + vermelho",
+  "Cobertura de meta",
+  "Aceitar por 30 dias",
+  "Registrar envio (neste aparelho)",
+  "Checklist pré-fecho"
  ]
 }
