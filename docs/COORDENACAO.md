@@ -143,3 +143,20 @@ preservadas e marcadores novos no manifesto (`tests/features.json`):
 Freios intactos: sem gastar, sem apagar dado/histórico, sem mudar metas,
 fórmulas validadas, permissões ou segurança, Desvio de Formulação sem
 reestruturação, consulta sem escrita, nenhum dado de operação no código.
+
+## Registro 01/01 noite — tema AMOLED preto + vermelho (ordem extra do Junior)
+
+Sobre o head `1d6e186` (ondas 5–9 intactas, marcadores no manifesto):
+tema escuro vira preto AMOLED puro (`--bg`/`--side` `#000000`, superfícies
+`#0a0a0a`/`#111111`/`#1a1a1a`, bordas `#222`/`#333`), vermelho como acento
+e ação (`--action #d90429`, texto do acento `#ff6b7a`), texto claro
+(`#f5f5f5`/`#c9c9c9`/`#a8a8a8`). **Alarme (`--bad`) é laranja `#ff8a3d`
+com símbolo**, distinto do acento — não voltar o alarme para vermelho sem
+revisar essa distinção. Semáforos verde/amarelo/laranja e categorias de
+parada legíveis no preto (contraste calculado em
+`tests/test_tema_amoled.js`, 48 verificações, no gate). Tema claro e
+impressão/relatório preservados (`color-scheme` por tema, print força
+claro). `APP_VERSAO` `amoled-vermelho`, cache do PWA e `theme_color` do
+manifest em preto. Padrão inspirado no post que o Junior mandou, recriado
+com código próprio — nada copiado nem pago. Noite da Nina (20:00):
+sincronizar deste head antes de editar; não desfazer o tema nem as ondas.
