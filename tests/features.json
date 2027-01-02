@@ -31,7 +31,8 @@
   "sequencia",
   "config",
   "central_dia",
-  "manual"
+  "manual",
+  "confiabilidade"
  ],
  "funcoes": [
   "cfInterpretar",
@@ -109,7 +110,24 @@
   "divergenciaFechamentoDados",
   "checklistFechamentoDados",
   "pendenciasClasseDados",
-  "resumoMasterParcial"
+  "resumoMasterParcial",
+  "confiabilidadeHtml",
+  "bindConfiabilidade",
+  "esc2FilaClassificar",
+  "esc2FilaSincronizaveis",
+  "esc2FilaAdotarLegados",
+  "esc2CoerenciaSessao",
+  "esc2ImpressaoDados",
+  "esc2IndiceEntries",
+  "esc2MemoIndice",
+  "esc2DeltaDesdeOntem",
+  "esc2BuracosDiarizacao",
+  "esc2FotoDefasada",
+  "esc2RejeitadasMasterCsv",
+  "esc2RendimentoSku",
+  "esc2IdadeBackup",
+  "adotarLegadosFila",
+  "exportarRejeitadasMaster"
  ],
  "marcadores": [
   "Seus mais usados",
@@ -129,6 +147,14 @@
   "Registrar envio (neste aparelho)",
   "Checklist pré-fecho",
   "Classes lançadas hoje",
-  "Importação parcial"
+  "Importação parcial",
+  "Confiabilidade PCP",
+  "O que mudou desde ontem",
+  "Buracos de diarização",
+  "Foto de estoque defasada",
+  "amostra insuficiente",
+  "Idade do último backup",
+  "legado(s) sem dono",
+  "Exportar linhas rejeitadas"
  ]
 }
