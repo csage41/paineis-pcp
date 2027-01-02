@@ -22,3 +22,7 @@ jobs:
         run: node tests/test_interface.js
       - name: Tema AMOLED preto + vermelho (contraste)
         run: node tests/test_tema_amoled.js
+      - name: Noite 2027-01-01 (backup, fila, qualidade, fechamento)
+        run: node tests/test_noite_20270101.js
+      - name: Confiabilidade 2027-01-02 (sessão, delta, buracos, foto, backup)
+        run: node tests/test_confiabilidade_20270102.js
