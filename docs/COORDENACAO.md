@@ -198,3 +198,40 @@ acesso da Nina (403 ao escrever workflow) — o smoke já exige a suíte; quem
 tem permissão de workflow adiciona a linha `node tests/test_noite_20270101.js`
 ao gate. Nada de banco/RLS/permissão mexido; nenhum dado real no repo.
 Rollback: `git revert` do SHA do lote.
+
+## Registro 02/01 manhã — Escritório PCP: Confiabilidade (sobre e93058e)
+
+Celson autorizou processar o head `e93058e`; as 10 aprovadas pelo CEO em
+ESCRITORIO-PCP.md (seção 2027-01-02) foram implementadas sobre esse head,
+sem desfazer a noite da Nina, o tema AMOLED nem as ondas 1–9:
+
+1. Gate de CI completo: `test_noite_20270101.js` e a suíte nova
+   `test_confiabilidade_20270102.js` entram no `gate.yml`; marcadores no
+   manifesto (`tests/features.json`).
+2. Fila offline legada sem `dono_id`: não sincroniza sozinha
+   (`esc2FilaSincronizaveis`); só após revisão de sessão explícita do
+   admin ("Revisar e adotar legados", carimba dono + origem). Item de
+   outra conta segue fora.
+3. Nova tela **Confiabilidade PCP** (Inteligência, Ctrl+K, manual):
+   coerência de sessão só leitura, delta "o que mudou desde ontem",
+   buracos de diarização 7d + SKU com saldo S&OP sem dia, foto de
+   estoque defasada por SKU (>3d), rendimento por SKU com guarda de
+   amostra (≥5 dias pareados, senão "amostra insuficiente"), idade do
+   último backup (registro local `pcp_backup_registro`, gerado/verificado,
+   aviso >7d, purge no logout) e índices/cache com impressão digital
+   dos dados e invalidação provada por teste.
+4. Importação Master: linhas rejeitadas preservam as células originais
+   e exportam CSV de correção com aba/linha/motivo (botão na prévia e
+   na Confiabilidade), fórmula neutralizada.
+5. `APP_VERSAO` 2027-01-02 confiabilidade + amoled-vermelho, cache do
+   PWA renovado. Consulta sem nenhum controle de escrita na tela nova
+   (botões gated por `podeEscrever()`).
+
+Testes locais verdes: smoke, Colar 36, Central do Dia 56, interface 177,
+tema 48, noite 58, parser 12 e Confiabilidade 37 (novo). Sem screenshot
+renderizado neste ambiente (sem Chromium): conferir visual no
+celular/Citrix. Freios intactos: sem gastar, sem apagar dado/histórico,
+sem mudar metas/fórmulas validadas/permissões/segurança, Desvio de
+Formulação sem reestruturação, nenhum dado de operação no código.
+Noite da Nina (20:00): sincronizar deste head; não desfazer
+Confiabilidade, tema nem ondas.
